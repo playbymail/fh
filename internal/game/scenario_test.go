@@ -219,6 +219,79 @@ func TestCombatOrdersScenarioMatchesC(t *testing.T) {
 	runScenarioMulti(t, "combat-orders", 4)
 }
 
+// TestCombatPlanetsScenarioMatchesC covers attacks on planets over five
+// turns: ENGAGE options 4 to 7, do_bombardment, do_germ_warfare and do_siege,
+// and a strike-phase battle. Its setup.txt gives Alderaan the tech levels
+// and economic units for a battlecruiser and germ warfare bombs, and
+// Bantustan the life support to keep two colonies in its home system.
+// Turn 1: Alderaan builds a battlecruiser. Bantustan builds colonists,
+// colonial units, 300 planetary defense units and a shipyard.
+// Charabon builds a picket boat.
+// Turn 2: the battlecruiser jumps to Bantustan's home system, and Alderaan
+// builds a transport carrying two germ warfare bombs. Bantustan founds
+// colonies on planets 3 (with 50 PDs) and 5 (which it hides). The picket boat
+// jumps to Doop'ov-aci's home system.
+// Turn 3: with TARGET 4 the battlecruiser destroys the PDs of the colony on
+// planet 3 and bombs it until "everyone and everything was completely wiped
+// out" (an ENGAGE 5 for planet 6, where there is no one, does nothing), then
+// destroys the home planet's PDs and bombs it: its bases fall by a third and
+// items and a shipyard are destroyed. Bantustan builds 60 more PDs and starts a ship. In
+// the strike phase ENGAGE 5 and 7 are refused ("Invalid ENGAGE option for
+// strike phase!") and ENGAGE 4 destroys the new PDs. The picket boat's
+// bombardment of a home planet is "insignificant".
+// Turn 4: the battlecruiser besieges the home planet (ENGAGE 7) and the
+// transport's bombs wipe out the hidden colony, which cannot hide from an
+// attack that names its planet; germ warfare on the home planet then fails
+// for lack of bombs. In production the besieged planet is refused AMBUSH and
+// INTERCEPT, and the ship and PDs it builds are detected and destroyed.
+// Turn 5: a second transport's bombs wipe out the home planet, and Alderaan
+// is paid for the siege and the looting.
+//
+// Checklist items of #67 covered: ENGAGE options 4-7; a strike-phase battle
+// and its ENGAGE refusal; planet bombardment, germ warfare and siege; a
+// planet's defenses destroyed. It also reaches the besieged-planet and
+// bombed-home-planet branches that #59 left to combat.
+func TestCombatPlanetsScenarioMatchesC(t *testing.T) {
+	runScenarioMulti(t, "combat-planets", 5)
+}
+
+// TestCombatUnitsScenarioMatchesC covers the special units over five turns:
+// forced_jump_units_used, do_ambush, and field-distorted ships in battle.
+// Alderaan defends its home system with an escort and a starbase; Bantustan
+// sends ships at it every turn. The setup.txt gives both gravitics 60, so
+// a forced jump of a small ship succeeds about half the time, and gives
+// Alderaan military 1, so its guns rarely end a battle before the starbase
+// has used its units.
+// Turn 1: Alderaan builds an escort, starbase units, and 30 forced jump and
+// 30 forced misjump units. Bantustan builds an escort.
+// Turn 2: Alderaan builds the starbase and loads both kinds of unit, and
+// spends 1 on AMBUSH. Bantustan's escort arrives, and in the strike phase the
+// ambush is "completely ineffective". Bantustan builds two corvettes whose
+// field distortion units equal their tonnage.
+// Turn 3: the starbase, carrying both kinds, picks one at random each time:
+// a misjump attempt fails and a forced jump succeeds, so the escort leaves
+// with status FORCED_JUMP. Alderaan unloads the misjump units and spends
+// 1000 on AMBUSH. The corvettes arrive and are ambushed in the strike phase,
+// as "SP 49", and aged without being destroyed.
+// Turn 4: the corvettes fight as "SP 47" and "CT ???"; both are forced to
+// jump. Alderaan swaps the forced jump units for the misjump units.
+// Turn 5: the escort returns and is forced to misjump to a random sector far
+// away. A third distorted corvette arrives and is destroyed in a 50000 ambush,
+// which names it and lists its cargo.
+//
+// Checklist items of #67 covered: AMBUSH spent in combat by do_ambush,
+// including the "completely ineffective" case; forced jump and forced
+// misjump; field distortion in battle; a second strike-phase battle.
+// internal/engine's TestLocationsMatchesFhcState runs on every scenario, so
+// it checks the locations index around the FORCED_JUMP ships, as #67 asks.
+//
+// The species number a distorted fleet shows (49, 47, 56) follows Bantustan's
+// life support level, and every forced-jump result follows the random
+// sequence, so reordering orders in a turn can change which attempts succeed.
+func TestCombatUnitsScenarioMatchesC(t *testing.T) {
+	runScenarioMulti(t, "combat-units", 5)
+}
+
 // The four orders-* scenarios below are the order-command coverage scenarios
 // of #59, one per order phase. Each drives the commands of its phase down
 // their success paths and their main refusal paths, on all four species over

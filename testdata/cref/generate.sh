@@ -314,5 +314,10 @@ run_scenario_multi orders-nonewline 2
 # Combat coverage scenarios (#67). combat-orders is the combat order loop:
 # every refusal and the orders that need no special units.
 run_scenario_multi combat-orders 4
+# combat-planets: planet attack, bombardment, germ warfare, siege, and the
+# strike phase. combat-units: forced jump and misjump units, ambush, and
+# field-distorted ships. Both raise tech levels in a setup.txt.
+run_scenario_multi combat-planets 5
+run_scenario_multi combat-units 5
 
-echo "reference data written to $HERE/{galaxy,setup,turn1,turn2,turn3,turn4,build,jump,transfer,combat,orders-predeparture,orders-jump,orders-production,orders-postarrival,orders-transfer,orders-hightech,orders-nonewline,combat-orders,phases}"
+echo "reference data written to $HERE/{galaxy,setup,turn1,turn2,turn3,turn4,build,jump,transfer,combat,orders-predeparture,orders-jump,orders-production,orders-postarrival,orders-transfer,orders-hightech,orders-nonewline,combat-orders,combat-planets,combat-units,phases}"

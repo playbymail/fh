@@ -18,6 +18,8 @@ A scenario runs from the post-setup state for one or more turns (each turn is lo
 | `orders-hightech` | 5 | the success paths that need high tech levels: BASE REPAIR TELESCOPE TERRAFORM PJUMP IBUILD ICONTINUE, fail-safe jumps |
 | `orders-nonewline` | 2 | order files whose last line has no trailing newline, and a line longer than the 1023 bytes `readln` takes at a time (#71) |
 | `combat-orders` | 4 | the combat order loop: every refusal, and BATTLE ENGAGE (options 0–4) ATTACK HIJACK HIDE TARGET SUMMARY WITHDRAW HAVEN (#67) |
+| `combat-planets` | 5 | attacks on planets: ENGAGE 4–7 (planet attack, bombardment, germ warfare, siege), a siege's effect on production, and a strike-phase battle (#67) |
+| `combat-units` | 5 | forced jump and forced misjump units, ambush, and field-distorted ships in battle (#67) |
 
 The `orders-*` scenarios are the order-command coverage scenarios of #59; the `combat-*` scenarios are the combat coverage scenarios of #67.
 The comment on each one's test in `internal/game/scenario_test.go` says what each turn does.
@@ -29,7 +31,7 @@ The comment on each one's test in `internal/game/scenario_test.go` says what eac
   Every species needs a file every turn.
 - `<name>/setup.txt` (optional): `fh update` commands applied to the post-setup state before turn 1, one argument list per line, for example `update species 1 ma 60`.
   Blank lines and lines that start with `#` are skipped.
-  `orders-hightech` and `combat-orders` have one.
+  `orders-hightech` and the `combat-*` scenarios have one.
 
 The `orders-nonewline` files end without a newline on purpose (all but `t2/sp04.ord`, which holds the long line).
 Keep it that way when you edit them; `TestOrdersNoNewlineScenarioMatchesC` fails if a newline is added.
@@ -51,15 +53,15 @@ Reordering jump orders changes which ships mis-jump; reordering other orders can
 
 ## Coverage
 
-Statement coverage of each order command in `internal/game`, from `tools/order-coverage.sh` on 2026-11-29 with every scenario above.
-Before the `orders-*` scenarios, 32 of these 36 commands had none, and the package as a whole had 34.4%; it now has 62.1%.
+Statement coverage of each order command in `internal/game`, from `tools/order-coverage.sh` on 2026-11-29 with the scenarios up to `orders-nonewline`; the rows the `combat-*` scenarios moved were updated on 2026-11-30.
+Before the `orders-*` scenarios, 32 of these 36 commands had none, and the package as a whole had 34.4%; it had 62.1% after them, and has 69.1% with the `combat-*` scenarios.
 
 | Command | Coverage | Not reached |
 |---|---|---|
 | ALLY | 95.7% | the "all species" log line, which ALLY cannot produce |
-| AMBUSH | 87.5% | besieged planet |
+| AMBUSH | 100.0% | |
 | BASE | 94.8% | source ship forced to jump in combat; two stars sharing x and y |
-| BUILD, CONTINUE, IBUILD, ICONTINUE | 79.6% | every siege branch; the 100-ships-a-turn limit |
+| BUILD, CONTINUE, IBUILD, ICONTINUE | 87.1% | some siege branches; the 100-ships-a-turn limit |
 | DEEP | 88.9% | ship forced to jump in combat |
 | DESTROY | 86.7% | first-pass message |
 | DEVELOP | 89.0% | bombed home planet; resort colony |
@@ -68,15 +70,15 @@ Before the `orders-*` scenarios, 32 of these 36 commands had none, and the packa
 | ESTIMATE | 87.7% | first-pass message |
 | HIDE | 68.4% | resort colony; besieged planet; a mining colony short of economic units |
 | INSTALL | 93.7% | bombed home planet |
-| INTERCEPT | 80.0% | besieged planet; one species with planets in two systems |
-| JUMP, PJUMP | 94.8% | ship forced to jump in combat; a ship aged 50 or more |
+| INTERCEPT | 88.0% | one species with planets in two systems |
+| JUMP, PJUMP | 95.3% | ship forced to jump in combat; a ship aged 50 or more |
 | LAND | 73.2% | the besieged-planet block; ship forced to jump in combat |
 | MESSAGE | 91.3% | first-pass returns |
 | MOVE | 93.2% | salvage of a disbanded colony |
 | NAME | 94.9% | out of memory |
 | NEUTRAL | 100.0% | |
 | ORBIT | 93.8% | ship forced to jump in combat |
-| PRODUCTION | 33.9% | riots; resort colony; the whole siege and assimilation block, about two thirds of the function |
+| PRODUCTION | 61.3% | riots; resort colony; assimilation and the rest of the siege block |
 | RECYCLE | 100.0% | |
 | REPAIR | 98.8% | two clamps that cannot happen |
 | RESEARCH | 94.9% | a tech at level zero |
@@ -94,26 +96,30 @@ Before the `orders-*` scenarios, 32 of these 36 commands had none, and the packa
 | WORMHOLE | 93.9% | salvage of a disbanded colony |
 | `handle_intercept` | 95.1% | species not in memory |
 
-What is left needs combat first: sieges, bombed home planets and forced jumps.
-Those belong to the combat scenarios of #67.
+What is left mostly needs combat first: ships forced to jump, and orders given on a bombed home planet.
+The `combat-*` scenarios of #67 create those states but do not yet give the orders.
 "First pass" branches run only when the GM gives a phase the `-p` option, which no test does.
 
 ### Combat
 
 The combat phase has no order commands of its own, so #67 tracks it by function.
-Figures from `tools/order-coverage.sh` on 2026-11-30, after `combat-orders`:
+Figures from `tools/order-coverage.sh` on 2026-11-30, after `combat-orders`, `combat-planets` and `combat-units`:
 
 | Function | Coverage | Not reached |
 |---|---|---|
 | `bad_argument`, `bad_coordinates`, `bad_species`, `battle_error` | 100.0% | |
-| `combat` (order loop and driver) | 83.1% | the strike phase; hidden and colony planets of a species that gave no orders; betrayal; the GM prompts |
-| `do_battle` | 75.2% | ambush; bombardment, germ warfare and siege |
-| `do_round` | 69.4% | |
-| `fighting_params` | 79.7% | |
-| `withdrawal_check` | 91.2% | |
+| `combat` (order loop and driver) | 88.2% | hidden planets of a species that gave no orders; betrayal; the GM prompts |
+| `do_battle` | 88.6% | betrayal and surprise; allies drawn into a battle |
+| `do_round` | 82.4% | |
+| `fighting_params` | 83.5% | |
+| `withdrawal_check` | 97.5% | |
+| `do_ambush` | 87.0% | an ambushed ship that arrived by wormhole |
+| `do_bombardment` | 85.2% | an uninhabited planet; a ship under construction on a planet that is wiped out |
+| `do_germ_warfare` | 92.5% | a ship under construction on the planet |
+| `do_siege` | 94.1% | |
+| `forced_jump_units_used` | 92.9% | too few units for the target; a starbase as the target |
 | `disbanded_species_ship` | 62.5% | |
-| `forced_jump_units_used` | 8.3% | FJ and FM units |
-| `auto_enemy`, `do_ambush`, `do_bombardment`, `do_germ_warfare`, `do_siege` | 0.0% | everything |
+| `auto_enemy` | 0.0% | everything |
 
 Lines of the order loop that no scenario can reach: the loop that gives a species with a `BATTLE` and no `ENGAGE` its default (the `BATTLE` order has already stored defense-in-place as its first option), the "SP abbreviation omitted" branch for a digit, and the `MAX_BATTLES` and "Too many enemies" exits.
 
@@ -132,3 +138,4 @@ Quirks of the C engine that the scenarios pin, the same in `fhc`:
 - `ATTACK` and `HIJACK` take a distorted species number only after `SP` (`ATTACK SP 45`); a bare `ATTACK 45` is refused as "Invalid species name!". The number of a species that does not exist is accepted if some species number up to `MAX_SPECIES` would distort to it, and attacks no one (`combat-orders`, turn 4).
 - An `ATTACK` or `HIJACK` that names a species which is not in the battle sector is logged as given and then ignored (`combat-orders`, turn 4).
 - A landed ship that was told to `HIDE` is left out of "Units present" but can still be fired on and hijacked (`combat-orders`, turn 4).
+- The report phase carries one flag from each species' report into the next: whether ship names ignore field distortion. A species' own field-distorted ship in deep space is therefore listed by its real name or as `???` depending on the last ship the species before it listed (`combat-units`, turn 5).
