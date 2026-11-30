@@ -122,7 +122,8 @@ Figures from `tools/order-coverage.sh` on 2026-11-30, after the four `combat-*` 
 | `disbanded_species_ship` | 81.2% | a starbase orbiting a disbanded colony |
 | `auto_enemy` | 0.0% | everything: an attack on an ally cannot be a golden until #72 is fixed |
 
-Lines of the order loop that no scenario can reach: the loop that gives a species with a `BATTLE` and no `ENGAGE` its default (the `BATTLE` order has already stored defense-in-place as its first option), the "SP abbreviation omitted" branch for a digit, and the `MAX_BATTLES` and "Too many enemies" exits.
+Lines of the order loop that no scenario can reach: the loop that gives a species with a `BATTLE` and no `ENGAGE` its default (the `BATTLE` order has already stored defense-in-place as its first option), the "SP abbreviation omitted" branch for a digit, the `MAX_BATTLES` and "Too many enemies" exits, the guards for a species that is not in memory or has no name, a species with no orders file (the harness always supplies one), and the GM prompts.
+Reachable but not reached: three `continue` lines in the scans of the locations index, for a species at a battle's x but another y or z.
 
 Things no scenario can cover:
 

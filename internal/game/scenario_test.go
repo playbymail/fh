@@ -189,7 +189,8 @@ func TestCombatScenarioMatchesC(t *testing.T) { runScenarioMulti(t, "combat", 3)
 // Turn 2: each escort jumps to the other species' home system. Charabon's
 // file opens with a MESSAGE whose text has a "start combat" line, which the
 // search for the combat section must skip; its real section orders a battle
-// at home, where there is no one to fight.
+// at home, where there is no one to fight. Doop'ov-aci's combat section is
+// the last in its file and has no END, so it ends at the end of the file.
 // Turn 3: no shot is fired. Alderaan misses a BATTLE by one in y and in z,
 // gives twenty-one ENGAGE orders (the last two are "Too many ENGAGE orders!")
 // with repeated options to consolidate, and sets WITHDRAW and HAVEN.
