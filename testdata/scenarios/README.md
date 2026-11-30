@@ -17,8 +17,9 @@ A scenario runs from the post-setup state for one or more turns, through the C e
 | `orders-transfer` | 3 | TRANSFER between planets, ships and starbases |
 | `orders-hightech` | 5 | the success paths that need high tech levels: BASE REPAIR TELESCOPE TERRAFORM PJUMP IBUILD ICONTINUE, fail-safe jumps |
 | `orders-nonewline` | 2 | order files whose last line has no trailing newline, and a line longer than the 1023 bytes `readln` takes at a time (#71) |
+| `combat-orders` | 4 | the combat order loop: every refusal, and BATTLE ENGAGE (options 0–4) ATTACK HIJACK HIDE TARGET SUMMARY WITHDRAW HAVEN (#67) |
 
-The `orders-*` scenarios are the order-command coverage scenarios of #59.
+The `orders-*` scenarios are the order-command coverage scenarios of #59; the `combat-*` scenarios are the combat coverage scenarios of #67.
 The comment on each one's test in `internal/game/scenario_test.go` says what each turn does.
 
 ## Layout
@@ -28,7 +29,7 @@ The comment on each one's test in `internal/game/scenario_test.go` says what eac
   Every species needs a file every turn.
 - `<name>/setup.txt` (optional): `fh update` commands applied to the post-setup state before turn 1, one argument list per line, for example `update species 1 ma 60`.
   Blank lines and lines that start with `#` are skipped.
-  Only `orders-hightech` has one.
+  `orders-hightech` and `combat-orders` have one.
 
 The `orders-nonewline` files end without a newline on purpose (all but `t2/sp04.ord`, which holds the long line).
 Keep it that way when you edit them; `TestOrdersNoNewlineScenarioMatchesC` fails if a newline is added.
@@ -97,6 +98,25 @@ What is left needs combat first: sieges, bombed home planets and forced jumps.
 Those belong to the combat scenarios of #67.
 "First pass" branches run only when the GM gives a phase the `-p` option, which no test does.
 
+### Combat
+
+The combat phase has no order commands of its own, so #67 tracks it by function.
+Figures from `tools/order-coverage.sh` on 2026-11-30, after `combat-orders`:
+
+| Function | Coverage | Not reached |
+|---|---|---|
+| `bad_argument`, `bad_coordinates`, `bad_species`, `battle_error` | 100.0% | |
+| `combat` (order loop and driver) | 83.1% | the strike phase; hidden and colony planets of a species that gave no orders; betrayal; the GM prompts |
+| `do_battle` | 75.2% | ambush; bombardment, germ warfare and siege |
+| `do_round` | 69.4% | |
+| `fighting_params` | 79.7% | |
+| `withdrawal_check` | 91.2% | |
+| `disbanded_species_ship` | 62.5% | |
+| `forced_jump_units_used` | 8.3% | FJ and FM units |
+| `auto_enemy`, `do_ambush`, `do_bombardment`, `do_germ_warfare`, `do_siege` | 0.0% | everything |
+
+Lines of the order loop that no scenario can reach: the loop that gives a species with a `BATTLE` and no `ENGAGE` its default (the `BATTLE` order has already stored defense-in-place as its first option), the "SP abbreviation omitted" branch for a digit, and the `MAX_BATTLES` and "Too many enemies" exits.
+
 Things no scenario can cover:
 
 - **TECH** has no coverage and cannot have any.
@@ -109,3 +129,6 @@ Quirks of the C engine that the scenarios pin, the same in `fhc`:
 - A message line that reads `start production` makes the production phase start there, because its search for the section does not skip message text (`orders-postarrival`, turn 2).
 - A refused `PRODUCTION` order leaves the engine in production on whichever planet its name search stopped at (`orders-production`, turns 1 and 3).
 - DEEP's refusal for an unknown ship says "Invalid ship name in ORBIT command."
+- `ATTACK` and `HIJACK` take a distorted species number only after `SP` (`ATTACK SP 45`); a bare `ATTACK 45` is refused as "Invalid species name!". The number of a species that does not exist is accepted if some species number up to `MAX_SPECIES` would distort to it, and attacks no one (`combat-orders`, turn 4).
+- An `ATTACK` or `HIJACK` that names a species which is not in the battle sector is logged as given and then ignored (`combat-orders`, turn 4).
+- A landed ship that was told to `HIDE` is left out of "Units present" but can still be fired on and hijacked (`combat-orders`, turn 4).

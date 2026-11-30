@@ -289,5 +289,8 @@ run_scenario_multi orders-hightech 5
 # orders-nonewline ends order files on a line with no trailing newline (#71).
 # Its fixtures must keep that: do not let an editor add the newline.
 run_scenario_multi orders-nonewline 2
+# Combat coverage scenarios (#67). combat-orders is the combat order loop:
+# every refusal and the orders that need no special units.
+run_scenario_multi combat-orders 4
 
-echo "reference data written to $HERE/{galaxy,setup,turn1,turn2,turn3,turn4,build,jump,transfer,combat,orders-predeparture,orders-jump,orders-production,orders-postarrival,orders-transfer,orders-hightech,orders-nonewline,phases}"
+echo "reference data written to $HERE/{galaxy,setup,turn1,turn2,turn3,turn4,build,jump,transfer,combat,orders-predeparture,orders-jump,orders-production,orders-postarrival,orders-transfer,orders-hightech,orders-nonewline,combat-orders,phases}"

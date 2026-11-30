@@ -174,6 +174,51 @@ func TestTransferScenarioMatchesC(t *testing.T) { runScenarioMulti(t, "transfer"
 // stay home with idle orders.
 func TestCombatScenarioMatchesC(t *testing.T) { runScenarioMulti(t, "combat", 3) }
 
+// The combat-* scenarios below are the combat coverage scenarios of #67. The
+// combat phase has no do_* commands: combat1.go parses its orders inline, so
+// the #59 scenarios leave most of it unreached.
+
+// TestCombatOrdersScenarioMatchesC covers the combat order loop over four
+// turns: every "!!! Order ignored" path it can reach, and the success path of
+// every order that needs no special units. Its setup.txt raises Alderaan's
+// and Bantustan's gravitics so their jumps do not mis-jump.
+// Turn 1: Alderaan and Bantustan each build an escort. Charabon gives every
+// battle order before a BATTLE ("Missing BATTLE command!"), then BATTLE with
+// bad coordinates and at a sector it is not in. Doop'ov-aci gives a command
+// combat does not accept and an unrecognized one ("Invalid combat command.").
+// Turn 2: each escort jumps to the other species' home system. Charabon's
+// file opens with a MESSAGE whose text has a "start combat" line, which the
+// search for the combat section must skip; its real section orders a battle
+// at home, where there is no one to fight.
+// Turn 3: no shot is fired. Alderaan misses a BATTLE by one in y and in z,
+// gives twenty-one ENGAGE orders (the last two are "Too many ENGAGE orders!")
+// with repeated options to consolidate, and sets WITHDRAW and HAVEN.
+// Bantustan takes the ENGAGE, WITHDRAW, HAVEN, TARGET, HIDE, ATTACK and HIJACK
+// refusals. Each gives orders in one sector only, so the other is added to
+// that battle with the defaults of a species that gave none.
+// Turn 4: two battles. At Alderaan's home it defends (ENGAGE 0 and 2, HIDE of
+// a landed transport, SUMMARY, TARGET 1, ATTACK 0 for its declared enemies)
+// while Bantustan attacks (ENGAGE 3 and 4, TARGET 3, HIJACK SP name) and
+// hijacks the transport. At Bantustan's home Alderaan attacks (ENGAGE 3 and
+// 4, TARGET 2, ATTACK by distorted number, by name without SP, and of a
+// species that is not there) and destroys an escort, while Bantustan defends
+// (ENGAGE 1 and 2, TARGET 4, HIJACK 0).
+//
+// Checklist items of #67 covered: BATTLE; ENGAGE options 0-4; several ENGAGE
+// orders in one battle; ATTACK SP name, ATTACK n and ATTACK 0; HIJACK (named
+// and 0); HAVEN; HIDE; TARGET 1-4; SUMMARY; WITHDRAW; every refusal except
+// the strike-phase one; a hijacked ship and a destroyed ship. A BATTLE with
+// no ENGAGE is covered too, but its "default" is always present: the BATTLE
+// order itself stores defense-in-place as option one, so the later loop that
+// adds a default never runs.
+//
+// The distorted species number depends on Bantustan's life support level at
+// the start of turn 4 (6, which gives 45). A change that moves its research
+// results moves the number, and ATTACK SP 45 then names no one.
+func TestCombatOrdersScenarioMatchesC(t *testing.T) {
+	runScenarioMulti(t, "combat-orders", 4)
+}
+
 // The four orders-* scenarios below are the order-command coverage scenarios
 // of #59, one per order phase. Each drives the commands of its phase down
 // their success paths and their main refusal paths, on all four species over

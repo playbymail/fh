@@ -188,7 +188,8 @@ by being registered in `DefaultPhases()`; nothing else in the harness changes.
 - **Combat** (`combat1.go`, `combat2.go`, `intercept.go`): combat verbs
   `ATTACK BATTLE ENGAGE HAVEN HIDE HIJACK SUMMARY TARGET WITHDRAW` parsed in the
   combat phase itself (the strike phase reads the same verbs from `START STRIKES`);
-  `AMBUSH`/`INTERCEPT` are *set up* in the production phase but resolved in combat.
+  `AMBUSH` is *set up* in the production phase but resolved in combat. (`INTERCEPT`
+  is not a combat concern: `handle_intercept` runs at the end of production.)
   Gate: `combat` scenario (3-turn).
 - **Pre-departure** (`predeparture.go`): `ALLY BASE DEEP DESTROY DISBAND ENEMY
   INSTALL LAND MESSAGE NAME NEUTRAL ORBIT REPAIR SCAN SEND TRANSFER UNLOAD`. Gate:
@@ -274,8 +275,9 @@ The plan's work items as GitHub issues (all part of epic #1). Labels: `phase-2`,
 - Locations: #12 (no orders; gate: defaults). Deps: #6, #11. **Done**:
   `internal/engine/locations.go`; also checked against `fhc`'s post-locations
   index and planet efficiencies, which the reports do not fully show.
-- Combat: #13 / #14 / #15 — gate: `combat` scenario + coverage. AMBUSH/INTERCEPT
-  are set up in production but resolved here.
+- Combat: #13 / #14 / #15 — gate: `combat` scenario + coverage. AMBUSH is
+  set up in production but resolved here; INTERCEPT is set up and resolved in
+  production (#24).
 - Pre-departure: #16 / #17 / #18 — gate: `transfer` scenario + coverage + defaults.
 - Jump: #19 / #20 / #21 — gate: `jump` scenario + coverage; mishap RNG must match.
 - Production: #22 / #23 / #24 — gate: `build` scenario + coverage + defaults.
