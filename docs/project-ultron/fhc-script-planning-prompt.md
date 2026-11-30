@@ -6,6 +6,10 @@ engine code. Companion docs:
 [`ultron-harness-architecture.md`](ultron-harness-architecture.md),
 [`fhc-script-data-layout.md`](fhc-script-data-layout.md).*
 
+> **Historical.** This prompt records the GopherLua decision as it stood when
+> the read-only slice was planned. The scripting language is now Starlark
+> (#54); see [`fhc-script-design.md`](fhc-script-design.md).
+
 ---
 
 ```

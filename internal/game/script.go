@@ -18,11 +18,11 @@ import (
 )
 
 // scriptUsage is the one-line usage string.
-const scriptUsage = "fh: usage: script --data-root=<dir> (--gm | --species=<id>) <file.lua>"
+const scriptUsage = "fh: usage: script --data-root=<dir> (--gm | --species=<id>) <file.star>"
 
 // scriptCommand is the `script` entry point; args[0] is the command name. It
 // parses the flags hand-rolled (the internal/game convention, not ff/v4),
-// validates them before any Lua runs, then runs the named script through the
+// validates them before any script runs, then runs the named script through the
 // scripting host. Returns 0 on success and 2 on any error, like every command.
 func scriptCommand(args []string) int {
 	var (
@@ -67,7 +67,7 @@ func scriptCommand(args []string) int {
 		}
 	}
 
-	// Validate the flags before any Lua runs.
+	// Validate the flags before any script runs.
 	if dataRoot == "" {
 		fmt.Fprintf(os.Stderr, "fh: script: --data-root is required\n%s\n", scriptUsage)
 		return 2
@@ -81,7 +81,7 @@ func scriptCommand(args []string) int {
 		return 2
 	}
 	if scriptPath == "" {
-		fmt.Fprintf(os.Stderr, "fh: script: a <file.lua> script path is required\n%s\n", scriptUsage)
+		fmt.Fprintf(os.Stderr, "fh: script: a <file.star> script path is required\n%s\n", scriptUsage)
 		return 2
 	}
 

@@ -19,8 +19,8 @@ turn-generation framework
 >    has no such tool today, and rather than ship a separate binary it will be a
 >    **`script` subcommand on each engine** (`fh script` / `fhc script`) so the
 >    scripting host stays in lockstep with the engine it drives. It is a
->    *prerequisite* (Gopher Lua vs. an embedded JS runtime is a separate
->    decision). Where this doc says "scenario authoring" or "state oracle via a
+>    *prerequisite*. The runtime is **Starlark** (`go.starlark.net`; #54,
+>    replacing the earlier GopherLua choice). Where this doc says "scenario authoring" or "state oracle via a
 >    scripting binding," read it as *to be built*, not *reuse as-is*.
 
 ## TL;DR — recommendation
@@ -103,7 +103,7 @@ single engine could offer.
 > the oracle is worthless. Scenario authoring is the one place where a scripting
 > divergence silently poisons every later comparison.
 >
-> **What it constrains.** The runtime choice (Gopher Lua vs. embedded JS) must be
+> **What it constrains.** The runtime (Starlark, #54) must be
 > shareable by both binaries; the GM-authoring verbs and any RNG they consume
 > must be a single shared implementation, not two parallel ones that can drift.
 > Treat a `fh script` / `fhc script` state divergence as a release-blocking bug,
@@ -305,8 +305,7 @@ agent runs as `fh script <agent>` in one process. The script queries live state
 
 - **Pro:** single binary, fully deterministic, cheapest possible queries, reuses
   the engine's own (future) `script` host.
-- **Con:** logic is pinned to whatever scripting runtime we pick (Gopher Lua /
-  embedded JS). LLM-driven or richly stateful archetypes (Chaos Goblin) are
+- **Con:** logic is pinned to the scripting runtime (Starlark, #54). LLM-driven or richly stateful archetypes (Chaos Goblin) are
   awkward to embed. Mixing decision logic into the host muddies the engine.
 
 ### Option B — out-of-process harness
@@ -392,9 +391,10 @@ already runs — Ultron just discovers the inputs automatically.
 
 ## 6. Open questions
 
-1. **Scripting runtime for the `script` subcommand.** Gopher Lua (closest to the original) vs.
-   an embedded JS runtime vs. a small Go-native DSL. Gates §2.1's full scenario
-   injection and Option A. Separate decision; see the framework doc.
+1. ~~**Scripting runtime for the `script` subcommand.**~~ **Decided: Starlark**
+   (`go.starlark.net`), #54. GopherLua was chosen first (#36) and replaced
+   after Starlark worked better in other Ultron projects. See
+   [`fhc-script-design.md`](fhc-script-design.md).
 2. **State-export format & scope.** Extend `fh export json`, or add a dedicated
    `fh export ultron` mode? How much topology/legality to pre-compute vs. let
    the brain attempt-and-observe (attempting illegal orders is itself coverage).

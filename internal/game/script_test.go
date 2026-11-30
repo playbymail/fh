@@ -10,10 +10,10 @@ import (
 	"github.com/playbymail/fh/interface/scripting"
 )
 
-// writeScript writes a Lua script into a temp dir and returns its path.
+// writeScript writes a Starlark script into a temp dir and returns its path.
 func writeScript(t *testing.T, body string) string {
 	t.Helper()
-	path := filepath.Join(t.TempDir(), "script.lua")
+	path := filepath.Join(t.TempDir(), "script.star")
 	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
 		t.Fatalf("write script: %v", err)
 	}
@@ -58,24 +58,23 @@ func crefTurnDataRoot(t *testing.T) string {
 }
 
 // TestScriptQueryVerbsEndToEnd drives the read verbs through the CLI against a
-// real resolved turn, asserting each returns sane data. exit 0 means every Lua
+// real resolved turn, asserting each returns sane data. exit 0 means every script
 // assertion passed.
 func TestScriptQueryVerbsEndToEnd(t *testing.T) {
 	ResetState()
 	root := crefTurnDataRoot(t)
 	script := writeScript(t, `
-		if fh.current_turn() ~= 1 then error("current_turn ~= 1") end
-		if fh.turn_status(1) ~= "resolved" then error("turn 1 not resolved") end
-		local ord = fh.orders(1, 1)
-		if ord == nil or #ord == 0 then error("orders(1,1) empty") end
-		local rpt = fh.report(1, 1)
-		if rpt == nil or #rpt == 0 then error("report(1,1) empty") end
-		local s = fh.species_stats(1, 1)
-		if s.species ~= 1 then error("stats.species ~= 1") end
-		if type(s.tech.MI) ~= "number" then error("stats.tech.MI not a number") end
-		local all = fh.species_stats(1)
-		if #all < 1 then error("gm all-species stats empty") end
-	`)
+if fh.current_turn() != 1: fail("current_turn != 1")
+if fh.turn_status(1) != "resolved": fail("turn 1 not resolved")
+ord = fh.orders(1, 1)
+if not ord: fail("orders(1,1) empty")
+rpt = fh.report(1, 1)
+if not rpt: fail("report(1,1) empty")
+s = fh.species_stats(1, 1)
+if s.species != 1: fail("stats.species != 1")
+if type(s.tech.MI) != "int": fail("stats.tech.MI not an int")
+if len(fh.species_stats(1)) < 1: fail("gm all-species stats empty")
+`)
 	if rv := scriptCommand([]string{"script", "--data-root=" + root, "--gm", script}); rv != 0 {
 		t.Fatalf("query script returned %d, want 0", rv)
 	}
@@ -152,11 +151,11 @@ func TestScriptCommandRunsTrivialScript(t *testing.T) {
 	}
 }
 
-// TestScriptCommandFailingScript checks a Lua runtime error surfaces as exit 2.
+// TestScriptCommandFailingScript checks a script runtime error surfaces as exit 2.
 func TestScriptCommandFailingScript(t *testing.T) {
 	ResetState()
 	root := t.TempDir()
-	script := writeScript(t, `error("boom")`)
+	script := writeScript(t, `fail("boom")`)
 	if rv := scriptCommand([]string{"script", "--data-root=" + root, "--gm", script}); rv != 2 {
 		t.Errorf("failing script returned %d, want 2", rv)
 	}
@@ -174,7 +173,7 @@ func TestScriptCommandSpaceSeparatedFlagsRejected(t *testing.T) {
 }
 
 // TestScriptCommandFlagValidation covers the bad flag combinations, each
-// rejected with exit 2 before any Lua runs.
+// rejected with exit 2 before any script runs.
 func TestScriptCommandFlagValidation(t *testing.T) {
 	ResetState()
 	root := t.TempDir()
