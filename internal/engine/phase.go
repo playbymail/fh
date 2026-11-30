@@ -49,7 +49,9 @@ type PhaseRegistry map[string]PhaseFunc
 // DefaultPhases returns the phases fh implements. It returns a fresh map on
 // every call, so callers may add to it without affecting other engines.
 func DefaultPhases() PhaseRegistry {
-	return PhaseRegistry{}
+	return PhaseRegistry{
+		PhaseLocations: runLocations,
+	}
 }
 
 // UnknownPhaseError reports a request to run a phase the engine has no

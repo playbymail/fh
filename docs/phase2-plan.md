@@ -254,7 +254,9 @@ The plan's work items as GitHub issues (all part of epic #1). Labels: `phase-2`,
   (`orders` is repurposed or replaced by #10).
 
 **Turn pipeline — parser / execution / render-parity gate per phase**
-- Locations: #12 (no orders; gate: defaults). Deps: #6, #11.
+- Locations: #12 (no orders; gate: defaults). Deps: #6, #11. **Done**:
+  `internal/engine/locations.go`; also checked against `fhc`'s post-locations
+  index and planet efficiencies, which the reports do not fully show.
 - Combat: #13 / #14 / #15 — gate: `combat` scenario + coverage. AMBUSH/INTERCEPT
   are set up in production but resolved here.
 - Pre-departure: #16 / #17 / #18 — gate: `transfer` scenario + coverage + defaults.
