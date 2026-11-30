@@ -78,3 +78,34 @@ func TestTurnsThroughFh(t *testing.T) {
 		})
 	}
 }
+
+// TestMultiTurnThroughFh runs each game's turns back to back through fh on
+// one Engine and store, the fh analogue of internal/game's
+// turn_pipeline_test.go: the four default-orders turns, and each multi-turn
+// scenario. Each turn starts from the state fh produced at the end of the one
+// before, and reports are compared with fhc's after every phase of every
+// turn. fhc stands in for phases fh does not implement yet (see
+// withStandIns).
+func TestMultiTurnThroughFh(t *testing.T) {
+	root := phasesRoot(t)
+	for _, seq := range turnSequences() {
+		if len(seq) < 2 {
+			continue
+		}
+		name := seq[0].ref
+		if seq[0].orders == "" {
+			name = "default-orders"
+		}
+		t.Run(name, func(t *testing.T) {
+			phasesFor := func(run phaseRun) engine.PhaseRegistry {
+				phases, _ := withStandIns(root, run)
+				return phases
+			}
+			if _, standIns := withStandIns(root, seq[0]); len(standIns) > 0 {
+				t.Logf("fhc stands in for the phases fh does not implement yet: %v", standIns)
+			}
+			h := newHarness(t, seq[0], nil)
+			reportDiffs(t, h.checkTurns(seq, phasesFor))
+		})
+	}
+}

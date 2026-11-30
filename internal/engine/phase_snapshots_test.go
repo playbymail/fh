@@ -60,6 +60,21 @@ func phaseRuns() []phaseRun {
 	return runs
 }
 
+// turnSequences groups phaseRuns into games: the four default-orders turns,
+// and each scenario's turns, each in turn order.
+func turnSequences() [][]phaseRun {
+	var seqs [][]phaseRun
+	for _, run := range phaseRuns() {
+		if n := len(seqs); n > 0 && seqs[n-1][0].ref == run.ref ||
+			n > 0 && seqs[n-1][0].orders == "" && run.orders == "" {
+			seqs[n-1] = append(seqs[n-1], run)
+			continue
+		}
+		seqs = append(seqs, []phaseRun{run})
+	}
+	return seqs
+}
+
 // phasesRoot returns the per-phase snapshot root, skipping the test when
 // generate.sh has not produced it.
 func phasesRoot(t *testing.T) string {
@@ -108,6 +123,9 @@ var speciesLog = regexp.MustCompile(`^sp\d\d\.log$`)
 // pre-combat snapshot holds what combat saw, so only the logs are excused
 // there. On later turns `create orders` runs before locations, and the
 // scenarios copy in hand-written orders, which changes no state file.
+//
+// It also checks the boundary between consecutive turns of one game, where
+// only the logs may change.
 func TestPhaseSnapshotsChain(t *testing.T) {
 	root := phasesRoot(t)
 	for _, run := range phaseRuns() {
@@ -119,6 +137,15 @@ func TestPhaseSnapshotsChain(t *testing.T) {
 				skip = speciesLog
 			}
 			compareStateFiles(t, run.dir, post, pre, skip)
+		}
+	}
+	// Between turns fhc runs report, stats and turn, and on the default-orders
+	// run create orders, which appends the late-orders note to the logs.
+	for _, seq := range turnSequences() {
+		for i := 0; i+1 < len(seq); i++ {
+			post := filepath.Join(root, seq[i].dir, "post-"+pipelinePhases[len(pipelinePhases)-1])
+			pre := filepath.Join(root, seq[i+1].dir, "pre-"+pipelinePhases[0])
+			compareStateFiles(t, seq[i].dir+" -> "+seq[i+1].dir, post, pre, speciesLog)
 		}
 	}
 }

@@ -183,26 +183,82 @@ func (h *harness) checkPhase(phase string) []reportDiff {
 // checkChain ingests fhc's state before the first of phases, then runs each
 // phase in turn on the state fh produced, comparing reports after every one.
 // phases must be consecutive in turn order.
-//
-// On turn 1 of the default-orders run, `create orders` runs between locations
-// and combat and appends the gamemaster's late-orders note to each species
-// log. That step is not a phase, so the harness carries it over from fhc's
-// pre-combat snapshot.
 func (h *harness) checkChain(phases []string) []reportDiff {
 	h.t.Helper()
 	if len(phases) == 0 {
 		return nil
 	}
 	h.ingestPre(phases[0])
+	return h.runChain("", phases)
+}
+
+// checkTurns runs consecutive turns of one game through fh on this harness's
+// Engine and store: it ingests fhc's state before the first turn's locations
+// phase, then runs every phase of every turn on the state fh produced,
+// comparing reports after every phase. phasesFor gives the phases to run each
+// turn with (see withStandIns).
+func (h *harness) checkTurns(runs []phaseRun, phasesFor func(phaseRun) engine.PhaseRegistry) []reportDiff {
+	h.t.Helper()
 	var diffs []reportDiff
-	for i, phase := range phases {
-		if i > 0 && h.run.dir == "turn1" && phase == engine.PhaseCombat {
-			h.copyLogsFrom(h.snapshot("pre", phase))
+	prev := ""
+	for i, run := range runs {
+		h.run = run
+		for name, fn := range phasesFor(run) {
+			h.eng.WithPhase(name, fn)
+		}
+		if i == 0 {
+			h.ingestPre(engine.PhaseLocations)
+		}
+		diffs = append(diffs, h.runChain(prev, engine.PhaseNames())...)
+		prev = h.snapshot("post", engine.PhaseFinish)
+	}
+	return diffs
+}
+
+// runChain runs phases in turn on the state in the store, comparing reports
+// after each one. prev is fhc's snapshot of the state just before the first
+// phase's pre-phase snapshot was taken, or "" if the store was just loaded
+// from that snapshot.
+//
+// fhc runs steps between phases that are not phases: `create orders` appends
+// the gamemaster's late-orders note to each species log (between locations
+// and combat on turn 1, before locations on later turns), and `report`,
+// `stats` and `turn` run between turns. Only the logs change
+// (TestPhaseSnapshotsChain). Wherever fhc's logs differ between one step's
+// post-phase snapshot and the next one's pre-phase snapshot, the harness takes
+// the logs from the pre-phase snapshot. Reports are compared before that, so
+// a phase's own log output is still checked.
+func (h *harness) runChain(prev string, phases []string) []reportDiff {
+	h.t.Helper()
+	var diffs []reportDiff
+	for _, phase := range phases {
+		pre := h.snapshot("pre", phase)
+		if prev != "" && h.logsDiffer(prev, pre) {
+			h.copyLogsFrom(pre)
 		}
 		h.runPhase(phase)
 		diffs = append(diffs, h.diffReports(phase)...)
+		prev = h.snapshot("post", phase)
 	}
 	return diffs
+}
+
+// logsDiffer reports whether the species logs in fhc snapshot dirs a and b
+// differ.
+func (h *harness) logsDiffer(a, b string) bool {
+	h.t.Helper()
+	for n := 1; n <= 4; n++ {
+		name := fmt.Sprintf("sp%02d.log", n)
+		la, errA := os.ReadFile(filepath.Join(a, name))
+		lb, errB := os.ReadFile(filepath.Join(b, name))
+		if os.IsNotExist(errA) && os.IsNotExist(errB) {
+			continue
+		}
+		if errA != nil || errB != nil || !bytes.Equal(la, lb) {
+			return true
+		}
+	}
+	return false
 }
 
 // copyLogsFrom replaces each species' log in the store with the one in dir.

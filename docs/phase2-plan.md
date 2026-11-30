@@ -143,9 +143,13 @@ computation. The harness this phase needs:
    committed `testdata/scenarios` fixtures; `fhc`'s post-phase state stands
    in for phases not yet ported, and the stand-ins are logged.
    `TestScenarioFixturesMatchReference` catches stale reference data.
-5. **Multi-turn accumulation.** Drive 4 accumulating turns end-to-end through `fh`
-   (Store carried across turns), mirroring `turn_pipeline_test.go`, and diff the
-   turn-N reports.
+5. **Multi-turn accumulation — done (#9).** `TestMultiTurnThroughFh` runs the
+   four default-orders turns, and each multi-turn scenario, back to back on one
+   Engine and store, diffing reports after every phase of every turn. Between
+   phases and turns `fhc` runs steps that are not phases (`create orders`,
+   `report`, `stats`, `turn`); only the species logs change there, which
+   `TestPhaseSnapshotsChain` checks, and the harness takes those logs from
+   `fhc`'s snapshot wherever `fhc`'s own logs changed.
 
 6. **Coverage scenarios validated against C (#59).** Matching `fhc` proves
    nothing where `fhc` itself is unverified. Measured on 2026-11-29,
