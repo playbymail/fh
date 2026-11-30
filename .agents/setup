@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# Orb setup: installs the Go toolchain go.mod pins, builds the C engine at
+# ../Far-Horizons on the target tag, and regenerates the golden reference data
+# (testdata/cref) so `make test-golden` runs instead of skipping.
+# Idempotent: a warm run reuses the installed Go and the existing C build.
+set -euo pipefail
+
+# Far Horizons C release the goldens are generated from (see CLAUDE.md).
+FH_C_TAG=v7.5.14
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+c_root="$(dirname "$repo_root")/Far-Horizons"
+cd "$repo_root"
+
+step() { echo "==> $* ($(date +%T))"; }
+
+step "system packages"
+if ! command -v cmake >/dev/null; then
+	sudo apt-get update -qq
+	sudo apt-get install -y -qq cmake
+fi
+
+step "Go toolchain"
+go_version="$(awk '/^toolchain go/ {sub("go", "", $2); print $2; exit} /^go / {v=$2} END {if (v) print v}' go.mod | head -1)"
+if [ "$(/usr/local/go/bin/go env GOVERSION 2>/dev/null)" != "go$go_version" ]; then
+	tmp="$(mktemp -d)"
+	curl -sSfL "https://go.dev/dl/go$go_version.linux-amd64.tar.gz" -o "$tmp/go.tgz"
+	sudo rm -rf /usr/local/go
+	sudo tar -C /usr/local -xzf "$tmp/go.tgz"
+	rm -rf "$tmp"
+fi
+# Symlinks put go on PATH for every shell without editing profiles.
+sudo ln -sf /usr/local/go/bin/go /usr/local/bin/go
+sudo ln -sf /usr/local/go/bin/gofmt /usr/local/bin/gofmt
+go version
+go mod download
+
+step "C engine $FH_C_TAG"
+if [ ! -d "$c_root/.git" ]; then
+	git clone -q https://github.com/playbymail/Far-Horizons.git "$c_root"
+fi
+if [ "$(git -C "$c_root" describe --tags --exact-match 2>/dev/null)" != "$FH_C_TAG" ]; then
+	git -C "$c_root" fetch -q --tags origin
+	git -C "$c_root" -c advice.detachedHead=false checkout -q "$FH_C_TAG"
+fi
+cmake -S "$c_root" -B "$c_root/build" >/dev/null
+cmake --build "$c_root/build" -j >/dev/null
+"$c_root/build/fh" version
+
+step "golden reference data"
+make golden-ref >/dev/null
+step "done"

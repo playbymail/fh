@@ -14,3 +14,5 @@
 .vscode/
 dist/
 tmp/
+
+.amp/portals/*

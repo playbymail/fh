@@ -34,7 +34,8 @@ read-before-init fixes (`stats.c` `totalBankedEconUnits`, `do.c`
 `do_BUILD_command`'s `new_ship`, `command.c`/`combat.c` `best_species_index`
 guards, and removal of the `do_UNLOAD` `current_pop` dead store). If the
 maintainer adopts a newer upstream release, bump this version note and
-regenerate the goldens (`make golden-ref`) in the same change.
+`FH_C_TAG` in `.agents/setup`, and regenerate the goldens (`make golden-ref`)
+in the same change.
 
 ## Strategy: two phases
 
