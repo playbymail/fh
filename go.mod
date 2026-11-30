@@ -1,6 +1,6 @@
 module github.com/playbymail/fh
 
-go 1.25.2
+go 1.27.4
 
 require (
 	github.com/maloquacious/semver v0.4.1
@@ -22,3 +22,5 @@ require (
 	modernc.org/memory v1.11.0 // indirect
 	modernc.org/sqlite v1.39.1 // indirect
 )
+
+ignore ./tmp
