@@ -360,3 +360,60 @@ func TestRunPhasePersists(t *testing.T) {
 		t.Errorf("turn number after phase = %d, want 4", w.Galaxy.TurnNumber)
 	}
 }
+
+// TestPhaseParity is the parity gate for fh's phases: every phase in
+// DefaultPhases, run from fhc's pre-phase state of every run, must produce
+// reports byte-identical to fhc's. A phase is under the gate as soon as it is
+// registered; phases fh does not implement yet are skipped.
+func TestPhaseParity(t *testing.T) {
+	phasesRoot(t)
+	implemented := engine.DefaultPhases()
+	for _, phase := range engine.PhaseNames() {
+		t.Run(phase, func(t *testing.T) {
+			if implemented[phase] == nil {
+				t.Skipf("fh does not implement the %s phase yet", phase)
+			}
+			for _, run := range phaseRuns() {
+				reportDiffs(t, newHarness(t, run, nil).checkPhase(phase))
+			}
+		})
+	}
+}
+
+// TestRunPhaseLogAllBackends checks that what a phase appends to a species
+// log persists through every store backend.
+func TestRunPhaseLogAllBackends(t *testing.T) {
+	ctx := t.Context()
+	for _, typ := range []store.StoreType{store.StoreBinary, store.StoreJSON, store.StoreSQLite} {
+		t.Run(string(typ), func(t *testing.T) {
+			st, err := store.Create(ctx, filepath.Join(t.TempDir(), "game"), store.CreateOptions{ID: "g", Type: typ})
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer st.Close()
+			eng := engine.New(st, "g")
+			w := &model.World{
+				Galaxy:  model.Galaxy{TurnNumber: 1, NumSpecies: 1, DNumSpecies: 1, Radius: 10},
+				Species: []*model.Species{{ID: 1, Name: "Humans", Log: []byte("Start of turn.\n")}},
+			}
+			if err := eng.IngestWorld(ctx, w); err != nil {
+				t.Fatal(err)
+			}
+			eng.WithPhase(engine.PhaseCombat, func(_ context.Context, st *engine.PhaseState) error {
+				st.World.SpeciesByNumber(1).Logf("Battle at %d %d %d.\n", 1, 2, 3)
+				return nil
+			})
+			if err := eng.RunPhase(ctx, engine.PhaseCombat, nil); err != nil {
+				t.Fatal(err)
+			}
+			got, err := eng.LoadWorld(ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			const want = "Start of turn.\nBattle at 1 2 3.\n"
+			if log := string(got.SpeciesByNumber(1).Log); log != want {
+				t.Errorf("log = %q, want %q", log, want)
+			}
+		})
+	}
+}

@@ -1,5 +1,7 @@
 package model
 
+import "fmt"
+
 // Galaxy holds the cluster-wide scalars the renderer needs.
 type Galaxy struct {
 	TurnNumber  int
@@ -118,6 +120,13 @@ type Species struct {
 	// Log is the accumulated event log (spNN.log) for the current turn,
 	// carried verbatim through ingest and prepended to the turn report.
 	Log []byte
+}
+
+// Logf appends a formatted line (or fragment) to the species' event log for
+// the turn. Phases write every log entry through it, so what they emit is
+// what the report prepends.
+func (sp *Species) Logf(format string, args ...any) {
+	sp.Log = fmt.Appendf(sp.Log, format, args...)
 }
 
 // Location is a (species, coordinates) entry from the locations index, used by

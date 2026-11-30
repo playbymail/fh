@@ -165,6 +165,13 @@ mutation / sequencing** (the `*.go` phase driver: ordering, RNG draws, transacti
 emission, log lines), and **(d) the render-parity gate** (scenario fixture + 4-turn
 pipeline). C source and gate fixture are named per phase.
 
+**Per-phase schema rule.** Model and store schema are not designed up front. When
+a phase is ported, its issue adds the `internal/model` fields it mutates, an
+append-only SQLite migration for them (`internal/data/store/MIGRATIONS.md`), and
+coverage in the store round-trip test. Phases append to the species log only
+through `Species.Logf`. A phase goes under the parity gate (`TestPhaseParity`)
+by being registered in `DefaultPhases()`; nothing else in the harness changes.
+
 **Order → phase map (from the C port):**
 
 - **Combat** (`combat1.go`, `combat2.go`, `intercept.go`): combat verbs
@@ -238,7 +245,9 @@ The plan's work items as GitHub issues (all part of epic #1). Labels: `phase-2`,
 - #8 — `fh`-side scenario fixtures wired into `go test`. Deps: #6.
 - #9 — multi-turn accumulation harness (4 turns through `fh`). Deps: #6.
 - #10 — order lexer/parser scaffold (typed, normalized order list).
-- #11 — World/Store mutation scaffolding + `Engine.RunX` phase runners.
+- #11 — shared phase foundation: `Species.Logf` for log accumulation and the
+  `TestPhaseParity` gate over every phase in `DefaultPhases()`. Narrowed: each
+  phase issue adds the model fields and append-only migration it needs.
 - #59 — coverage scenarios for the untested order commands, validated `fhc`-vs-C
   (§3.6). Done one phase at a time, ahead of each phase's port.
 - #63 — remove the unused `internal/engine/{world,effects,schedule}` scaffolding
