@@ -81,9 +81,9 @@ internal/
 testdata/cref/ # C-engine reference output for parity tests (see generate.sh)
 ```
 
-> Note: `internal/engine/{world,orders,effects,schedule}` are early
-> architectural scaffolding from the original plan and are not yet wired into
-> either binary. Don't build on them without checking with the maintainer.
+> Note: `internal/engine/orders` is early scaffolding from the original plan
+> and is not wired into either binary. The order parser (#10) repurposes or
+> replaces it; don't build on it otherwise.
 
 ## Phase 1: the byte-faithful port (`internal/game`)
 

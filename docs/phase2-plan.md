@@ -71,9 +71,9 @@ Grounded in the code:
   `Planet`, `Nampla`, `Ship`, `Species`, `Location`) carries the fields the renderer
   needs. It is not yet proven sufficient for *mutation* by every phase (e.g.
   transaction log, combat outcomes, build queues, per-turn deltas).
-- **Scaffolding — unused.** `internal/engine/{world,orders,effects,schedule}` are
-  stubs from the original plan; `CLAUDE.md` says do not build on them without
-  checking. Treat as replaceable.
+- **Scaffolding — unused.** `internal/engine/orders` is a stub from the original
+  plan, left for the order parser (#10) to repurpose or replace. The other stubs
+  (`world`, `effects`, `schedule`) were removed in #63.
 
 The oracle (`internal/game` / `cmd/fhc`) is **done and frozen**: file-faithful C
 port, 36 `do_*` commands, full pipeline, validated by `turn_pipeline_test.go`
