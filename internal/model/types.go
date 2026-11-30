@@ -136,12 +136,31 @@ type Location struct {
 	X, Y, Z int
 }
 
+// Transaction is an interspecies transaction: an event one phase records
+// for a later phase of the same turn to act on, such as a siege or the
+// economic units looted from a colony.
+type Transaction struct {
+	Type             int
+	Donor, Recipient int // species numbers
+	Value            int
+	X, Y, Z, PN      int
+	Number1          int
+	Name1            string
+	Number2          int
+	Name2            string
+	Number3          int
+	Name3            string
+}
+
 // World is the complete game state assembled in memory for rendering.
 type World struct {
 	Galaxy    Galaxy
 	Systems   []*System
 	Species   []*Species
 	Locations []Location
+	// Transactions are the interspecies transactions of the current turn.
+	// They are not yet persisted by the stores or read from fhc's state.
+	Transactions []Transaction
 }
 
 // Resolve links cross-references that are derived rather than stored: each

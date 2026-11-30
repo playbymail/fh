@@ -59,6 +59,7 @@ func renderReport(w *model.World, sp *model.Species, opts ReportOptions, ignoreF
 		speciesNumber:         sp.ID,
 		ignoreFieldDistorters: ignoreFieldDistorters,
 	}
+	r.log.write = func(b []byte) { r.out.Write(b) }
 	r.run(opts)
 	return r
 }
@@ -83,11 +84,9 @@ type reporter struct {
 	// jump-target coordinates (report.c uses the globals x, y, z here).
 	jx, jy, jz int
 
-	// log_char line-wrap state for the species-met / allies / enemies block.
-	logLine        [128]byte
-	logPos         int
-	logIndent      int
-	logStartOfLine bool
+	// log is the log_char line wrapper for the species-met / allies /
+	// enemies block.
+	log logWrapper
 }
 
 func (r *reporter) printf(format string, a ...any) {
@@ -733,82 +732,16 @@ func (r *reporter) printAlienHeader(myLoc model.Location, ourNampla *model.Nampl
 	r.printf(":\n")
 }
 
-// shipName ports ship_name: a complete ship identifier including orbital/landed
-// status and age unless truncateName is set.
+// shipName ports ship_name with the reporter's naming flags; the name is
+// also kept in fullShipID, which printShip measures.
 func (r *reporter) shipName(ship *model.Ship) string {
-	shipIsDistorted := ship.ItemQuantity[model.FD] == ship.Tonnage
-	if ship.Status == model.OnSurface {
-		shipIsDistorted = false
-	}
-	if r.ignoreFieldDistorters {
-		shipIsDistorted = false
-	}
-
-	switch {
-	case shipIsDistorted:
-		switch {
-		case ship.Class == model.TR:
-			r.fullShipID = fmt.Sprintf("%s%d ???", model.ShipAbbr[ship.Class], ship.Tonnage)
-		case ship.Class == model.BA:
-			r.fullShipID = "BAS ???"
-		default:
-			r.fullShipID = fmt.Sprintf("%s ???", model.ShipAbbr[ship.Class])
-		}
-	case ship.Class == model.TR:
-		r.fullShipID = fmt.Sprintf("%s%d%s %s", model.ShipAbbr[ship.Class], ship.Tonnage, model.ShipType[ship.ShipType], ship.Name)
-	default:
-		r.fullShipID = fmt.Sprintf("%s%s %s", model.ShipAbbr[ship.Class], model.ShipType[ship.ShipType], ship.Name)
-	}
-
-	if r.truncateName {
-		return r.fullShipID
-	}
-
-	r.fullShipID += " ("
-	effectiveAge := ship.Age
-	if effectiveAge < 0 {
-		effectiveAge = 0
-	}
-	if !shipIsDistorted {
-		if ship.Status != model.UnderConstruction {
-			r.fullShipID += fmt.Sprintf("A%d,", effectiveAge)
-		}
-	}
-	var temp string
-	switch ship.Status {
-	case model.UnderConstruction:
-		temp = "C"
-	case model.InOrbit:
-		temp = fmt.Sprintf("O%d", ship.PN)
-	case model.OnSurface:
-		temp = fmt.Sprintf("L%d", ship.PN)
-	case model.InDeepSpace:
-		temp = "D"
-	case model.ForcedJump:
-		temp = "FJ"
-	case model.JumpedInCombat:
-		temp = "WD"
-	default:
-		temp = "***???***"
-	}
-	r.fullShipID += temp
-	if ship.ShipType == model.Starbase {
-		r.fullShipID += fmt.Sprintf(",%d tons", 10000*ship.Tonnage)
-	}
-	r.fullShipID += ")"
+	r.fullShipID = shipName(ship, r.truncateName, r.ignoreFieldDistorters)
 	return r.fullShipID
 }
 
 // distorted ports the species-number distortion used for field-distorter ships.
 func (r *reporter) distorted(speciesNumber int) int {
-	sp := r.w.SpeciesByNumber(speciesNumber)
-	ls := 0
-	if sp != nil {
-		ls = sp.InitTechLevel[model.LS]
-	}
-	i := speciesNumber & 0x000F
-	j := (speciesNumber >> 4) & 0x000F
-	return (ls%5+3)*(4*i+j) + (ls%11 + 7)
+	return distortedNumber(r.w, speciesNumber)
 }
 
 // lifeSupportNeeded ports life_support_needed.
@@ -904,71 +837,8 @@ func commas(value int) string {
 	return string(out)
 }
 
-// --- log_char / log_string wrapping (report.c uses the log utilities for the
-// species-met / allies / enemies block). Ported to instance state. ---
+// logString and logChar write through the log line wrapper (report.c uses
+// the log utilities for the species-met / allies / enemies block).
+func (r *reporter) logString(s string) { r.log.str(s) }
 
-func (r *reporter) logString(s string) {
-	for i := 0; i < len(s); i++ {
-		r.logChar(s[i])
-	}
-}
-
-func (r *reporter) logChar(c byte) {
-	if (c == ' ' || c == '\n') && r.logPos > 77 {
-		tempPosition := r.logPos - 1
-		for r.logLine[tempPosition] != ' ' {
-			tempPosition--
-		}
-		tempChar := r.logLine[tempPosition+1]
-		r.logLine[tempPosition] = '\n'
-		r.logLine[tempPosition+1] = 0
-		r.logWriteLine()
-		r.logLine[tempPosition+1] = tempChar
-		r.logLine[r.logPos] = 0
-		r.logPos = r.logIndent + 2
-		for i := 0; i < r.logPos; i++ {
-			r.logLine[i] = ' '
-		}
-		src := tempPosition + 1
-		dst := r.logPos
-		for r.logLine[src] != 0 {
-			r.logLine[dst] = r.logLine[src]
-			dst++
-			src++
-		}
-		r.logLine[dst] = 0
-		r.logPos = dst
-		if c == ' ' {
-			r.logLine[r.logPos] = ' '
-			r.logPos++
-			return
-		}
-	}
-
-	if c == '\n' {
-		r.logLine[r.logPos] = '\n'
-		r.logLine[r.logPos+1] = 0
-		r.logWriteLine()
-		r.logPos = 0
-		r.logIndent = 0
-		r.logStartOfLine = true
-		return
-	}
-
-	r.logLine[r.logPos] = c
-	r.logPos++
-
-	if r.logStartOfLine && c == ' ' {
-		r.logIndent++
-	} else {
-		r.logStartOfLine = false
-	}
-}
-
-func (r *reporter) logWriteLine() {
-	n := 0
-	for n < len(r.logLine) && r.logLine[n] != 0 {
-		n++
-	}
-	r.out.Write(r.logLine[:n])
-}
+func (r *reporter) logChar(c byte) { r.log.char(c) }

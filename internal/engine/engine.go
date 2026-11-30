@@ -20,11 +20,25 @@ type Engine struct {
 	rng    rng.Factory
 	gameID string
 	phases PhaseRegistry
+	seed   uint64
 }
+
+// DefaultSeed is the seed phases draw random numbers from unless WithSeed
+// sets another: the C engine's historical default, which fhc uses when
+// FH_SEED is not set.
+const DefaultSeed uint64 = 1924085713
 
 // New creates a new engine bound to a store and game id.
 func New(st store.Store, gameID string) *Engine {
-	return &Engine{store: st, gameID: gameID, phases: DefaultPhases()}
+	return &Engine{store: st, gameID: gameID, phases: DefaultPhases(), seed: DefaultSeed}
+}
+
+// WithSeed sets the seed of the random numbers phases draw. Every phase
+// starts from it again, as every fhc command reseeds from FH_SEED, so a
+// phase draws the same numbers as fhc run with FH_SEED set to seed.
+func (e *Engine) WithSeed(seed uint64) *Engine {
+	e.seed = seed
+	return e
 }
 
 // WithRNG attaches a deterministic RNG factory (used when the engine generates

@@ -9,14 +9,24 @@ package model
 // MaxItems is the number of distinct item types a planet or ship can carry.
 const MaxItems = 38
 
-// Item indices (subset used by the renderer; mirrors item.h).
+// Item indices (the subset fh uses; mirrors item.h).
 const (
-	RM = 0  // Raw Material Units.
-	PD = 1  // Planetary Defense Units.
-	CU = 4  // Colonist Units.
-	IU = 5  // Colonial Mining Units.
-	AU = 6  // Colonial Manufacturing Units.
-	FD = 12 // Field Distortion Units.
+	RM  = 0  // Raw Material Units.
+	PD  = 1  // Planetary Defense Units.
+	CU  = 4  // Colonist Units.
+	IU  = 5  // Colonial Mining Units.
+	AU  = 6  // Colonial Manufacturing Units.
+	FS  = 7  // Fail-Safe Jump Units.
+	FM  = 9  // Forced Misjump Units.
+	FJ  = 10 // Forced Jump Units.
+	FD  = 12 // Field Distortion Units.
+	TP  = 13 // Terraforming Plants.
+	GW  = 14 // Germ Warfare Bombs.
+	SG1 = 15 // Mark-1 Shield Generators; SG2 to SG9 follow.
+	SG6 = 20 // Mark-6 Shield Generators.
+	SG9 = 23 // Mark-9 Shield Generators.
+	GU1 = 24 // Mark-1 Gun Units; GU2 to GU9 follow.
+	GU9 = 32 // Mark-9 Gun Units.
 )
 
 // Tech level indices (mirrors species.h).
@@ -39,8 +49,9 @@ const (
 	DisbandedColony = 64
 )
 
-// Ship classes (subset used by the renderer; mirrors ship.h).
+// Ship classes (the subset fh uses; mirrors ship.h).
 const (
+	CS = 6  // Strike Cruiser.
 	BA = 16 // Starbase.
 	TR = 17 // Transport.
 )
@@ -60,6 +71,12 @@ const (
 	InDeepSpace       = 3
 	JumpedInCombat    = 4
 	ForcedJump        = 5
+)
+
+// Interspecies transaction types (the subset fh uses; mirrors const.h).
+const (
+	BesiegePlanet     = 3  // A siege of a colony: who besieges whom, and with which ship.
+	LootingEUTransfer = 14 // Economic units looted from a colony wiped out by germ warfare.
 )
 
 // MaxSpecies and the derived contact-bitfield word count mirror const.h.
@@ -84,6 +101,15 @@ var ItemCarryCapacity = [MaxItems]int{
 	10, 15, 20, 25, 30, 35, 40, 45,
 	5, 10, 15, 20, 25, 30, 35, 40,
 	45, 9999, 9999, 9999, 9999, 9999,
+}
+
+// ItemCost is the cost of one unit of each item type.
+var ItemCost = [MaxItems]int{
+	1, 1, 110, 50, 1, 1, 1, 25,
+	100, 100, 125, 500, 50, 50000, 1000, 250,
+	500, 750, 1000, 1250, 1500, 1750, 2000, 2250,
+	250, 500, 750, 1000, 1250, 1500, 1750, 2000,
+	2250, 9999, 9999, 9999, 9999, 9999,
 }
 
 // ItemName holds the singular display name for each item type.
@@ -140,6 +166,14 @@ var ShipTonnage = [18]int{
 	1, 2, 5, 10, 15, 20, 25,
 	30, 35, 40, 45, 50, 55, 60,
 	65, 70, 1, 1,
+}
+
+// ShipCost is the cost of each ship class; for transports and starbases it
+// is the cost per 10k tons.
+var ShipCost = [18]int{
+	100, 200, 500, 1000, 1500, 2000, 2500,
+	3000, 3500, 4000, 4500, 5000, 5500, 6000,
+	6500, 7000, 100, 100,
 }
 
 // ShipType maps a ship's drive type to the suffix used in its name.

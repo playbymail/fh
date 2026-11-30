@@ -6,6 +6,7 @@ import (
 	"maps"
 
 	"github.com/playbymail/fh/internal/engine/orders"
+	"github.com/playbymail/fh/internal/engine/rng"
 	"github.com/playbymail/fh/internal/model"
 )
 
@@ -42,10 +43,13 @@ func PhaseNames() []string {
 type Orders map[int][]byte
 
 // PhaseState is what a phase works on: the game World, which it mutates in
-// place, and the turn's orders.
+// place, the turn's orders, and the random numbers it draws.
 type PhaseState struct {
 	World  *model.World
 	Orders Orders
+	// Rand is the C engine's Algorithm M generator, freshly seeded for the
+	// phase.
+	Rand rng.Scoped
 }
 
 // SectionOrders parses one species' orders for the section that grammar g
@@ -65,7 +69,9 @@ type PhaseRegistry map[string]PhaseFunc
 func DefaultPhases() PhaseRegistry {
 	return PhaseRegistry{
 		PhaseLocations:  runLocations,
+		PhaseCombat:     runCombat,
 		PhaseStrikeLocs: runLocations,
+		PhaseStrike:     runStrike,
 	}
 }
 
@@ -103,7 +109,7 @@ func (e *Engine) RunPhase(ctx context.Context, name string, orders Orders) error
 	if err != nil {
 		return fmt.Errorf("phase %s: load: %w", name, err)
 	}
-	if err := fn(ctx, &PhaseState{World: w, Orders: orders}); err != nil {
+	if err := fn(ctx, &PhaseState{World: w, Orders: orders, Rand: rng.NewAlgorithmM(e.seed)}); err != nil {
 		return fmt.Errorf("phase %s: %w", name, err)
 	}
 	if err := e.IngestWorld(ctx, w); err != nil {

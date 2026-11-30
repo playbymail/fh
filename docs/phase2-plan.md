@@ -277,7 +277,12 @@ The plan's work items as GitHub issues (all part of epic #1). Labels: `phase-2`,
   index and planet efficiencies, which the reports do not fully show.
 - Combat: #13 / #14 / #15 — gate: `combat` scenario + coverage. AMBUSH is
   set up in production but resolved here; INTERCEPT is set up and resolved in
-  production (#24).
+  production (#24). **Execution done (#14)**: `internal/engine/combat.go`
+  (orders, battle sectors, enmities) and `combat_battle.go` (battle
+  resolution), registered for both the combat and strike phases; also checked
+  against `fhc`'s post-phase species, colony and ship state. The sieges and
+  looting combat records go in `World.Transactions`, which no store persists
+  yet; production (#22–#24) needs that.
 - Pre-departure: #16 / #17 / #18 — gate: `transfer` scenario + coverage + defaults.
 - Jump: #19 / #20 / #21 — gate: `jump` scenario + coverage; mishap RNG must match.
 - Production: #22 / #23 / #24 — gate: `build` scenario + coverage + defaults.
