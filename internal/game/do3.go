@@ -1537,6 +1537,7 @@ func do_TRANSFER_command() {
 	for {
 		c = at(readln_buf, temp_ptr)
 		temp_ptr++
+		/* get_name consumes the newline, so a name that ends the line leaves us on the NUL after it. */
 		if c == ';' || c == '\n' || c == 0 { /* End of order. */
 			break
 		}

@@ -38,12 +38,15 @@ START POST-ARRIVAL
     TRANSFER 4 MI PL Optimus TR1 Mule
     TRANSFER 50 IU TR1 Mule, PL Rustbucket
     TRANSFER 2 PD TR1 Mule,
+    TRANSFER 1 PD TR1 Mule
+    TRANSFER 1 IU TR1 Mule
     TRANSFER 500 PD TR1 Mule;
     TRANSFER 1 CU TR1 Mule,
     TRANSFER 1 IU PL Optimus, PL Nowhere
     TRANSFER 99 AU PL Optimus, TR1 Mule
     TRANSFER 0 AU PL Optimus, TR1 Mule
     TRANSFER 5 AU PL Rustbucket,
+    TRANSFER 5 AU PL Rustbucket
     TRANSFER 500 AU PL Rustbucket ; nobody has that many
     TRANSFER 500 AU PL Optimus, PL Rustbucket
     TRANSFER 1 IU Optimus, Rustbucket

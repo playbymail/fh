@@ -12,15 +12,19 @@ engine. The C-faithful `fhc` engine matches it exactly and is now the finished,
 trusted reference; the idiomatic `fh` engine is validated against `fhc`'s output
 (see Strategy below).
 
-**Target version: Far Horizons `v7.5.12`.** The golden reference data
+**Target version: Far Horizons `v7.5.13`.** The golden reference data
 (`testdata/cref/`) and every parity test are generated from that tag, so keep
-the `../Far-Horizons/` clone on `v7.5.12`. This release fixes the
+the `../Far-Horizons/` clone on `v7.5.13`. This release fixes
+`do_TRANSFER_command`'s scan for a second argument in `do.c`, which stopped
+only on `;` or `\n` and so read past `readln`'s line buffer when the source was
+left out and the name ended the line (#70); it now stops on NUL too, as the Go
+port always did, and the printed version string is `7.5.13`. v7.5.12 fixed the
 `version`/`import` dispatcher argument offset in `fh.c` (the branches used
 `argv + 1` instead of the surrounding `argv + i`, so a preceding global flag
-like `fh -v version` misparsed the command token), fixes `versionCommand`'s
-unknown-option message passing a NULL `val` to `%s`, and changes
+like `fh -v version` misparsed the command token), fixed `versionCommand`'s
+unknown-option message passing a NULL `val` to `%s`, and changed
 `versionCommand`'s success path to `return 0` (was `return 2`) and its printed
-string to `7.5.12` — all mirrored in the Go port. It builds on v7.5.11's
+string — all mirrored in the Go port. It builds on v7.5.11's
 deterministic `max_tech_level` fix in `finish.c` (v7.5.10) plus a set of
 read-before-init fixes (`stats.c` `totalBankedEconUnits`, `do.c`
 `do_BUILD_command`'s `new_ship`, `command.c`/`combat.c` `best_species_index`
@@ -39,7 +43,7 @@ regenerate the goldens (`make golden-ref`) in the same change.
    ported and validated against the C engine (`make test-golden`) on every path
    the tests exercise. Every order command that can run is covered by a
    C-reference scenario (#59; `testdata/scenarios/README.md` has the figures and
-   the gaps); combat is covered far less (#67). Keep it on `v7.5.12` and keep it byte-faithful — it is
+   the gaps); combat is covered far less (#67). Keep it on `v7.5.13` and keep it byte-faithful — it is
    the oracle the Go port is measured against. Fixes flow C-first (fix/mirror
    upstream), never Go-only. **`fhc` is temporary:** it is retired at cutover (#61).
 

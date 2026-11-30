@@ -39,7 +39,7 @@ The comment on each one's test in `internal/game/scenario_test.go` says what eac
 5. Run `tools/order-coverage.sh` and update the figures below.
 
 If the two engines differ, the scenario has found a bug: fix `fhc` to match C, or report the C bug.
-Do not edit the orders to hide it unless the C result cannot be pinned (see #70).
+Do not edit the orders to hide it unless the C result cannot be pinned.
 
 Results depend on the random sequence, which depends on the order of orders within a turn.
 Reordering jump orders changes which ships mis-jump; reordering other orders can change telescope detections and combat.
@@ -97,9 +97,6 @@ Things no scenario can cover:
 
 - **TECH** has no coverage and cannot have any.
   The call to `do_TECH_command` is commented out in `postarrival.c`, so a TECH order is refused as "Invalid post-arrival command".
-- **TRANSFER with the source left out and nothing after the name.**
-  The C engine reads past the end of its line buffer, so its result depends on what is in memory (#70).
-  The scenarios end such orders in `,` or `;`, where the result is defined.
 - **"Destination planet must be populated for post-arrival TRANSFERs"** cannot happen: neither engine ever sets `post_arrival_phase`.
 
 Quirks of the C engine that the scenarios pin, the same in `fhc`:

@@ -3,6 +3,7 @@ START PRE-DEPARTURE
     TRANSFER 0 AU TR1 Mule, PL Optimus
     ORBIT TR1 Mule, 2
     TRANSFER 5 CU TR1 Mule,
+    TRANSFER 1 CU TR1 Mule
     TRANSFER 0 CU TR1 Mule, PL Rustbucket
     TRANSFER 2 CU PL Rustbucket, TR1 Mule
     TRANSFER 1 IU PL Optimus, PL Faraway
