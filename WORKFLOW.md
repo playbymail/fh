@@ -37,7 +37,7 @@ Before committing, all of them must pass if the commit changes Go code, `go.mod`
 Documentation-only changes need no checks.
 
 The golden tests skip silently when `testdata/cref/` has not been generated.
-A skip is not a pass: if the commit touches `internal/game`, `cmd/fhc`, report output, or the RNG, run `make golden-ref` first (it needs the C engine built at `../Far-Horizons/build/fh`, on `v7.5.14`), and say in your report whether the golden tests ran or skipped.
+A skip is not a pass: if the commit touches `internal/game`, `cmd/fhc`, report output, or the RNG, run `make golden-ref` first (it needs the C engine built at `../Far-Horizons/build/fh`, on `v7.5.16`), and say in your report whether the golden tests ran or skipped.
 
 ## Engine boundaries
 
@@ -68,7 +68,7 @@ If a check was skipped or failed, say so.
   Documentation-only commits are encouraged to bump it but are not required to.
 - Choose the bump by the change: patch for fixes, minor for new features, major for any breaking change.
 - Keep the `alpha` pre-release tag; don't change or drop it unless the user asks.
-- `internal/game/version.go` is the C engine's version (`7.5.14`), not the project's.
+- `internal/game/version.go` is the C engine's version (`7.5.16`), not the project's.
   Don't bump it.
 
 ### Tags

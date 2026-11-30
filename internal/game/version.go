@@ -7,11 +7,11 @@ import (
 
 // cEngineVersion is the version string printed by the C engine's `version`
 // command (version.c). It tracks the ../Far-Horizons target tag — currently
-// v7.5.14 — and MUST be bumped whenever that target version bumps. This is the
+// v7.5.16 — and MUST be bumped whenever that target version bumps. This is the
 // C engine's version, deliberately distinct from the Go port's own version
 // (see ../../version.go); the `version` command reproduces the C output, not
 // the Go port's release number.
-const cEngineVersion = "7.5.14"
+const cEngineVersion = "7.5.16"
 
 // versionCommand is a faithful port of version.c's versionCommand. It prints
 // the C engine version to stdout and returns 0 on success (v7.5.12 changed the

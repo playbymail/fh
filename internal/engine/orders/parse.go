@@ -9,13 +9,14 @@ type Command struct {
 	Verb Verb
 	// LineNo is the 1-based number of the line in the order file.
 	LineNo int
-	// Line is the line as the C engine logs it, normally ending in a
-	// newline. "!!! Order ignored" messages quote it. It is the first 255
-	// bytes of the line and never changes; the scanner works on its own
-	// copy of the whole line.
+	// Line is the line as the C engine logs it, always ending in a newline.
+	// "!!! Order ignored" messages quote it. It is the first 255 bytes of
+	// the line, with the last replaced by a newline when the line is cut
+	// there, and never changes; the scanner works on its own copy of the
+	// whole line.
 	Line string
-	// buf is the whole line, which the C engine parses. It is longer than
-	// Line only when the line is longer than 255 bytes.
+	// buf is the whole line, which the C engine parses. It differs from
+	// Line only when the line is longer than 255 bytes or has no newline.
 	buf string
 	// Args is the position in the line just after the command word.
 	Args int

@@ -1149,6 +1149,15 @@ again:
 		}
 	}
 
+	/* End the logged copy with a newline, so a quoted order is followed by a line break even
+	 * when the file's last line has none or readln cut the line at 255 bytes. */
+	if len(input_line) == 0 || input_line[len(input_line)-1] != '\n' {
+		if len(input_line) == 256-1 {
+			input_line = input_line[:len(input_line)-1]
+		}
+		input_line += "\n"
+	}
+
 	original_line = input_line /* Make a copy. */
 
 	/* Skip white space and comments. */

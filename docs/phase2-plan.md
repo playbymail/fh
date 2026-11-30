@@ -11,7 +11,7 @@ original, and a modern engine they can start changing as soon as it exists.
 They do not need exact compatibility with Far Horizons v7.5.12. The decision:
 
 - **One engine: `fh`.** It is meant to be the last rewrite of Far Horizons.
-- **The C engine in `../Far-Horizons/` (v7.5.14) is the reference** for what
+- **The C engine in `../Far-Horizons/` (v7.5.16) is the reference** for what
   the original does.
 - **`fhc` is temporary scaffolding.** It is the Go source each phase is ported
   from, which is easier and safer than re-translating the C, and the exact oracle

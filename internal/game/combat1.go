@@ -967,7 +967,8 @@ func combat(default_summary, do_all_species, num_species int, sp_num []int, sp_n
 		}
 	}
 
-	/* Declare new enmities. */
+	/* Declare new enmities. do_battle() closed summary_file, and these warnings belong only in the species log. */
+	log_summary = FALSE
 	for i = 0; i < galaxy.num_species; i++ {
 		log_open = FALSE
 

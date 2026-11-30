@@ -495,8 +495,9 @@ func TestOrdersHighTechScenarioMatchesC(t *testing.T) {
 // is skipped up to the NUL.
 // Turn 2: Alderaan ends on a TRANSFER that leaves out the source, Bantustan
 // on a JUMP whose missing commas fix_separator adds, and Charabon on an ALLY
-// that is refused; the refusal quotes the order, which has no newline, so the
-// message follows it on the same line in both engines. Doop'ov-aci builds a
+// that is refused; the refusal quotes the order, which has no newline. Since
+// v7.5.16 (#74) the quoted copy gets one, so the message starts on its own
+// line; before, it ran onto the order's line. Doop'ov-aci builds a
 // ship on a line padded past 1023 bytes: the name ends at the cut, and the
 // rest of the line is read as a blank one.
 func TestOrdersNoNewlineScenarioMatchesC(t *testing.T) {

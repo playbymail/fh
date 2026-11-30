@@ -16,11 +16,11 @@ A scenario runs from the post-setup state for one or more turns (each turn is lo
 | `orders-postarrival` | 4 | ALLY ENEMY NEUTRAL MESSAGE SEND TEACH TELESCOPE TERRAFORM AUTO |
 | `orders-transfer` | 3 | TRANSFER between planets, ships and starbases |
 | `orders-hightech` | 5 | the success paths that need high tech levels: BASE REPAIR TELESCOPE TERRAFORM PJUMP IBUILD ICONTINUE, fail-safe jumps |
-| `orders-nonewline` | 2 | order files whose last line has no trailing newline, and a line longer than the 1023 bytes `readln` takes at a time (#71) |
+| `orders-nonewline` | 2 | order files whose last line has no trailing newline, and a line longer than the 1023 bytes `readln` takes at a time (#71); a refused order quoted from such a line is followed by a newline (#74) |
 | `combat-orders` | 4 | the combat order loop: every refusal, and BATTLE ENGAGE (options 0–4) ATTACK HIJACK HIDE TARGET SUMMARY WITHDRAW HAVEN (#67) |
 | `combat-planets` | 5 | attacks on planets: ENGAGE 4–7 (planet attack, bombardment, germ warfare, siege), a siege's effect on production, and a strike-phase battle (#67) |
 | `combat-units` | 5 | forced jump and forced misjump units, ambush, and field-distorted ships in battle (#67) |
-| `combat-outcomes` | 5 | a species taken by surprise, a fleet reaching its WITHDRAW percentage, a ship on a disbanded colony, and strike battles with ENGAGE 1–3 (#67); no betrayal until #72 is fixed |
+| `combat-outcomes` | 5 | a species taken by surprise, a fleet reaching its WITHDRAW percentage, a ship on a disbanded colony, and strike battles with ENGAGE 1–3 (#67); no betrayal yet (#73) |
 
 The `orders-*` scenarios are the order-command coverage scenarios of #59; the `combat-*` scenarios are the combat coverage scenarios of #67.
 The comment on each one's test in `internal/game/scenario_test.go` says what each turn does.

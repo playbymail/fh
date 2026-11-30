@@ -266,8 +266,20 @@ func TestSplitLongAndCRLFLines(t *testing.T) {
 	if len(o.Entries) != 1 {
 		t.Fatalf("entries = %d; want 1", len(o.Entries))
 	}
-	if l := o.Entries[0].Line; len(l) != 255 || l[len(l)-1] != 'a' {
-		t.Errorf("long line: %d bytes, ends %q; want 255 bytes, newline cut off", len(l), l[len(l)-1])
+	// Since v7.5.16 the C engine ends the quoted copy of a cut line with a
+	// newline in place of its 255th byte.
+	if l := o.Entries[0].Line; len(l) != 255 || l[253] != 'a' || l[254] != '\n' {
+		t.Errorf("long line: %d bytes, ends %q; want 255 bytes, 254th 'a', then a newline", len(l), l[len(l)-2:])
+	}
+
+	// A last line with no newline is quoted with one.
+	src = "START PRE-DEPARTURE\nAlly SP Foo"
+	o = orders.Parse([]byte(src), orders.GrammarFor(orders.SectionPreDeparture))
+	if len(o.Entries) != 1 {
+		t.Fatalf("entries = %d; want 1", len(o.Entries))
+	}
+	if l := o.Entries[0].Line; l != "Ally SP Foo\n" {
+		t.Errorf("last line quoted as %q; want %q", l, "Ally SP Foo\n")
 	}
 }
 

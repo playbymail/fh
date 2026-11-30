@@ -44,6 +44,22 @@ func logLine(line string) string {
 	return line
 }
 
+// quotedLine returns the copy of a command line that the C engine quotes in
+// "!!!" messages: logLine's copy, always ending in a newline. A line with
+// none (the last line of a file, or one cut at 255 bytes) gets one, which
+// replaces the last byte when the copy fills the C buffer (v7.5.16).
+// fhc: skip_junk.
+func quotedLine(line string) string {
+	q := logLine(line)
+	if len(q) == 0 || q[len(q)-1] != '\n' {
+		if len(q) == lineSize-1 {
+			q = q[:len(q)-1]
+		}
+		q += "\n"
+	}
+	return q
+}
+
 // reader walks the lines of one species' order file the way the C engine's
 // command parser does.
 type reader struct {
@@ -109,7 +125,7 @@ skip:
 		}
 	}
 
-	cmd := Command{LineNo: no, Line: logLine(line), buf: line}
+	cmd := Command{LineNo: no, Line: quotedLine(line), buf: line}
 	var word [3]byte
 	for i := range word {
 		c := at(line, p)
