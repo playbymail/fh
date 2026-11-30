@@ -20,7 +20,7 @@ A scenario runs from the post-setup state for one or more turns (each turn is lo
 | `combat-orders` | 4 | the combat order loop: every refusal, and BATTLE ENGAGE (options 0–4) ATTACK HIJACK HIDE TARGET SUMMARY WITHDRAW HAVEN (#67) |
 | `combat-planets` | 5 | attacks on planets: ENGAGE 4–7 (planet attack, bombardment, germ warfare, siege), a siege's effect on production, and a strike-phase battle (#67) |
 | `combat-units` | 5 | forced jump and forced misjump units, ambush, and field-distorted ships in battle (#67) |
-| `combat-outcomes` | 5 | a species taken by surprise, a fleet reaching its WITHDRAW percentage, a ship on a disbanded colony, and strike battles with ENGAGE 1–3 (#67); no betrayal yet (#73) |
+| `combat-outcomes` | 6 | a species taken by surprise, a fleet reaching its WITHDRAW percentage, a ship on a disbanded colony, strike battles with ENGAGE 1–3, and attacks by an ally on a species with and without a BATTLE order: betrayal and `auto_enemy` (#67, #73) |
 
 The `orders-*` scenarios are the order-command coverage scenarios of #59; the `combat-*` scenarios are the combat coverage scenarios of #67.
 The comment on each one's test in `internal/game/scenario_test.go` says what each turn does.
@@ -55,7 +55,7 @@ Reordering jump orders changes which ships mis-jump; reordering other orders can
 ## Coverage
 
 Statement coverage of each order command in `internal/game`, from `tools/order-coverage.sh` on 2026-11-29 with the scenarios up to `orders-nonewline`; the rows the `combat-*` scenarios moved were updated on 2026-11-30.
-Before the `orders-*` scenarios, 32 of these 36 commands had none, and the package as a whole had 34.4%; it had 62.1% after them, and has 69.2% with the `combat-*` scenarios.
+Before the `orders-*` scenarios, 32 of these 36 commands had none, and the package as a whole had 34.4%; it had 62.1% after them, and has 69.5% with the `combat-*` scenarios.
 
 | Command | Coverage | Not reached |
 |---|---|---|
@@ -104,14 +104,14 @@ The `combat-*` scenarios of #67 create those states but do not yet give the orde
 ### Combat
 
 The combat phase has no order commands of its own, so #67 tracks it by function.
-Figures from `tools/order-coverage.sh` on 2026-11-30, after the four `combat-*` scenarios:
+Figures from `tools/order-coverage.sh` on 2026-11-30, after the four `combat-*` scenarios and the betrayal turns of `combat-outcomes` (#73):
 
 | Function | Coverage | Not reached |
 |---|---|---|
 | `bad_argument`, `bad_coordinates`, `bad_species`, `battle_error` | 100.0% | |
-| `combat` (order loop and driver) | 88.2% | hidden planets of a species that gave no orders; betrayal; the GM prompts |
-| `do_battle` | 91.5% | betrayal (#72) |
-| `do_round` | 84.3% | |
+| `combat` (order loop and driver) | 91.9% | hidden planets of a species that gave no orders; the GM prompts |
+| `do_battle` | 92.8% | a field-distorted species taken by surprise or named as an attacker; a deep-space defender with the higher military level |
+| `do_round` | 84.8% | |
 | `fighting_params` | 85.3% | |
 | `withdrawal_check` | 97.5% | |
 | `do_ambush` | 87.0% | an ambushed ship that arrived by wormhole |
@@ -120,7 +120,7 @@ Figures from `tools/order-coverage.sh` on 2026-11-30, after the four `combat-*` 
 | `do_siege` | 94.1% | |
 | `forced_jump_units_used` | 92.9% | too few units for the target; a starbase as the target |
 | `disbanded_species_ship` | 81.2% | a starbase orbiting a disbanded colony |
-| `auto_enemy` | 0.0% | everything: an attack on an ally cannot be a golden until #72 is fixed |
+| `auto_enemy` | 85.7% | an ally of both species that has not met one of them |
 
 Lines of the order loop that no scenario can reach: the loop that gives a species with a `BATTLE` and no `ENGAGE` its default (the `BATTLE` order has already stored defense-in-place as its first option), the "SP abbreviation omitted" branch for a digit, the `MAX_BATTLES` and "Too many enemies" exits, the guards for a species that is not in memory or has no name, a species with no orders file (the harness always supplies one), and the GM prompts.
 Reachable but not reached: three `continue` lines in the scans of the locations index, for a species at a battle's x but another y or z.

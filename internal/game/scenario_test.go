@@ -312,18 +312,25 @@ func TestCombatUnitsScenarioMatchesC(t *testing.T) {
 // space, where Charabon's escort is destroyed, and moves to planet 3, where
 // the transport on the disbanded colony is left out of the battle
 // (disbanded_species_ship) and a new Bantustan escort is destroyed.
-// Turn 5: no battle; the withdrawn corvette is at its haven.
+// Turn 5: the withdrawn corvette is at its haven, and a second Charabon
+// escort arrives. Bantustan declares Alderaan an ally and builds an escort.
+// In the strike phase Bantustan attacks Charabon, which declared it an ally
+// on turn 3 and gave no BATTLE order: a betrayal. Charabon, and Alderaan
+// (Charabon's ally, so drawn in), are taken by surprise. Charabon declares
+// Bantustan an enemy, and auto_enemy makes Alderaan, an ally of both that
+// has met both, do the same; each gets the "Enmity has been automatically
+// declared" warning.
+// Turn 6: Bantustan builds an escort and gives a strike BATTLE order;
+// Alderaan attacks it in the strike phase. Bantustan declared Alderaan an
+// ally on turn 5, so this is a betrayal too, but its BATTLE order means it
+// cannot be surprised. Bantustan declares Alderaan an enemy.
 //
 // Checklist items of #67 covered: a whole fleet hitting its WITHDRAW
 // percentage; a ship of a disbanded colony in battle; surprise in do_round;
-// strike battles with ENGAGE options 1-3.
-//
-// Not covered: an attack by an ally (betrayal, auto_enemy). The C engine
-// writes the betrayal warning to a closed summary file, so its output is
-// undefined and cannot be a golden until #72 is fixed. Do not add ATTACK
-// orders between allies here before then.
+// strike battles with ENGAGE options 1-3; an attack by an ally, on a species
+// with and without a BATTLE order (betrayal, auto_enemy, #73).
 func TestCombatOutcomesScenarioMatchesC(t *testing.T) {
-	runScenarioMulti(t, "combat-outcomes", 5)
+	runScenarioMulti(t, "combat-outcomes", 6)
 }
 
 // The four orders-* scenarios below are the order-command coverage scenarios

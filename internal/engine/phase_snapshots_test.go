@@ -44,7 +44,7 @@ var scenarios = []scenario{
 	{"build", 1}, {"jump", 2}, {"transfer", 2}, {"combat", 3},
 	{"orders-predeparture", 4}, {"orders-jump", 4}, {"orders-production", 5}, {"orders-postarrival", 4}, {"orders-transfer", 3},
 	{"orders-hightech", 5}, {"orders-nonewline", 2},
-	{"combat-orders", 4}, {"combat-planets", 5}, {"combat-units", 5}, {"combat-outcomes", 5},
+	{"combat-orders", 4}, {"combat-planets", 5}, {"combat-units", 5}, {"combat-outcomes", 6},
 }
 
 // phaseRuns lists every run that generate.sh snapshots per phase: the four
