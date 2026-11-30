@@ -725,11 +725,11 @@ func do_MESSAGE_command() {
 		}
 		input_line_pointer = 0
 		skip_whitespace()
-		c1 = at(input_line, input_line_pointer)
+		c1 = at(readln_buf, input_line_pointer)
 		input_line_pointer++
-		c2 = at(input_line, input_line_pointer)
+		c2 = at(readln_buf, input_line_pointer)
 		input_line_pointer++
-		c3 = at(input_line, input_line_pointer)
+		c3 = at(readln_buf, input_line_pointer)
 		c1 = toupper(c1)
 		c2 = toupper(c2)
 		c3 = toupper(c3)
@@ -912,8 +912,8 @@ func do_NAME_command() {
 		/* Check if PL was mispelled (i.e, "PT" or "PN"). Otherwise
 		   assume that it was accidentally omitted. */
 		/* tolower(c) != 'p' is equivalent to toupper(c) != 'P' for ASCII. */
-		if toupper(at(input_line, original_line_pointer)) != 'P' ||
-			isalnum(at(input_line, original_line_pointer+2)) {
+		if toupper(at(readln_buf, original_line_pointer)) != 'P' ||
+			isalnum(at(readln_buf, original_line_pointer+2)) {
 			input_line_pointer = original_line_pointer
 		}
 	}

@@ -1557,7 +1557,7 @@ func do_DEVELOP_command() {
 	tp = input_line_pointer
 	more_args = FALSE
 	for {
-		c = at(input_line, tp)
+		c = at(readln_buf, tp)
 		tp++
 		if c == 0 {
 			break
@@ -1726,7 +1726,7 @@ func do_DEVELOP_command() {
 	tp = input_line_pointer
 	more_args = FALSE
 	for {
-		c = at(input_line, tp)
+		c = at(readln_buf, tp)
 		tp++
 		if c == 0 {
 			break

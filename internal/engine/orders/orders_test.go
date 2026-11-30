@@ -270,3 +270,44 @@ func TestSplitLongAndCRLFLines(t *testing.T) {
 		t.Errorf("long line: %d bytes, ends %q; want 255 bytes, newline cut off", len(l), l[len(l)-1])
 	}
 }
+
+// TestLongLineParsedPastLogLimit checks the two views of a line longer than
+// 255 bytes: Line, which messages quote, is cut to 255 bytes, but the scanner
+// reads the whole line, as the C engine does (#68).
+func TestLongLineParsedPastLogLimit(t *testing.T) {
+	src := "START PRE-DEPARTURE\nAlly " + strings.Repeat(" ", 300) + "SP Foo\nEND\n"
+	o := orders.Parse([]byte(src), orders.GrammarFor(orders.SectionPreDeparture))
+	if len(o.Entries) != 1 {
+		t.Fatalf("entries = %d; want 1", len(o.Entries))
+	}
+	e := o.Entries[0]
+	if len(e.Line) != 255 {
+		t.Errorf("Line is %d bytes; want 255", len(e.Line))
+	}
+	if ref := e.Scanner().NameRef(); ref.Name != "Foo" {
+		t.Errorf("scanner read name %q past byte 255; want Foo", ref.Name)
+	}
+}
+
+// TestFixSeparatorLeavesCommandLine checks that the comma FixSeparator
+// inserts stays in the scanner's copy: Command.Line, which "!!! Order
+// ignored" messages quote, keeps the order as written (#68).
+func TestFixSeparatorLeavesCommandLine(t *testing.T) {
+	src := "START PRODUCTION\n    DEVELOP 20 PL Beta TR2 Barge\nEND\n"
+	o := orders.Parse([]byte(src), orders.GrammarFor(orders.SectionProduction))
+	if len(o.Entries) != 1 {
+		t.Fatalf("entries = %d; want 1", len(o.Entries))
+	}
+	e := o.Entries[0]
+	sc := e.Scanner()
+	if _, ok := sc.Value(); !ok {
+		t.Fatal("no count")
+	}
+	sc.FixSeparator()
+	if want := "    DEVELOP 20 PL Beta,TR2 Barge\n"; sc.Line() != want {
+		t.Errorf("scanner line = %q; want %q", sc.Line(), want)
+	}
+	if want := "    DEVELOP 20 PL Beta TR2 Barge\n"; e.Line != want {
+		t.Errorf("Command.Line = %q; want %q", e.Line, want)
+	}
+}

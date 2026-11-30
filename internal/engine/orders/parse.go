@@ -9,10 +9,15 @@ type Command struct {
 	Verb Verb
 	// LineNo is the 1-based number of the line in the order file.
 	LineNo int
-	// Line is the line as the C engine read it, normally ending in a
-	// newline. "!!! Order ignored" messages quote it.
+	// Line is the line as the C engine logs it, normally ending in a
+	// newline. "!!! Order ignored" messages quote it. It is the first 255
+	// bytes of the line and never changes; the scanner works on its own
+	// copy of the whole line.
 	Line string
-	// Args is the position in Line just after the command word.
+	// buf is the whole line, which the C engine parses. It is longer than
+	// Line only when the line is longer than 255 bytes.
+	buf string
+	// Args is the position in the line just after the command word.
 	Args int
 	// Body holds the lines that follow a verb that carries a body (MESSAGE),
 	// up to but not including the line that starts with ZZZ.
@@ -22,7 +27,12 @@ type Command struct {
 }
 
 // Scanner returns a scanner over the command's arguments.
-func (c Command) Scanner() *Scanner { return NewScanner(c.Line, c.Args) }
+func (c Command) Scanner() *Scanner {
+	if c.buf == "" {
+		return NewScanner(c.Line, c.Args)
+	}
+	return NewScanner(c.buf, c.Args)
+}
 
 // Order is a command whose arguments have been parsed. Each verb that has a
 // parser defines its own Order type.
@@ -153,7 +163,7 @@ func (r *reader) body() ([]string, bool) {
 		if toupper(at(line, p)) == 'Z' && toupper(at(line, p+1)) == 'Z' && toupper(at(line, p+2)) == 'Z' {
 			return lines, false
 		}
-		lines = append(lines, line)
+		lines = append(lines, logLine(line))
 	}
 }
 

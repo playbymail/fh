@@ -1,17 +1,17 @@
 package orders
 
 // Line limits of the C engine's reader: fgets reads at most fgetsSize-1
-// bytes at a time, so a longer line arrives in pieces, and each piece is cut
-// to lineSize-1 bytes (readln in internal/game/engine.go).
+// bytes at a time, so a longer line arrives in pieces. The engine parses
+// the whole piece but keeps only its first lineSize-1 bytes to quote in
+// logs and messages (readln in internal/game/engine.go).
 const (
 	fgetsSize = 1024
 	lineSize  = 256
 )
 
-// splitLines splits order text into the lines the C engine reads. Each line
+// splitLines splits order text into the lines the C engine parses. Each line
 // ends at its first carriage return or newline, which becomes a single
-// newline; anything after it in the same fgets piece is dropped. Lines are
-// then cut to 255 bytes, which can drop the newline too.
+// newline; anything after it in the same fgets piece is dropped.
 func splitLines(src []byte) []string {
 	var lines []string
 	for len(src) > 0 {
@@ -30,12 +30,18 @@ func splitLines(src []byte) []string {
 				break
 			}
 		}
-		if len(piece) > lineSize-1 {
-			piece = piece[:lineSize-1]
-		}
 		lines = append(lines, string(piece))
 	}
 	return lines
+}
+
+// logLine returns the part of a parsed line that the C engine keeps to quote
+// in logs and messages: its first 255 bytes, which can drop the newline.
+func logLine(line string) string {
+	if len(line) > lineSize-1 {
+		return line[:lineSize-1]
+	}
+	return line
 }
 
 // reader walks the lines of one species' order file the way the C engine's
@@ -103,7 +109,7 @@ skip:
 		}
 	}
 
-	cmd := Command{LineNo: no, Line: line}
+	cmd := Command{LineNo: no, Line: logLine(line), buf: line}
 	var word [3]byte
 	for i := range word {
 		c := at(line, p)

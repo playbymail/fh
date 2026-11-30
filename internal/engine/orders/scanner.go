@@ -9,8 +9,10 @@ import (
 // Scanner reads the arguments of one order line. Its methods are the C
 // engine's argument tokenizers; each starts at the current position, skips
 // leading separators (space, tab and comma), and leaves the position after
-// what it read. FixSeparator edits the line, so Line can differ from the
-// text the scanner started with.
+// what it read. FixSeparator edits the scanner's copy of the line, so Line
+// can differ from the text the scanner started with. The C engine never
+// logs that copy: messages quote Command.Line, which keeps the original
+// text.
 type Scanner struct {
 	line []byte
 	pos  int

@@ -194,7 +194,7 @@ func combat(default_summary, do_all_species, num_species int, sp_num []int, sp_n
 			skip_whitespace()
 
 			for i = 0; i < 3; i++ {
-				kw[i] = toupper(at(input_line, input_line_pointer))
+				kw[i] = toupper(at(readln_buf, input_line_pointer))
 				input_line_pointer++
 			}
 			keyword = string(kw[:])
@@ -632,15 +632,15 @@ func combat(default_summary, do_all_species, num_species int, sp_num []int, sp_n
 				temp_ptr = input_line_pointer
 				if get_class_abbr() != SPECIES_ID {
 					/* Check if SP abbreviation was accidentally omitted. */
-					if isdigit(at(input_line, temp_ptr)) {
+					if isdigit(at(readln_buf, temp_ptr)) {
 						input_line_pointer = temp_ptr
-					} else if at(input_line, input_line_pointer) != ' ' && at(input_line, input_line_pointer) != '\t' {
+					} else if at(readln_buf, input_line_pointer) != ' ' && at(readln_buf, input_line_pointer) != '\t' {
 						input_line_pointer = temp_ptr
 					}
 				}
 
 				distorted_name = FALSE
-				if get_value() != 0 && !isalpha(at(input_line, input_line_pointer)) {
+				if get_value() != 0 && !isalpha(at(readln_buf, input_line_pointer)) {
 					n = undistorted(value)
 					if n != 0 {
 						distorted_name = TRUE

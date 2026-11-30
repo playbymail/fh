@@ -274,7 +274,7 @@ func preDepartureSpecies(spNo, do_all_species, first_pass int) int {
 
 			var keyword [3]byte
 			for i := 0; i < 3; i++ {
-				keyword[i] = toupper(at(input_line, input_line_pointer))
+				keyword[i] = toupper(at(readln_buf, input_line_pointer))
 				input_line_pointer++
 			}
 

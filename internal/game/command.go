@@ -4,10 +4,12 @@ import "strings"
 
 // Port of command.c — the order-file parser.
 //
-// The C code walks global char buffers with pointers (input_line_pointer
-// is a char* into input_line). Here input_line_pointer is an index into
-// the input_line string, and reading at/past len(input_line) yields 0
-// (the C NUL terminator); see the at helper below.
+// The C code walks a char buffer with a pointer: readln returns a pointer
+// to its own static 1024-byte buffer, which becomes input_line_pointer,
+// and copies the first 255 bytes into input_line for logging. Here
+// readln_buf is that static buffer, input_line_pointer is an index into
+// it, and reading at/past len(readln_buf) yields 0 (the C NUL
+// terminator); see the at helper below.
 
 // at mimics reading a C char buffer: indexes at/past the end of the
 // string (or before the start) read as NUL.
@@ -48,10 +50,12 @@ func upcase(s string) string {
 	return string(b)
 }
 
-// set_input_line_char overwrites one byte of the global input_line,
-// mirroring C code that stores through a pointer into the buffer.
+// set_input_line_char overwrites one byte of readln_buf, the buffer
+// input_line_pointer indexes, mirroring C code that stores through that
+// pointer. input_line is a separate copy and keeps the text as read, so a
+// separator fix_separator inserts never shows in a logged order line.
 func set_input_line_char(i int, c byte) {
-	input_line = input_line[:i] + string(c) + input_line[i+1:]
+	readln_buf = readln_buf[:i] + string(c) + readln_buf[i+1:]
 }
 
 // strchr_from is C strchr(s + from, c) returning an index, or -1 for NULL.
@@ -78,11 +82,11 @@ func fix_separator() {
 	var temp_ptr, temp2_ptr, first_comma int
 
 	skip_whitespace()
-	if isdigit(at(input_line, input_line_pointer)) {
+	if isdigit(at(readln_buf, input_line_pointer)) {
 		/* Nothing can be done. */
 		return
 	}
-	if strchr_from(input_line, input_line_pointer, ' ') < 0 {
+	if strchr_from(readln_buf, input_line_pointer, ' ') < 0 {
 		/* Ditto. */
 		return
 	}
@@ -95,18 +99,18 @@ func fix_separator() {
 	for {
 		skip_whitespace()
 		temp2_ptr = input_line_pointer - 1
-		if at(input_line, input_line_pointer) == '\n' {
+		if at(readln_buf, input_line_pointer) == '\n' {
 			break
 		}
-		if at(input_line, input_line_pointer) == ';' {
+		if at(readln_buf, input_line_pointer) == ';' {
 			break
 		}
-		if at(input_line, input_line_pointer) == 0 {
+		if at(readln_buf, input_line_pointer) == 0 {
 			/* End of buffer; the C code relies on a terminating newline. */
 			break
 		}
 		/* The following is to prevent an infinite loop. */
-		if !isalnum(at(input_line, input_line_pointer)) {
+		if !isalnum(at(readln_buf, input_line_pointer)) {
 			input_line_pointer++
 			continue
 		}
@@ -114,7 +118,7 @@ func fix_separator() {
 		n = get_class_abbr()
 		if n == SHIP_CLASS || n == PLANET_ID || n == SPECIES_ID {
 			/* Convert space preceeding abbreviation to a comma. */
-			if at(input_line, temp2_ptr) == ' ' {
+			if at(readln_buf, temp2_ptr) == ' ' {
 				set_input_line_char(temp2_ptr, ',')
 				fix_made = TRUE
 			}
@@ -132,7 +136,7 @@ func fix_separator() {
 	 * e.g. Jump TR1 Seeker,7,99,99,99 or Build TR1 Seeker,7,50. */
 	num_commas = 0
 	for {
-		c = at(input_line, temp_ptr)
+		c = at(readln_buf, temp_ptr)
 		temp_ptr++
 		if c == '\n' {
 			break
@@ -147,7 +151,7 @@ func fix_separator() {
 		if c != ' ' {
 			continue
 		}
-		if isdigit(at(input_line, temp_ptr)) {
+		if isdigit(at(readln_buf, temp_ptr)) {
 			temp_ptr-- /* Convert space to a comma. */
 			set_input_line_char(temp_ptr, ',')
 			if num_commas == 0 {
@@ -171,8 +175,8 @@ func fix_separator() {
 
 	/* If first word is a valid abbreviation, put a comma after the second word. */
 	if first_class == SHIP_CLASS || first_class == PLANET_ID || first_class == SPECIES_ID {
-		temp_ptr = strchr_from(input_line, temp_ptr, ' ') + 1
-		temp_ptr = strchr_from(input_line, temp_ptr, ' ')
+		temp_ptr = strchr_from(readln_buf, temp_ptr, ' ') + 1
+		temp_ptr = strchr_from(readln_buf, temp_ptr, ' ')
 		if temp_ptr >= 0 {
 			set_input_line_char(temp_ptr, ',')
 		}
@@ -180,7 +184,7 @@ func fix_separator() {
 	}
 
 	/* First word is not a valid abbreviation.  Put a comma after it. */
-	temp_ptr = strchr_from(input_line, temp_ptr, ' ')
+	temp_ptr = strchr_from(readln_buf, temp_ptr, ' ')
 	if temp_ptr >= 0 {
 		set_input_line_char(temp_ptr, ',')
 	}
@@ -202,24 +206,24 @@ func get_class_abbr() int {
 
 	abbr_type = UNKNOWN
 
-	if !isalnum(at(input_line, input_line_pointer)) {
+	if !isalnum(at(readln_buf, input_line_pointer)) {
 		return UNKNOWN
 	}
-	abbr := []byte{toupper(at(input_line, input_line_pointer))}
+	abbr := []byte{toupper(at(readln_buf, input_line_pointer))}
 	input_line_pointer++
 
-	if !isalnum(at(input_line, input_line_pointer)) {
+	if !isalnum(at(readln_buf, input_line_pointer)) {
 		return UNKNOWN
 	}
-	abbr = append(abbr, toupper(at(input_line, input_line_pointer)))
+	abbr = append(abbr, toupper(at(readln_buf, input_line_pointer)))
 	input_line_pointer++
 
 	input_abbr = string(abbr)
 
 	/* Check for IDs that are followed by one or more digits or letters. */
 	digit_start = input_line_pointer
-	for isalnum(at(input_line, input_line_pointer)) {
-		abbr = append(abbr, at(input_line, input_line_pointer))
+	for isalnum(at(readln_buf, input_line_pointer)) {
+		abbr = append(abbr, at(readln_buf, input_line_pointer))
 		input_line_pointer++
 		input_abbr = string(abbr)
 	}
@@ -250,18 +254,18 @@ func get_class_abbr() int {
 			tonnage = ship_tonnage[i]
 			if i == TR {
 				tonnage = 0
-				for isdigit(at(input_line, input_line_pointer)) {
-					tonnage = (10 * tonnage) + int(at(input_line, input_line_pointer)-'0')
+				for isdigit(at(readln_buf, input_line_pointer)) {
+					tonnage = (10 * tonnage) + int(at(readln_buf, input_line_pointer)-'0')
 					input_line_pointer++
 				}
 			}
-			if toupper(at(input_line, input_line_pointer)) == 'S' {
+			if toupper(at(readln_buf, input_line_pointer)) == 'S' {
 				sub_light = TRUE
 				input_line_pointer++
 			} else {
 				sub_light = FALSE
 			}
-			if isalnum(at(input_line, input_line_pointer)) {
+			if isalnum(at(readln_buf, input_line_pointer)) {
 				/* Garbage. */
 				break
 			}
@@ -401,7 +405,7 @@ func get_command() int {
 		return -1
 	}
 
-	c = at(input_line, input_line_pointer)
+	c = at(readln_buf, input_line_pointer)
 	/* Get first three characters of command word. */
 	for i = 0; i < 3; i++ {
 		if !isalpha(c) {
@@ -409,7 +413,7 @@ func get_command() int {
 		}
 		cmd_s[i] = toupper(c)
 		input_line_pointer++
-		c = at(input_line, input_line_pointer)
+		c = at(readln_buf, input_line_pointer)
 	}
 
 	/* Skip everything after third character of command word. */
@@ -423,7 +427,7 @@ skip_loop:
 			break skip_loop
 		default:
 			input_line_pointer++
-			c = at(input_line, input_line_pointer)
+			c = at(readln_buf, input_line_pointer)
 		}
 	}
 
@@ -782,7 +786,7 @@ func get_name() int {
 
 	skip_whitespace()
 	for {
-		c := at(input_line, input_line_pointer)
+		c := at(readln_buf, input_line_pointer)
 		if c == ';' {
 			break
 		}
@@ -1079,20 +1083,20 @@ func get_value() int {
 	skip_whitespace()
 	/* Emulate n = sscanf(input_line_pointer, "%ld", &value). */
 	i := input_line_pointer
-	c := at(input_line, i)
+	c := at(readln_buf, i)
 	negative := false
 	if c == '+' || c == '-' {
 		negative = c == '-'
 		i++
-		c = at(input_line, i)
+		c = at(readln_buf, i)
 	}
 	if !isdigit(c) {
 		/* Not a numeric value. */
 		return 0
 	}
 	v := 0
-	for isdigit(at(input_line, i)) {
-		v = (10 * v) + int(at(input_line, i)-'0')
+	for isdigit(at(readln_buf, i)) {
+		v = (10 * v) + int(at(readln_buf, i)-'0')
 		i++
 	}
 	if negative {
@@ -1101,7 +1105,7 @@ func get_value() int {
 	value = v
 	/* Skip numeric string. */
 	input_line_pointer++ /* Skip first sign or digit. */
-	for isdigit(at(input_line, input_line_pointer)) {
+	for isdigit(at(readln_buf, input_line_pointer)) {
 		input_line_pointer++
 	}
 	return 1
@@ -1149,7 +1153,7 @@ again:
 
 	/* Skip white space and comments. */
 	for {
-		switch at(input_line, input_line_pointer) {
+		switch at(readln_buf, input_line_pointer) {
 		case ';', '\n': /* Semi-colon, newline. */
 			goto again
 		case '\t', ' ', ',': /* Tab, space, comma. */
@@ -1163,7 +1167,7 @@ again:
 
 func skip_whitespace() {
 	for {
-		switch at(input_line, input_line_pointer) {
+		switch at(readln_buf, input_line_pointer) {
 		case '\t', ' ', ',': /* Tab, space, comma. */
 			input_line_pointer++
 		default:

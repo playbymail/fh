@@ -314,8 +314,8 @@ func productionPassSpecies(spNo, do_all_species, first_pass int) int {
 			/* Get the first three letters of the keyword and convert to upper case. */
 			skip_whitespace()
 			keyword := ""
-			for i := 0; i < 3 && at(input_line, input_line_pointer) != 0; i++ {
-				keyword += string(toupper(at(input_line, input_line_pointer)))
+			for i := 0; i < 3 && at(readln_buf, input_line_pointer) != 0; i++ {
+				keyword += string(toupper(at(readln_buf, input_line_pointer)))
 				input_line_pointer++
 			}
 			if keyword == "PRO" {

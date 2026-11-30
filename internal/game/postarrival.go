@@ -238,8 +238,8 @@ start_pass:
 			/* Get the first three letters of the keyword and convert to upper case. */
 			skip_whitespace()
 			var keyword [3]byte
-			for i := 0; i < 3 && at(input_line, input_line_pointer) != 0; i++ {
-				keyword[i] = toupper(at(input_line, input_line_pointer))
+			for i := 0; i < 3 && at(readln_buf, input_line_pointer) != 0; i++ {
+				keyword[i] = toupper(at(readln_buf, input_line_pointer))
 				input_line_pointer++
 			}
 

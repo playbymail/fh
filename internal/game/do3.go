@@ -1535,7 +1535,7 @@ func do_TRANSFER_command() {
 	temp_ptr = input_line_pointer
 	both_args_present = FALSE
 	for {
-		c = at(input_line, temp_ptr)
+		c = at(readln_buf, temp_ptr)
 		temp_ptr++
 		if c == ';' || c == '\n' || c == 0 { /* End of order. */
 			break

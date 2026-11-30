@@ -64,7 +64,7 @@ type scanResult struct {
 // cScan runs one fhc tokenizer on line from position pos.
 func cScan(op, line string, pos int) scanResult {
 	ResetState()
-	input_line, input_line_pointer = line, pos
+	input_line, readln_buf, input_line_pointer = line, line, pos
 	var r scanResult
 	switch op {
 	case "value":
@@ -87,7 +87,7 @@ func cScan(op, line string, pos int) scanResult {
 	case "fix":
 		fix_separator()
 	}
-	r.pos, r.line = input_line_pointer, input_line
+	r.pos, r.line = input_line_pointer, readln_buf
 	return r
 }
 
@@ -185,8 +185,8 @@ search:
 		if command == START {
 			skip_whitespace()
 			k := ""
-			for i := 0; i < 3 && at(input_line, input_line_pointer) != 0; i++ {
-				k += string(toupper(at(input_line, input_line_pointer)))
+			for i := 0; i < 3 && at(readln_buf, input_line_pointer) != 0; i++ {
+				k += string(toupper(at(readln_buf, input_line_pointer)))
 				input_line_pointer++
 			}
 			if k == kw {
@@ -216,7 +216,7 @@ search:
 				input_line, input_line_pointer = line, 0
 				skip_whitespace()
 				p := input_line_pointer
-				if toupper(at(line, p)) == 'Z' && toupper(at(line, p+1)) == 'Z' && toupper(at(line, p+2)) == 'Z' {
+				if toupper(at(readln_buf, p)) == 'Z' && toupper(at(readln_buf, p+1)) == 'Z' && toupper(at(readln_buf, p+2)) == 'Z' {
 					break
 				}
 				rec.body = append(rec.body, line)
@@ -298,5 +298,48 @@ func TestOrdersParseMatchesC(t *testing.T) {
 	r := rand.New(rand.NewPCG(10, 2))
 	for range 5000 {
 		check(randomText(r, 60))
+	}
+}
+
+// TestFixSeparatorLeavesLoggedLine checks that the comma fix_separator
+// inserts goes into the parse buffer only. C logs input_line, a copy that
+// readln made before parsing, so an "!!! Order ignored" or "! WARNING"
+// message quotes the order as the player wrote it (#68).
+func TestFixSeparatorLeavesLoggedLine(t *testing.T) {
+	defer ResetState()
+	ResetState()
+	const line = "    DEVELOP 20 PL Beta TR2 Barge\n"
+	input_line, readln_buf, input_line_pointer = line, line, len("    DEVELOP 20")
+	fix_separator()
+	if input_line != line {
+		t.Errorf("input_line = %q; want it unchanged", input_line)
+	}
+	if want := "    DEVELOP 20 PL Beta,TR2 Barge\n"; readln_buf != want {
+		t.Errorf("readln_buf = %q; want %q", readln_buf, want)
+	}
+}
+
+// TestReadlnKeepsWholeLineForParsing checks that readln cuts only the copy it
+// returns for logging to 255 bytes, and leaves the whole line, up to the
+// 1023 bytes fgets reads, in the buffer the parser reads.
+func TestReadlnKeepsWholeLineForParsing(t *testing.T) {
+	defer ResetState()
+	ResetState()
+	t.Chdir(t.TempDir())
+	long := "Ally " + strings.Repeat("y", 300) + " tail\n"
+	if err := os.WriteFile("long.ord", []byte(long), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	fp := fopen_r("long.ord")
+	if fp == nil {
+		t.Fatal("fopen_r failed")
+	}
+	defer fp.fclose()
+	got, ok := readln(fp, 256)
+	if !ok || got != long[:255] {
+		t.Errorf("readln returned %d bytes, ok %v; want the first 255", len(got), ok)
+	}
+	if readln_buf != long {
+		t.Errorf("readln_buf holds %d bytes; want the whole %d-byte line", len(readln_buf), len(long))
 	}
 }

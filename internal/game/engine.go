@@ -55,8 +55,9 @@ func (fp *cfile) fgets(n int) (string, bool) {
 }
 
 // readln is a helper for command parsing that coerces all line-endings to
-// be just '\n'. The C version reads through a 1024-byte buffer and
-// truncates the result to len-1 bytes.
+// be just '\n'. The C version reads into a static 1024-byte buffer, copies
+// the first len-1 bytes to the caller, and returns a pointer to the static
+// buffer; that buffer is readln_buf here.
 func readln(fp *cfile, length int) (string, bool) {
 	buf, ok := fp.fgets(1024)
 	if !ok {
@@ -70,6 +71,7 @@ func readln(fp *cfile, length int) (string, bool) {
 			break
 		}
 	}
+	readln_buf = buf
 	if len(buf) > length-1 {
 		buf = buf[:length-1]
 	}

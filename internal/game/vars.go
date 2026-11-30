@@ -83,7 +83,11 @@ var g_spec_name string
 var input_abbr string
 var input_file *cfile
 var input_line string
-var input_line_pointer int // index into input_line (C uses a char pointer)
+var input_line_pointer int // index into readln_buf (C uses a char pointer)
+
+// readln_buf is the static buffer inside the C readln. The parser reads and
+// edits it through input_line_pointer; input_line is only a copy for logs.
+var readln_buf string
 var just_opened_file int
 var original_line string
 var original_name string
@@ -195,6 +199,7 @@ func ResetState() {
 	input_abbr = ""
 	input_file = nil
 	input_line = ""
+	readln_buf = ""
 	input_line_pointer = 0
 	just_opened_file = 0
 	original_line = ""
