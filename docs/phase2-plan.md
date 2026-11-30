@@ -71,9 +71,10 @@ Grounded in the code:
   `Planet`, `Nampla`, `Ship`, `Species`, `Location`) carries the fields the renderer
   needs. It is not yet proven sufficient for *mutation* by every phase (e.g.
   transaction log, combat outcomes, build queues, per-turn deltas).
-- **Scaffolding — unused.** `internal/engine/orders` is a stub from the original
-  plan, left for the order parser (#10) to repurpose or replace. The other stubs
-  (`world`, `effects`, `schedule`) were removed in #63.
+- **Order parser — scaffold done (#10).** `internal/engine/orders` replaces the
+  original stub: it parses one section of a species' orders into typed
+  entries and dispatches them by verb. Each phase adds its verbs' parsers. The
+  other stubs (`world`, `effects`, `schedule`) were removed in #63.
 
 The oracle (`internal/game` / `cmd/fhc`) is **done and frozen**: file-faithful C
 port, 36 `do_*` commands, full pipeline, validated by `turn_pipeline_test.go`
@@ -180,20 +181,24 @@ by being registered in `DefaultPhases()`; nothing else in the harness changes.
 **Order → phase map (from the C port):**
 
 - **Combat** (`combat1.go`, `combat2.go`, `intercept.go`): combat verbs
-  `ATTACK`/`HIJACK`/`ENGAGE`/`HIDE` parsed in the combat phase itself;
+  `ATTACK BATTLE ENGAGE HAVEN HIDE HIJACK SUMMARY TARGET WITHDRAW` parsed in the
+  combat phase itself (the strike phase reads the same verbs from `START STRIKES`);
   `AMBUSH`/`INTERCEPT` are *set up* in the production phase but resolved in combat.
   Gate: `combat` scenario (3-turn).
 - **Pre-departure** (`predeparture.go`): `ALLY BASE DEEP DESTROY DISBAND ENEMY
-  INSTALL LAND MESSAGE NAME NEUTRAL ORBIT REPAIR SCAN SEND TELESCOPE TRANSFER UNLOAD
-  VISITED WORMHOLE`. Gate: `transfer` scenario + defaults.
-- **Jump** (`jump.go`): `JUMP MOVE VISITED WORMHOLE`, with mishap RNG. Gate: `jump`
-  scenario (2-turn).
-- **Production** (`production.go`): `ALLY AMBUSH BUILD DEVELOP ENEMY ESTIMATE HIDE
-  INTERCEPT NEUTRAL PRODUCTION RECYCLE RESEARCH SHIPYARD UPGRADE`. Gate: `build`
-  scenario + defaults.
-- **Post-arrival** (`postarrival.go`): `ALLY DEEP DESTROY ENEMY LAND MESSAGE NAME
-  NEUTRAL ORBIT REPAIR SCAN SEND TEACH TECH TELESCOPE TERRAFORM TRANSFER`. Gate:
-  defaults / re-verify.
+  INSTALL LAND MESSAGE NAME NEUTRAL ORBIT REPAIR SCAN SEND TRANSFER UNLOAD`. Gate:
+  `transfer` scenario + defaults.
+- **Jump** (`jump.go`): `JUMP MOVE PJUMP VISITED WORMHOLE`, with mishap RNG. Gate:
+  `jump` scenario (2-turn).
+- **Production** (`production.go`): `ALLY AMBUSH BUILD CONTINUE DEVELOP ENEMY
+  ESTIMATE HIDE IBUILD ICONTINUE INTERCEPT NEUTRAL PRODUCTION RECYCLE RESEARCH
+  SHIPYARD UPGRADE`. Gate: `build` scenario + defaults.
+- **Post-arrival** (`postarrival.go`): `ALLY AUTO DEEP DESTROY ENEMY LAND MESSAGE
+  NAME NEUTRAL ORBIT REPAIR SCAN SEND TEACH TECH TELESCOPE TERRAFORM TRANSFER`.
+  Gate: defaults / re-verify.
+
+These lists are the verbs each phase's order loop accepts; `Section.Verbs` in
+`internal/engine/orders` holds the same lists.
 - **Locations** (`location.go`): no orders; recompute the per-species location index
   from World state. Gate: defaults.
 - **Finish** (`finish.go`): no orders; end-of-turn bookkeeping (econ units,
@@ -249,7 +254,9 @@ The plan's work items as GitHub issues (all part of epic #1). Labels: `phase-2`,
 - #7 — per-phase `fhc` reference snapshots in `generate.sh` (§3.3) — done.
 - #8 — `fh`-side scenario fixtures wired into `go test`. Deps: #6.
 - #9 — multi-turn accumulation harness (4 turns through `fh`). Deps: #6.
-- #10 — order lexer/parser scaffold (typed, normalized order list).
+- #10 — order lexer/parser scaffold (typed, normalized order list) — done:
+  `internal/engine/orders`. Section grammars list every verb each phase
+  accepts; phase issues plug in the parsers for their verbs.
 - #11 — shared phase foundation: `Species.Logf` for log accumulation and the
   `TestPhaseParity` gate over every phase in `DefaultPhases()`. Narrowed: each
   phase issue adds the model fields and append-only migration it needs.

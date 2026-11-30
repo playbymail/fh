@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"maps"
 
+	"github.com/playbymail/fh/internal/engine/orders"
 	"github.com/playbymail/fh/internal/model"
 )
 
@@ -38,6 +39,12 @@ type Orders map[int][]byte
 type PhaseState struct {
 	World  *model.World
 	Orders Orders
+}
+
+// SectionOrders parses one species' orders for the section that grammar g
+// describes. A species with no orders has no section.
+func (st *PhaseState) SectionOrders(speciesNumber int, g orders.Grammar) orders.Orders {
+	return orders.Parse(st.Orders[speciesNumber], g)
 }
 
 // PhaseFunc runs one turn phase.

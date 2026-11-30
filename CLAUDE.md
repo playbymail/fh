@@ -81,9 +81,13 @@ internal/
 testdata/cref/ # C-engine reference output for parity tests (see generate.sh)
 ```
 
-> Note: `internal/engine/orders` is early scaffolding from the original plan
-> and is not wired into either binary. The order parser (#10) repurposes or
-> replaces it; don't build on it otherwise.
+> `internal/engine/orders` is `fh`'s order parser (#10): `Parse` reads one
+> section of a species' orders into typed entries using that section's
+> `Grammar`, and a `Dispatcher` runs them by verb. Its tokenizer matches
+> `fhc`'s `command.go` exactly (checked by
+> `internal/game/orders_tokenizer_diff_test.go`). Each phase issue adds its
+> verbs' parsers to `parserFor`. Parsing is stateless: matching ship, planet
+> and species names against the game is left to the phase.
 
 ## Phase 1: the byte-faithful port (`internal/game`)
 
