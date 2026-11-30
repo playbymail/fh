@@ -311,3 +311,89 @@ func TestFixSeparatorLeavesCommandLine(t *testing.T) {
 		t.Errorf("Command.Line = %q; want %q", e.Line, want)
 	}
 }
+
+// parseOne parses line as the only command of section s.
+func parseOne(t *testing.T, s orders.Section, line string) orders.Entry {
+	t.Helper()
+	o := orders.Parse([]byte("START "+s.String()+"\n"+line+"\nEND\n"), orders.GrammarFor(s))
+	if len(o.Entries) != 1 {
+		t.Fatalf("%s %q: %d entries; want 1", s, line, len(o.Entries))
+	}
+	return o.Entries[0]
+}
+
+// TestCombatOrders checks the combat, strike and combat-setup production
+// parsers against what fhc's combat order loop and do_* commands read from
+// each line, including the argument quirks they keep.
+func TestCombatOrders(t *testing.T) {
+	tests := []struct {
+		s      orders.Section
+		line   string
+		want   orders.Order // nil when the command is rejected outright
+		reason string       // the rejection reason, if any
+	}{
+		{orders.SectionCombat, "BATTLE 16 -21 +23", orders.BattleOrder{X: 16, Y: -21, Z: 23}, ""},
+		{orders.SectionCombat, "BATTLE 16 21", nil, "Invalid coordinates in command."},
+		{orders.SectionCombat, "SUMMARY please", orders.SummaryOrder{}, ""},
+		{orders.SectionCombat, "WITHDRAW 0, 100 50", orders.WithdrawOrder{TransportAge: 0, WarshipAge: 100, FleetPercentage: 50, Set: 3}, ""},
+		// The values before the bad one are kept: the C engine applies them.
+		{orders.SectionCombat, "WITHDRAW 50 101 10", orders.WithdrawOrder{TransportAge: 50, Set: 1}, "Invalid argument in command."},
+		{orders.SectionCombat, "HAVEN 1 2 3", orders.HavenOrder{X: 1, Y: 2, Z: 3, Set: 3}, ""},
+		{orders.SectionCombat, "HAVEN 1 2", orders.HavenOrder{X: 1, Y: 2, Set: 2}, "Invalid coordinates in command."},
+		{orders.SectionCombat, "ENGAGE 1", orders.EngageOrder{Option: orders.DeepSpaceDefense}, ""},
+		// Option 3 names no planet, so a following number is not read.
+		{orders.SectionCombat, "ENGAGE 3 5", orders.EngageOrder{Option: orders.DeepSpaceFight}, ""},
+		{orders.SectionCombat, "ENGAGE 2 9", orders.EngageOrder{Option: orders.PlanetDefense, Planet: 9}, ""},
+		{orders.SectionCombat, "ENGAGE 7 1", orders.EngageOrder{Option: orders.Siege, Planet: 1}, ""},
+		{orders.SectionCombat, "ENGAGE 4", nil, "Missing planet argument in ENGAGE order!"},
+		{orders.SectionCombat, "ENGAGE 5 10", nil, "Invalid planet argument in ENGAGE order!"},
+		{orders.SectionCombat, "ENGAGE 8", nil, "Invalid ENGAGE option!"},
+		{orders.SectionCombat, "ENGAGE -1", nil, "Invalid ENGAGE option!"},
+		{orders.SectionStrike, "ENGAGE 4 3", orders.EngageOrder{Option: orders.PlanetAttack, Planet: 3}, ""},
+		{orders.SectionStrike, "ENGAGE 5 3", nil, "Invalid ENGAGE option for strike phase!"},
+		{orders.SectionCombat, "TARGET 4", orders.TargetOrder{Target: 4}, ""},
+		{orders.SectionCombat, "TARGET 0", nil, "Invalid TARGET option!"},
+		{orders.SectionCombat, "HIDE PL Alpha", nil, "Invalid or missing ship name!"},
+		{orders.SectionCombat, "ATTACK 0", orders.AttackOrder{Kind: orders.Attack, All: true}, ""},
+		{orders.SectionStrike, "HIJACK 0", orders.AttackOrder{Kind: orders.Hijack, All: true}, ""},
+		{orders.SectionCombat, "ATTACK SP Charabon", orders.AttackOrder{Kind: orders.Attack, Name: "Charabon"}, ""},
+		{orders.SectionCombat, "ATTACK Charabon", orders.AttackOrder{Kind: orders.Attack, Name: "Charabon"}, ""},
+		// A first word that is not SP and is followed by a space is skipped.
+		{orders.SectionCombat, "ATTACK The Charabon", orders.AttackOrder{Kind: orders.Attack, Name: "Charabon"}, ""},
+		{orders.SectionCombat, "HIJACK SP 12", orders.AttackOrder{Kind: orders.Hijack, Number: 12, HasNumber: true}, ""},
+		// A number followed by a letter is not a distorted number; the name
+		// starts after it.
+		{orders.SectionCombat, "ATTACK SP 12Charabon", orders.AttackOrder{Kind: orders.Attack, Name: "Charabon"}, ""},
+		// Without SP a number is not read as a species.
+		{orders.SectionCombat, "ATTACK 12", nil, "Invalid species name!"},
+		{orders.SectionCombat, "ATTACK SP Bant", nil, "Invalid species name!"},
+		{orders.SectionProduction, "HIDE", orders.HideColonyOrder{}, ""},
+		{orders.SectionProduction, "AMBUSH 0", orders.SpendOrder{Kind: orders.Ambush}, ""},
+		{orders.SectionProduction, "INTERCEPT 250", orders.SpendOrder{Kind: orders.Intercept, Amount: 250}, ""},
+		{orders.SectionProduction, "AMBUSH -5", nil, "Invalid or missing amount."},
+		{orders.SectionProduction, "INTERCEPT all", nil, "Invalid or missing amount."},
+	}
+	for _, tt := range tests {
+		e := parseOne(t, tt.s, tt.line)
+		if e.Order != tt.want {
+			t.Errorf("%s %q: order %#v; want %#v", tt.s, tt.line, e.Order, tt.want)
+		}
+		reason := ""
+		if ig, ok := errors.AsType[*orders.IgnoredError](e.Err); ok {
+			reason = ig.Reason
+		} else if e.Err != nil {
+			t.Errorf("%s %q: err %v; want an *IgnoredError", tt.s, tt.line, e.Err)
+		}
+		if reason != tt.reason {
+			t.Errorf("%s %q: reason %q; want %q", tt.s, tt.line, reason, tt.reason)
+		}
+	}
+}
+
+func TestCombatHideShip(t *testing.T) {
+	e := parseOne(t, orders.SectionCombat, "HIDE TR1 Seeker")
+	h, ok := e.Order.(orders.HideShipOrder)
+	if !ok || e.Err != nil || h.Ship.Abbr.Kind != orders.AbbrShip || h.Ship.Name != "Seeker" || h.Ship.Bare != "TR1 Seeker" {
+		t.Errorf("HIDE order = %#v, err %v", e.Order, e.Err)
+	}
+}

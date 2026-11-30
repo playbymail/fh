@@ -76,7 +76,7 @@ func GrammarFor(s Section) Grammar {
 
 // parserFor returns the parser for verb v in section s, or nil if it has
 // not been written yet. Phase issues add their verbs here.
-func parserFor(_ Section, v Verb) ParseFunc {
+func parserFor(s Section, v Verb) ParseFunc {
 	switch v {
 	case Ally:
 		return parseAlly
@@ -84,6 +84,27 @@ func parserFor(_ Section, v Verb) ParseFunc {
 		return parseDeclaration(v)
 	case Message:
 		return parseMessage
+	case Battle:
+		return parseBattle
+	case Summary:
+		return parseSummary
+	case Withdraw:
+		return parseWithdraw
+	case Haven:
+		return parseHaven
+	case Engage:
+		return parseEngage(s)
+	case Target:
+		return parseTarget
+	case Attack, Hijack:
+		return parseAttack(v)
+	case Hide:
+		if s == SectionProduction {
+			return parseHideColony
+		}
+		return parseHideShip
+	case Ambush, Intercept:
+		return parseSpend(v)
 	}
 	return nil
 }
@@ -92,7 +113,8 @@ func parserFor(_ Section, v Verb) ParseFunc {
 type Entry struct {
 	Command
 	// Order is the parsed order, or nil if the verb has no parser or the
-	// command was rejected.
+	// command was rejected. A rejected WITHDRAW or HAVEN keeps the values
+	// read before the bad one, which the C engine applies.
 	Order Order
 	// Err is set for a rejected command; it is an *IgnoredError for the
 	// rejections the C engine logs as "!!! Order ignored".
