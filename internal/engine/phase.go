@@ -1,0 +1,96 @@
+package engine
+
+import (
+	"context"
+	"fmt"
+	"maps"
+
+	"github.com/playbymail/fh/internal/model"
+)
+
+// Phase names, in the order a turn runs them. Each matches the fhc subcommand
+// that runs the same phase, and the phase directories generate.sh snapshots
+// under testdata/cref/phases/<run>/{pre,post}-<phase>.
+const (
+	PhaseLocations    = "locations"
+	PhaseCombat       = "combat"
+	PhasePreDeparture = "pre-departure"
+	PhaseJump         = "jump"
+	PhaseProduction   = "production"
+	PhasePostArrival  = "post-arrival"
+	PhaseFinish       = "finish"
+)
+
+// PhaseNames returns the turn phases in run order.
+func PhaseNames() []string {
+	return []string{
+		PhaseLocations, PhaseCombat, PhasePreDeparture, PhaseJump,
+		PhaseProduction, PhasePostArrival, PhaseFinish,
+	}
+}
+
+// Orders holds each species' raw order text for the turn, keyed by 1-based
+// species number. Phases parse the sections they consume.
+type Orders map[int][]byte
+
+// PhaseState is what a phase works on: the game World, which it mutates in
+// place, and the turn's orders.
+type PhaseState struct {
+	World  *model.World
+	Orders Orders
+}
+
+// PhaseFunc runs one turn phase.
+type PhaseFunc func(ctx context.Context, st *PhaseState) error
+
+// PhaseRegistry maps a phase name to the function that runs it.
+type PhaseRegistry map[string]PhaseFunc
+
+// DefaultPhases returns the phases fh implements. It returns a fresh map on
+// every call, so callers may add to it without affecting other engines.
+func DefaultPhases() PhaseRegistry {
+	return PhaseRegistry{}
+}
+
+// UnknownPhaseError reports a request to run a phase the engine has no
+// implementation for.
+type UnknownPhaseError struct{ Name string }
+
+func (e *UnknownPhaseError) Error() string {
+	return fmt.Sprintf("engine: no implementation for phase %q", e.Name)
+}
+
+// WithPhase registers fn as the implementation of the named phase on this
+// engine, replacing any earlier one.
+func (e *Engine) WithPhase(name string, fn PhaseFunc) *Engine {
+	if e.phases == nil {
+		e.phases = DefaultPhases()
+	}
+	e.phases[name] = fn
+	return e
+}
+
+// Phases returns a copy of the phases registered on this engine.
+func (e *Engine) Phases() PhaseRegistry {
+	return maps.Clone(e.phases)
+}
+
+// RunPhase runs one phase against the game state in the store: it loads the
+// World, runs the phase with the given orders, and persists the result.
+func (e *Engine) RunPhase(ctx context.Context, name string, orders Orders) error {
+	fn, ok := e.phases[name]
+	if !ok {
+		return &UnknownPhaseError{Name: name}
+	}
+	w, err := e.LoadWorld(ctx)
+	if err != nil {
+		return fmt.Errorf("phase %s: load: %w", name, err)
+	}
+	if err := fn(ctx, &PhaseState{World: w, Orders: orders}); err != nil {
+		return fmt.Errorf("phase %s: %w", name, err)
+	}
+	if err := e.IngestWorld(ctx, w); err != nil {
+		return fmt.Errorf("phase %s: persist: %w", name, err)
+	}
+	return nil
+}

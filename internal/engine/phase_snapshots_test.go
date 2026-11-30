@@ -15,9 +15,7 @@ import (
 
 // pipelinePhases lists the turn phases generate.sh snapshots, in run order.
 // Each name is the fhc subcommand that runs the phase.
-var pipelinePhases = []string{
-	"locations", "combat", "pre-departure", "jump", "production", "post-arrival", "finish",
-}
+var pipelinePhases = engine.PhaseNames()
 
 // phaseRun is one run of the turn pipeline that generate.sh snapshots per
 // phase: phases/<dir>/{pre,post}-<phase>. Its reports are in

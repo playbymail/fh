@@ -19,11 +19,12 @@ type Engine struct {
 	store  store.Store
 	rng    rng.Factory
 	gameID string
+	phases PhaseRegistry
 }
 
 // New creates a new engine bound to a store and game id.
 func New(st store.Store, gameID string) *Engine {
-	return &Engine{store: st, gameID: gameID}
+	return &Engine{store: st, gameID: gameID, phases: DefaultPhases()}
 }
 
 // WithRNG attaches a deterministic RNG factory (used when the engine generates

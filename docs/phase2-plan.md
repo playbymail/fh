@@ -107,11 +107,20 @@ Today's tests (`report_test.go`, `store_parity_test.go`) ingest `fhc`'s
 **post-turn** state and re-render. That validates the renderer, not `fh`'s
 computation. The harness this phase needs:
 
-1. **Pre-phase ingest → run phase → diff.** Ingest the **pre-phase** state (the
+1. **Pre-phase ingest → run phase → diff — done (#6).** Ingest the **pre-phase** state (the
    state `fhc` had *before* running phase X), run `fh`'s phase X (consuming that
    phase's orders), then diff `fh`'s resulting `sp0X.rpt.tN` against `fhc`'s
    **post-phase** reference reports. This is the inverse of the current flow and is
    the gate that proves `fh` computes the same result as `fhc`.
+   `internal/engine/parity_harness_test.go` implements it: phases register on
+   the `Engine` (`WithPhase`, `RunPhase` in `phase.go`), the harness ingests
+   `pre-<phase>`, runs the phase through the SQLite store with the snapshot's
+   `sp0X.ord` files, and diffs every species report — against `fhc`'s
+   `sp0X.rpt.tN` after finish, and against the renderer applied to `fhc`'s
+   `post-<phase>` snapshot otherwise (`fhc` writes reports only after finish).
+   `checkPhase` runs one phase; `checkChain` chains consecutive phases through
+   the Store. An oracle phase proves the round trip is lossless and a no-op
+   phase proves differences are detected.
 2. **Relationship to the existing `fhc` harness.** It mirrors `generate.sh`'s
    staging: `generate.sh` already snapshots `setup/` and `turn1..4/`, and runs the
    scenarios from a fresh post-setup state. The new harness reuses those *same*
