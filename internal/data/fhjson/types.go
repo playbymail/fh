@@ -162,7 +162,7 @@ type shipJSON struct {
 	Status             int            `json:"status"`
 	Type               int            `json:"type"`
 	Dest               coordJSON      `json:"dest"`
-	JustJumped         bool           `json:"just_jumped"`
+	JustJumped         int            `json:"just_jumped"` // 0, 1 (TRUE), 50 (MOVE), 99 (wormhole)
 	ArrivedViaWormhole bool           `json:"arrived_via_wormhole"`
 	Class              int            `json:"class"`
 	Tonnage            int            `json:"tonnage"`

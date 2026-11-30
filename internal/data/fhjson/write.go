@@ -131,7 +131,7 @@ func buildSpeciesFile(sp *model.Species) speciesFile {
 			Location: coordOrbitJSON{X: sh.X, Y: sh.Y, Z: sh.Z, Orbit: sh.PN},
 			Status:   sh.Status, Type: sh.ShipType,
 			Dest:               coordJSON{X: sh.DestX, Y: sh.DestY, Z: sh.DestZ},
-			JustJumped:         sh.JustJumped != 0,
+			JustJumped:         sh.JustJumped,
 			ArrivedViaWormhole: sh.ArrivedViaWormhole != 0,
 			Class:              sh.Class, Tonnage: sh.Tonnage,
 			Cargo: items(sh.ItemQuantity[:]),

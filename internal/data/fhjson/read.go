@@ -143,7 +143,7 @@ func buildSpecies(sf *speciesFile) *model.Species {
 		sh := &model.Ship{
 			Name: js.Name, X: js.Location.X, Y: js.Location.Y, Z: js.Location.Z, PN: js.Location.Orbit,
 			Status: js.Status, ShipType: js.Type, DestX: js.Dest.X, DestY: js.Dest.Y, DestZ: js.Dest.Z,
-			JustJumped: boolToInt(js.JustJumped), ArrivedViaWormhole: boolToInt(js.ArrivedViaWormhole),
+			JustJumped: js.JustJumped, ArrivedViaWormhole: boolToInt(js.ArrivedViaWormhole),
 			Class: js.Class, Tonnage: js.Tonnage, Age: js.Age, RemainingCost: js.RemainingCost,
 			LoadingPoint: js.LoadingPoint, UnloadingPoint: js.UnloadingPoint, Special: js.Special,
 		}
