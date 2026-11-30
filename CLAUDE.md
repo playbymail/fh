@@ -166,6 +166,11 @@ make golden-ref                        # regenerate C reference data (needs the 
 make test-golden                       # run the C-parity golden tests
 ```
 
+## Tooling
+
+- @TOOLING.md — when to build a tool instead of running shell commands, and how
+  a tool should behave. Put reusable tools under `tools/`.
+
 ## Code style
 
 - `gofmt`; imports stdlib first, then external packages.
