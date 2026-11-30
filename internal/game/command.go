@@ -106,7 +106,7 @@ func fix_separator() {
 			break
 		}
 		if at(readln_buf, input_line_pointer) == 0 {
-			/* End of buffer; the C code relies on a terminating newline. */
+			/* A line with no newline ends on the NUL. */
 			break
 		}
 		/* The following is to prevent an infinite loop. */
@@ -145,7 +145,7 @@ func fix_separator() {
 			break
 		}
 		if c == 0 {
-			/* End of buffer; the C code relies on a terminating newline. */
+			/* A line with no newline ends on the NUL. */
 			break
 		}
 		if c != ' ' {
@@ -423,7 +423,7 @@ skip_loop:
 		case '\t', '\n', ' ', ',', ';':
 			break skip_loop
 		case 0:
-			/* End of buffer; the C code relies on a terminating newline. */
+			/* A line with no newline ends on the NUL. */
 			break skip_loop
 		default:
 			input_line_pointer++
@@ -791,7 +791,7 @@ func get_name() int {
 			break
 		}
 		if c == 0 {
-			/* End of buffer; the C code relies on a terminating newline. */
+			/* A line with no newline (the last line of a file) ends on the NUL. Never step over it. */
 			break
 		}
 		input_line_pointer++

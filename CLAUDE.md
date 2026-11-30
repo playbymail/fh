@@ -12,13 +12,17 @@ engine. The C-faithful `fhc` engine matches it exactly and is now the finished,
 trusted reference; the idiomatic `fh` engine is validated against `fhc`'s output
 (see Strategy below).
 
-**Target version: Far Horizons `v7.5.13`.** The golden reference data
+**Target version: Far Horizons `v7.5.14`.** The golden reference data
 (`testdata/cref/`) and every parity test are generated from that tag, so keep
-the `../Far-Horizons/` clone on `v7.5.13`. This release fixes
+the `../Far-Horizons/` clone on `v7.5.14`. This release stops four order-line
+scans in `command.c` (`get_name`, `get_command`, and both loops in
+`fix_separator`) on NUL, so a line with no trailing newline — the last line of
+an orders file, or one longer than `readln`'s buffer — is no longer read past
+its end (#71); the Go port always stopped there, and the printed version string
+is `7.5.14`. v7.5.13 fixed
 `do_TRANSFER_command`'s scan for a second argument in `do.c`, which stopped
 only on `;` or `\n` and so read past `readln`'s line buffer when the source was
-left out and the name ended the line (#70); it now stops on NUL too, as the Go
-port always did, and the printed version string is `7.5.13`. v7.5.12 fixed the
+left out and the name ended the line (#70); it now stops on NUL too. v7.5.12 fixed the
 `version`/`import` dispatcher argument offset in `fh.c` (the branches used
 `argv + 1` instead of the surrounding `argv + i`, so a preceding global flag
 like `fh -v version` misparsed the command token), fixed `versionCommand`'s
@@ -43,7 +47,7 @@ regenerate the goldens (`make golden-ref`) in the same change.
    ported and validated against the C engine (`make test-golden`) on every path
    the tests exercise. Every order command that can run is covered by a
    C-reference scenario (#59; `testdata/scenarios/README.md` has the figures and
-   the gaps); combat is covered far less (#67). Keep it on `v7.5.13` and keep it byte-faithful — it is
+   the gaps); combat is covered far less (#67). Keep it on `v7.5.14` and keep it byte-faithful — it is
    the oracle the Go port is measured against. Fixes flow C-first (fix/mirror
    upstream), never Go-only. **`fhc` is temporary:** it is retired at cutover (#61).
 

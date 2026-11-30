@@ -40,7 +40,7 @@ cp dist/local/fhc ~/bin/fhc
 Confirm it works:
 
 ```sh
-fhc version      # prints the engine version (7.5.13)
+fhc version      # prints the engine version (7.5.14)
 fhc --help       # lists every command
 ```
 

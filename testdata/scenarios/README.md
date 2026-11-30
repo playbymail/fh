@@ -16,6 +16,7 @@ A scenario runs from the post-setup state for one or more turns, through the C e
 | `orders-postarrival` | 4 | ALLY ENEMY NEUTRAL MESSAGE SEND TEACH TELESCOPE TERRAFORM AUTO |
 | `orders-transfer` | 3 | TRANSFER between planets, ships and starbases |
 | `orders-hightech` | 5 | the success paths that need high tech levels: BASE REPAIR TELESCOPE TERRAFORM PJUMP IBUILD ICONTINUE, fail-safe jumps |
+| `orders-nonewline` | 2 | order files whose last line has no trailing newline, and a line longer than the 1023 bytes `readln` takes at a time (#71) |
 
 The `orders-*` scenarios are the order-command coverage scenarios of #59.
 The comment on each one's test in `internal/game/scenario_test.go` says what each turn does.
@@ -28,6 +29,9 @@ The comment on each one's test in `internal/game/scenario_test.go` says what eac
 - `<name>/setup.txt` (optional): `fh update` commands applied to the post-setup state before turn 1, one argument list per line, for example `update species 1 ma 60`.
   Blank lines and lines that start with `#` are skipped.
   Only `orders-hightech` has one.
+
+The `orders-nonewline` files end without a newline on purpose (all but `t2/sp04.ord`, which holds the long line).
+Keep it that way when you edit them; `TestOrdersNoNewlineScenarioMatchesC` fails if a newline is added.
 
 ## Adding or changing a scenario
 

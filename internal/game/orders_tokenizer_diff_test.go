@@ -125,6 +125,9 @@ func TestOrdersScannerMatchesC(t *testing.T) {
 		"", "\n", "  ,\t\n", "TR12S Seeker, 7\n", "PL Alpha, TR1 Bob\n", "Jump TR1 Seeker 7 99 99 99\n",
 		"Build TR1 Seeker 7 50\n", "10 IU PL Alpha TR1 Bob\n", "Seeker Alpha\n", "SP Foo Bar\n",
 		"A,B\n", "-12x\n", "+\n", "abcdefghijklmnopqrstuvwxyzABCDEFGHIJ   , x\n", "name ; comment\n",
+		// Lines with no trailing newline: the last line of a file (#71).
+		"TR1S Tibula Longer Name", "Jump PB Tiny 17 25 24", "Build TR1 Seeker 7 50", "PL Alpha TR1 Bob",
+		"10 IU TR1 Bob", "Seeker   ", "name ; comment", "42", "SP Foo Bar,",
 	}
 	check := func(op, line string, pos int) {
 		t.Helper()
@@ -255,6 +258,12 @@ func TestOrdersParseMatchesC(t *testing.T) {
 		"\n\n; comment\nmessage sp x\nstart pre\nzzz\nSTART PRE-DEPARTURE\nfoo\n123\nJump\n",
 		"MESSAGE SP x\n12 start production\nSTART PRODUCTION\nzzz\nSTART PRODUCTION\nBuild 1 IU\nEND\n",
 		"START JUMPS\nmessage sp x\nJump TR1 A, 1 2 3\nzzz\nEND",
+		// The last line has no trailing newline (#71).
+		"START PRODUCTION\n    PRODUCTION PL Optimus\n    BUILD TR1S Tibula Longer Name",
+		"START POST-ARRIVAL\n    AUTO",
+		"START JUMPS\n    JUMP PB Tiny 17 25 24",
+		"START PRE-DEPARTURE\nAlly SP Foo\n   ",
+		"START PRODUCTION\n    BUILD TR1 Mule" + strings.Repeat(" ", 1100) + "\n    BUILD 3 IU\nEND",
 		"START POST-ARRIVAL\nMESSAGE SP Foo\nnever ends\n",
 		"START POST-ARRIVAL\nMESSAGE SP Foo\nzzq is not the end\n zz\n\t,zZz end\nAlly Foo\nEND\n",
 		"START PRE-DEPARTURE\r\nAlly SP Foo\r\nEND\r\n",

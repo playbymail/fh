@@ -295,10 +295,9 @@ func TestOrdersPostArrivalScenarioMatchesC(t *testing.T) {
 // Turn 3: transport to starbase to planet, a transfer at a distant star, and
 // the source-has-none refusals.
 //
-// Every order that leaves out the source ends in "," or ";". Without one,
-// the C engine's scan for a second argument reads past the end of its line
-// buffer and the result depends on what is in memory there (#70), so no
-// scenario can pin it.
+// Orders that leave out the source end in ",", ";" or the newline. Before
+// v7.5.13 the C engine could not pin the last kind: its scan for a second
+// argument read past the end of its line buffer (#70).
 func TestOrdersTransferScenarioMatchesC(t *testing.T) {
 	runScenarioMulti(t, "orders-transfer", 3)
 }
@@ -330,4 +329,48 @@ func TestOrdersTransferScenarioMatchesC(t *testing.T) {
 // reordering orders changes them.
 func TestOrdersHighTechScenarioMatchesC(t *testing.T) {
 	runScenarioMulti(t, "orders-hightech", 5)
+}
+
+// TestOrdersNoNewlineScenarioMatchesC ends order files on a line with no
+// trailing newline, and gives one a line longer than the 1023 bytes readln
+// takes at a time. Before v7.5.14 the C engine stepped over the NUL that ends
+// such a line and read whatever followed it (#71), so none of this could be
+// pinned.
+// Turn 1: Alderaan's file ends on a BUILD of a ship whose name runs to the
+// end of the file, with no longer line before it. Bantustan's ends the same
+// way after a longer line, whose tail the old scan took as part of the name.
+// Charabon's ends on "END" and Doop'ov-aci's on "AUTO", a command word that
+// is skipped up to the NUL.
+// Turn 2: Alderaan ends on a TRANSFER that leaves out the source, Bantustan
+// on a JUMP whose missing commas fix_separator adds, and Charabon on an ALLY
+// that is refused; the refusal quotes the order, which has no newline, so the
+// message follows it on the same line in both engines. Doop'ov-aci builds a
+// ship on a line padded past 1023 bytes: the name ends at the cut, and the
+// rest of the line is read as a blank one.
+func TestOrdersNoNewlineScenarioMatchesC(t *testing.T) {
+	// The fixtures are the point of the scenario: all but the long-line file
+	// must end without a newline. Checked before the goldens are required, so
+	// an editor that adds one is caught even when testdata/cref is absent.
+	files, err := filepath.Glob("../../testdata/scenarios/orders-nonewline/t*/sp*.ord")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(files) != 8 {
+		t.Fatalf("found %d order files, want 8", len(files))
+	}
+	for _, name := range files {
+		src, err := os.ReadFile(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		long := strings.HasSuffix(filepath.ToSlash(name), "t2/sp04.ord")
+		if endsInNewline := strings.HasSuffix(string(src), "\n"); endsInNewline != long {
+			t.Errorf("%s: ends in a newline = %v, want %v", name, endsInNewline, long)
+		}
+		if long && !strings.Contains(string(src), strings.Repeat(" ", 1100)) {
+			t.Errorf("%s: the line padded past 1023 bytes is gone", name)
+		}
+	}
+
+	runScenarioMulti(t, "orders-nonewline", 2)
 }

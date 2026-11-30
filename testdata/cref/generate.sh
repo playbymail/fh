@@ -286,5 +286,8 @@ run_scenario_multi orders-transfer 3
 # orders-hightech has a setup.txt that raises tech levels, for the orders
 # whose success paths need units no species can build after set-up.
 run_scenario_multi orders-hightech 5
+# orders-nonewline ends order files on a line with no trailing newline (#71).
+# Its fixtures must keep that: do not let an editor add the newline.
+run_scenario_multi orders-nonewline 2
 
-echo "reference data written to $HERE/{galaxy,setup,turn1,turn2,turn3,turn4,build,jump,transfer,combat,orders-predeparture,orders-jump,orders-production,orders-postarrival,orders-transfer,orders-hightech,phases}"
+echo "reference data written to $HERE/{galaxy,setup,turn1,turn2,turn3,turn4,build,jump,transfer,combat,orders-predeparture,orders-jump,orders-production,orders-postarrival,orders-transfer,orders-hightech,orders-nonewline,phases}"

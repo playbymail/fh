@@ -43,7 +43,7 @@ type scenario struct {
 var scenarios = []scenario{
 	{"build", 1}, {"jump", 2}, {"transfer", 2}, {"combat", 3},
 	{"orders-predeparture", 4}, {"orders-jump", 4}, {"orders-production", 5}, {"orders-postarrival", 4}, {"orders-transfer", 3},
-	{"orders-hightech", 5},
+	{"orders-hightech", 5}, {"orders-nonewline", 2},
 }
 
 // phaseRuns lists every run that generate.sh snapshots per phase: the four
