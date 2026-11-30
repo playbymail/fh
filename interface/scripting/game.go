@@ -1,5 +1,5 @@
 // Package scripting is the engine-agnostic Far Horizons scripting host. It
-// embeds Lua (GopherLua), applies a sandbox and the immutable GM/player scope,
+// embeds Starlark (go.starlark.net), applies a sandbox and the immutable GM/player scope,
 // and exposes a small, read-only set of query verbs that Ultron and the GM use
 // to inspect game state.
 //
@@ -11,7 +11,7 @@
 // the host gates access against the scope fixed at the command line.
 package scripting
 
-// Game is the read-only query surface the Lua verbs call; fhc and fh implement
+// Game is the read-only query surface the script verbs call; fhc and fh implement
 // it in-process. A game is addressed the way Ultron thinks about it: a turn
 // number N (N > 0) and a 1-based species id. Where the data physically lives is
 // the implementation's concern.

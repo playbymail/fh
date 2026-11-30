@@ -5,7 +5,7 @@ go 1.25.2
 require (
 	github.com/maloquacious/semver v0.4.0
 	github.com/peterbourgon/ff/v4 v4.0.0-beta.1
-	github.com/yuin/gopher-lua v1.1.2
+	go.starlark.net v0.0.0-20261021141710-4f4267fb140d
 	zombiezen.com/go/sqlite v1.4.2
 )
 
@@ -16,7 +16,7 @@ require (
 	github.com/ncruces/go-strftime v0.1.9 // indirect
 	github.com/remyoudompheng/bigfft v0.0.0-20230129092748-24d4a6f8daec // indirect
 	golang.org/x/exp v0.0.0-20250620022241-b7579e27df2b // indirect
-	golang.org/x/sys v0.36.0 // indirect
+	golang.org/x/sys v0.42.0 // indirect
 	modernc.org/libc v1.66.10 // indirect
 	modernc.org/mathutil v1.7.1 // indirect
 	modernc.org/memory v1.11.0 // indirect

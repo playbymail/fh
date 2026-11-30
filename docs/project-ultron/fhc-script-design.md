@@ -3,16 +3,17 @@
 *Design note. Companion to
 [`ultron-harness-architecture.md`](ultron-harness-architecture.md) (§0 invariant,
 §2.2 state oracle) and [`fhc-script-data-layout.md`](fhc-script-data-layout.md)
-(Ultron layout). Tracked by epic #36; the current shape is #53. This describes
+(Ultron layout). Tracked by epic #36; the current shape is #53, and the language is Starlark
+(#54, replacing GopherLua). This describes
 the implemented read-only scripting slice: query the current turn, a turn's
 status, a turn's orders/report, and a species' statistics. Authoring / mutation
 verbs are out of scope and are a later slice.*
 
 ## TL;DR
 
-`fhc` (and later `fh`) embeds GopherLua (decided, #36) behind a `script`
-subcommand and exposes a small, **read-only**, **access-controlled** set of Lua
-query verbs. The API speaks **Ultron's language** — turns and species addressed
+`fhc` (and later `fh`) embeds Starlark (`go.starlark.net`; #54, replacing the
+original GopherLua choice from #36) behind a `script` subcommand and exposes a
+small, **read-only**, **access-controlled** set of query verbs. The API speaks **Ultron's language** — turns and species addressed
 by bare integer id — and hides the engine's frozen flat-cwd / `sp%02d.dat` file
 scheme behind the host. The host runs in one of two scopes set at the command
 line: **GM** (every species) or **player** (only its own species). The script may
@@ -26,15 +27,15 @@ The verbs:
 |---|---|---|
 | `fh.current_turn()` | highest turn number N (N>0) | both |
 | `fh.turn_status(n)` | `"pending"` \| `"resolved"` | both |
-| `fh.orders(n [, sp])` | the whole orders file, or `nil` | per-species |
-| `fh.report(n [, sp])` | the whole report (errors if turn unresolved) | per-species |
-| `fh.species_stats(n [, sp])` | a structured stats table | per-species |
+| `fh.orders(n, sp=None)` | the whole orders file, or `None` | per-species |
+| `fh.report(n, sp=None)` | the whole report (errors if turn unresolved) | per-species |
+| `fh.species_stats(n, sp=None)` | a structured stats struct | per-species |
 
 ## Architecture — one host, many engines
 
 The scripting host is **engine-agnostic** and lives in
-[`interface/scripting`](../../interface/scripting). It owns the GopherLua
-sandbox, the immutable scope, and the Lua verb bindings. The engine-specific data
+[`interface/scripting`](../../interface/scripting). It owns the Starlark
+sandbox, the immutable scope, and the verb bindings. The engine-specific data
 access sits behind one interface:
 
 ```go
@@ -63,7 +64,7 @@ trivial.
 ## Guiding principle — address a game the way Ultron thinks about it
 
 Ultron reasons in stable identifiers: *"turn 3, species 8, give me that data."*
-The Lua surface honours that directly. The engine's on-disk reality — bare
+The script surface honours that directly. The engine's on-disk reality — bare
 filenames in cwd, species keyed by number, turn number embedded in `galaxy.dat`
 — is an **implementation detail the host/Game resolves**, not something the
 script author sees. The `fhc` Game resolves a turn by computing a directory under
@@ -78,9 +79,8 @@ another species' state to gain an unfair view. The design denies that with three
 independent layers, all enforced by the host, none defeatable from inside the
 script:
 
-1. **Sandbox — no raw filesystem.** The Lua environment has no `io`, `os`,
-   `require`/`package`, `load`/`loadfile`/`dofile`, or `debug`, and no
-   `math.random`/`math.randomseed`. A script cannot open `sp03.dat` by hand; its
+1. **Sandbox — no raw filesystem.** Starlark has no filesystem, OS, clock, or
+   randomness facility, and `load()` is disabled (the thread has no loader). A script cannot open `sp03.dat` by hand; its
    *only* path to game data is the scoped query verbs.
 2. **Scoped verbs — species reads are checked.** Every per-species verb
    (`orders`, `report`, `species_stats`) resolves its species through the host's
@@ -88,7 +88,7 @@ script:
    under `--gm`, `species_stats(turn)` with no id returns the whole roster.
 3. **Scope is set by the CLI, immutable in-script.** Whether the engine is GM or
    player-scoped is fixed by the `--gm` / `--species` flag at invocation. There
-   is no Lua verb to change scope, so an adversarial script cannot widen it. The
+   is no verb to change scope, so an adversarial script cannot widen it. The
    **trust boundary is the CLI invoker**: the Ultron harness chooses
    `--species N` for a player-agent and **never** passes `--gm`.
 
@@ -143,79 +143,87 @@ and is omitted; the active game surfaces from folder 1 upward.
 ## CLI shape
 
 ```
-fhc script --data-root=<dir> ( --gm | --species=<id> ) <file.lua>
+fhc script --data-root=<dir> ( --gm | --species=<id> ) <file.star>
 ```
 
 - `--data-root=<dir>` — required; the dir of turn folders. Resolved to an
   absolute path before any turn `chdir`.
 - `--gm` | `--species=<id>` — exactly one required, mutually exclusive. Sets the
   immutable scope.
-- `<file.lua>` — resolved to an absolute path against the **original** cwd,
+- `<file.star>` — resolved to an absolute path against the **original** cwd,
   *before* any turn `chdir`, so the script path is unaffected by turn selection.
 - Slots into `fh.go` as `else if arg == "script" { runCommand(scriptCommand(args)) }`.
   Bad combinations (`--gm` with `--species`, neither, missing `--data-root`,
-  invalid species) error with exit 2 before any Lua runs. Flags use the
+  invalid species) error with exit 2 before any script runs. Flags use the
   `--opt=val` form (the `internal/game` convention); space-separated values are
   rejected.
 
-## Lua API
+## Script API
 
-```lua
--- Galaxy-level metadata (shared; both scopes).
-local n  = fh.current_turn()          -- highest turn number, e.g. 3
-local st = fh.turn_status(3)          -- "pending" | "resolved"
+```python
+# Galaxy-level metadata (shared; both scopes).
+n  = fh.current_turn()          # highest turn number, e.g. 3
+st = fh.turn_status(3)          # "pending" | "resolved"
 
--- Per-species, scope-enforced. Under --species the id is implied.
-local ord = fh.orders(3)              -- whole orders file, or nil if none
-local rpt = fh.report(3)              -- whole report; raises if turn 3 is pending
-local s   = fh.species_stats(3)       -- one stats table
+# Per-species, scope-enforced. Under --species the id is implied.
+ord = fh.orders(3)              # whole orders file, or None if none
+rpt = fh.report(3)              # whole report; fails if turn 3 is pending
+s   = fh.species_stats(3)       # one stats struct
 
--- Under --gm the id is required for orders/report:
-local ord8 = fh.orders(3, 8)
-local rpt8 = fh.report(3, 8)
+# Under --gm the id is required for orders/report:
+ord8 = fh.orders(3, 8)
+rpt8 = fh.report(3, species = 8)
 
--- Under --gm, species_stats with no id returns the whole roster (ascending):
-for _, s in ipairs(fh.species_stats(3)) do
-  print(s.species, s.name, s.total_production, s.tech.MI, s.econ_units)
-end
+# Under --gm, species_stats with no id returns the whole roster (ascending):
+for s in fh.species_stats(3):
+    print(s.species, s.name, s.total_production, s.tech.MI, s.econ_units)
 ```
 
-The `species_stats` table mirrors the per-species columns of the `stats` report
+The `species_stats` struct mirrors the per-species columns of the `stats` report
 so the scripted view and the stats command never drift:
 
 ```
-{ species, name,
-  tech = { MI, MA, ML, GV, LS, BI },
+struct(species, name,
+  tech = struct(MI, MA, ML, GV, LS, BI),
   total_production, num_planets, num_ships, num_shipyards,
-  offensive_power, defensive_power, econ_units }
+  offensive_power, defensive_power, econ_units)
 ```
 
 Return-shape rules:
 
-- `orders`/`report` return the **entire file** as a string (or `nil` for absent
+- `orders`/`report` return the **entire file** as a string (or `None` for absent
   orders; an error for an unresolved report) — they are opaque text the engine
   produced, not parsed structures.
-- `species_stats` returns a **structured table** so Ultron can ingest the figures
-  directly; the GM all-species form is an ordered array (ascending species id),
+- `species_stats` returns an immutable **struct** so Ultron can ingest the
+  figures directly; the GM all-species form is an ordered list (ascending species id),
   making output deterministic.
 
 ## Sandboxing (a security control, not just hygiene)
 
-- `lua.NewState(lua.Options{SkipOpenLibs: true})`, then open only **base, string,
-  table, math**.
-- Strip the rest: `os`, `io`, `package`/`require`, `dofile`, `loadfile`, `load`,
-  `loadstring`, `debug`; and `math.random` / `math.randomseed`.
-- The host's own `os.Chdir` / `os.ReadFile` are Go-side and never exposed as Lua
-  functions — the script reaches game data *only* through the scoped verbs.
-- This realises both the determinism invariant (no `os.time`/`os.clock`/
-  `math.random`/`io`) and security layer 1 (no raw filesystem). No engine-PRNG
-  host binding is exposed — reads don't need randomness.
+- Starlark has no ambient I/O, clock, or randomness, so the sandbox is mostly
+  the language default. The host predeclares only `fh` (the verbs) and the
+  deterministic `math` and `json` modules on top of the Starlark builtins.
+- The thread has no `Load` function, so `load()` cannot pull in other files.
+- `print` writes to the host's output (standard output by default).
+- Dialect options enabled for scripting: top-level `if`/`for`/`while`, `while`,
+  recursion, global reassignment, and `set`. Plain Starlark forbids these
+  because it was built for configuration files.
+- `thread.SetMaxExecutionSteps(100_000_000)` bounds runaway scripts; the step
+  count is deterministic, so a runaway script fails identically on every engine.
+- The host's own `os.Chdir` / `os.ReadFile` are Go-side and never exposed to the
+  script — it reaches game data *only* through the scoped verbs.
+- This realises both the determinism invariant and security layer 1 (no raw
+  filesystem). No engine-PRNG host binding is exposed — reads don't need
+  randomness.
+- Starlark ints have arbitrary precision, so integer quantities are exact.
+- Starlark has no `try`/`except`: a verb error ends the script. Scripts check
+  `fh.turn_status()` before `fh.report()`.
 
 ## Determinism, byte-neutrality & security (how we test this slice)
 
 - **Scope enforced.** A `--species 8` script that calls `fh.report(1, 3)` is
   denied; under `--gm`, `fh.species_stats(turn)` returns all species. (Plus: `io`,
-  `os`, `math.random` are `nil` in-script; no Lua verb mutates scope.)
+  `os`, `open`, `load` are unavailable in-script; no verb mutates scope.)
 - **RNG-neutral, provable.** After a query script over a golden turn dir, assert
   `prngSeed == 0`.
 - **Stats parity.** `SpeciesStats` is recomputed structurally; a test asserts the

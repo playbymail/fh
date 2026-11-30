@@ -1,10 +1,17 @@
 package scripting
 
 import (
+	"errors"
 	"fmt"
+	"io"
+	"os"
 	"sort"
 
-	lua "github.com/yuin/gopher-lua"
+	"go.starlark.net/lib/json"
+	"go.starlark.net/lib/math"
+	"go.starlark.net/starlark"
+	"go.starlark.net/starlarkstruct"
+	"go.starlark.net/syntax"
 )
 
 // Scope is the immutable access scope chosen at the command line; a script cannot
@@ -16,65 +23,81 @@ const (
 	ScopePlayer              // --species <id>: only that species visible
 )
 
-// Host runs a sandboxed Lua script against a Game under a fixed scope. The Game
-// supplies the data; the Host supplies the sandbox and the access policy.
+// DefaultMaxSteps caps the Starlark execution steps a script may take. The count
+// is deterministic, so a runaway script fails the same way on every engine.
+const DefaultMaxSteps = 100_000_000
+
+// fileOptions is the Starlark dialect scripts are written in. Plain Starlark
+// rejects top-level if/for, while loops, recursion, and global reassignment —
+// limits meant for build configuration that only get in the way of scripts. The
+// step cap bounds the loops these options allow.
+var fileOptions = &syntax.FileOptions{
+	Set:             true,
+	While:           true,
+	TopLevelControl: true,
+	GlobalReassign:  true,
+	Recursion:       true,
+}
+
+// Host runs a sandboxed Starlark script against a Game under a fixed scope. The
+// Game supplies the data; the Host supplies the sandbox and the access policy.
 type Host struct {
 	game      Game
 	scope     Scope
 	speciesID int // valid only when scope == ScopePlayer
+
+	out      io.Writer // where print writes; the script's result
+	maxSteps uint64
 }
 
 // NewHost returns a Host bound to a Game and the immutable scope. speciesID is
-// meaningful only for ScopePlayer.
+// meaningful only for ScopePlayer. Script output goes to standard output.
 func NewHost(game Game, scope Scope, speciesID int) *Host {
-	return &Host{game: game, scope: scope, speciesID: speciesID}
+	return &Host{game: game, scope: scope, speciesID: speciesID, out: os.Stdout, maxSteps: DefaultMaxSteps}
 }
 
-// Run builds the sandboxed interpreter, installs the fh query verbs, and executes
-// the script file. The sandbox opens only the pure, deterministic stdlib
-// (base/string/table/math) and removes the code-loading and nondeterminism
-// globals, so a script reaches game data only through the scoped verbs.
+// SetOutput redirects the script's print output to w.
+func (h *Host) SetOutput(w io.Writer) { h.out = w }
+
+// Run executes the script file in a sandbox. Starlark has no ambient I/O, clock,
+// or randomness, and load() is disabled (the thread has no loader), so a script
+// reaches game data only through the scoped verbs in the predeclared fh module.
+// The deterministic math and json modules are also predeclared.
 func (h *Host) Run(scriptPath string) error {
-	L := lua.NewState(lua.Options{SkipOpenLibs: true})
-	defer L.Close()
-
-	for _, lib := range []struct {
-		name string
-		open lua.LGFunction
-	}{
-		{lua.BaseLibName, lua.OpenBase},
-		{lua.StringLibName, lua.OpenString},
-		{lua.TabLibName, lua.OpenTable},
-		{lua.MathLibName, lua.OpenMath},
-	} {
-		L.Push(L.NewFunction(lib.open))
-		L.Push(lua.LString(lib.name))
-		L.Call(1, 0)
+	thread := &starlark.Thread{
+		Name: "script",
+		Print: func(_ *starlark.Thread, msg string) {
+			fmt.Fprintln(h.out, msg)
+		},
 	}
-	for _, g := range []string{"dofile", "load", "loadfile", "loadstring", "require", "package"} {
-		L.SetGlobal(g, lua.LNil)
-	}
-	if mathTbl, ok := L.GetGlobal(lua.MathLibName).(*lua.LTable); ok {
-		mathTbl.RawSetString("random", lua.LNil)
-		mathTbl.RawSetString("randomseed", lua.LNil)
+	thread.SetMaxExecutionSteps(h.maxSteps)
+
+	predeclared := starlark.StringDict{
+		"fh": &starlarkstruct.Module{
+			Name: "fh",
+			Members: starlark.StringDict{
+				"current_turn":  starlark.NewBuiltin("fh.current_turn", h.currentTurn),
+				"turn_status":   starlark.NewBuiltin("fh.turn_status", h.turnStatus),
+				"orders":        starlark.NewBuiltin("fh.orders", h.orders),
+				"report":        starlark.NewBuiltin("fh.report", h.report),
+				"species_stats": starlark.NewBuiltin("fh.species_stats", h.speciesStats),
+			},
+		},
+		"math": math.Module,
+		"json": json.Module,
 	}
 
-	// The fh table is the script's only entry into game data: the read-only query
-	// verbs.
-	fhTbl := L.NewTable()
-	fhTbl.RawSetString("current_turn", L.NewFunction(h.luaCurrentTurn))
-	fhTbl.RawSetString("turn_status", L.NewFunction(h.luaTurnStatus))
-	fhTbl.RawSetString("orders", L.NewFunction(h.luaOrders))
-	fhTbl.RawSetString("report", L.NewFunction(h.luaReport))
-	fhTbl.RawSetString("species_stats", L.NewFunction(h.luaSpeciesStats))
-	L.SetGlobal("fh", fhTbl)
-
-	return L.DoFile(scriptPath)
+	_, err := starlark.ExecFileOptions(fileOptions, thread, scriptPath, nil, predeclared)
+	var evalErr *starlark.EvalError
+	if errors.As(err, &evalErr) {
+		return errors.New(evalErr.Backtrace())
+	}
+	return err
 }
 
-// resolveSpecies maps the optional Lua species argument to the species a
-// per-species verb should act on, enforcing the scope. arg == 0 means the
-// argument was omitted.
+// resolveSpecies maps the optional species argument to the species a per-species
+// verb should act on, enforcing the scope. arg == 0 means the argument was
+// omitted.
 //
 //   - Player scope: the species is fixed to the caller's id; an explicit id that
 //     is not the caller's is denied.
@@ -107,126 +130,130 @@ func (h *Host) visibleSpecies() ([]int, error) {
 	return out, nil
 }
 
-// luaCurrentTurn implements fh.current_turn() -> number.
-func (h *Host) luaCurrentTurn(L *lua.LState) int {
+// currentTurn implements fh.current_turn() -> int.
+func (h *Host) currentTurn(_ *starlark.Thread, b *starlark.Builtin, args starlark.Tuple, kwargs []starlark.Tuple) (starlark.Value, error) {
+	if err := starlark.UnpackArgs(b.Name(), args, kwargs); err != nil {
+		return nil, err
+	}
 	n, err := h.game.CurrentTurn()
 	if err != nil {
-		L.RaiseError("fh.current_turn: %v", err)
-		return 0
+		return nil, err
 	}
-	L.Push(lua.LNumber(n))
-	return 1
+	return starlark.MakeInt(n), nil
 }
 
-// luaTurnStatus implements fh.turn_status(turn) -> "pending" | "resolved".
-func (h *Host) luaTurnStatus(L *lua.LState) int {
-	turn := L.CheckInt(1)
+// turnStatus implements fh.turn_status(turn) -> "pending" | "resolved".
+func (h *Host) turnStatus(_ *starlark.Thread, b *starlark.Builtin, args starlark.Tuple, kwargs []starlark.Tuple) (starlark.Value, error) {
+	var turn int
+	if err := starlark.UnpackArgs(b.Name(), args, kwargs, "turn", &turn); err != nil {
+		return nil, err
+	}
 	status, err := h.game.TurnStatus(turn)
 	if err != nil {
-		L.RaiseError("fh.turn_status: %v", err)
-		return 0
+		return nil, err
 	}
-	L.Push(lua.LString(status))
-	return 1
+	return starlark.String(status), nil
 }
 
-// luaOrders implements fh.orders(turn [, species]) -> string | nil. It returns
-// the entire orders file, or nil when no orders were submitted.
-func (h *Host) luaOrders(L *lua.LState) int {
-	turn := L.CheckInt(1)
-	species, err := h.resolveSpecies(L.OptInt(2, 0))
+// unpackTurnSpecies unpacks the (turn, species?) arguments shared by the
+// per-species verbs. An omitted species is returned as 0.
+func unpackTurnSpecies(b *starlark.Builtin, args starlark.Tuple, kwargs []starlark.Tuple) (turn, species int, err error) {
+	err = starlark.UnpackArgs(b.Name(), args, kwargs, "turn", &turn, "species?", &species)
+	return turn, species, err
+}
+
+// orders implements fh.orders(turn, species=None) -> str | None. It returns the
+// entire orders file, or None when no orders were submitted.
+func (h *Host) orders(_ *starlark.Thread, b *starlark.Builtin, args starlark.Tuple, kwargs []starlark.Tuple) (starlark.Value, error) {
+	turn, arg, err := unpackTurnSpecies(b, args, kwargs)
 	if err != nil {
-		L.RaiseError("fh.orders: %v", err)
-		return 0
+		return nil, err
+	}
+	species, err := h.resolveSpecies(arg)
+	if err != nil {
+		return nil, err
 	}
 	content, ok, err := h.game.Orders(turn, species)
 	if err != nil {
-		L.RaiseError("fh.orders: %v", err)
-		return 0
+		return nil, err
 	}
 	if !ok {
-		L.Push(lua.LNil)
-		return 1
+		return starlark.None, nil
 	}
-	L.Push(lua.LString(content))
-	return 1
+	return starlark.String(content), nil
 }
 
-// luaReport implements fh.report(turn [, species]) -> string. It raises if the
-// turn has not been resolved.
-func (h *Host) luaReport(L *lua.LState) int {
-	turn := L.CheckInt(1)
-	species, err := h.resolveSpecies(L.OptInt(2, 0))
+// report implements fh.report(turn, species=None) -> str. It fails if the turn
+// has not been resolved.
+func (h *Host) report(_ *starlark.Thread, b *starlark.Builtin, args starlark.Tuple, kwargs []starlark.Tuple) (starlark.Value, error) {
+	turn, arg, err := unpackTurnSpecies(b, args, kwargs)
 	if err != nil {
-		L.RaiseError("fh.report: %v", err)
-		return 0
+		return nil, err
+	}
+	species, err := h.resolveSpecies(arg)
+	if err != nil {
+		return nil, err
 	}
 	content, err := h.game.Report(turn, species)
 	if err != nil {
-		L.RaiseError("fh.report: %v", err)
-		return 0
+		return nil, err
 	}
-	L.Push(lua.LString(content))
-	return 1
+	return starlark.String(content), nil
 }
 
-// luaSpeciesStats implements fh.species_stats(turn [, species]). With a species
-// (always, under player scope) it returns one stats table; under GM scope with
-// the species omitted it returns an array of every species' stats, ascending.
-func (h *Host) luaSpeciesStats(L *lua.LState) int {
-	turn := L.CheckInt(1)
-	arg := L.OptInt(2, 0)
+// speciesStats implements fh.species_stats(turn, species=None). With a species
+// (always, under player scope) it returns one stats struct; under GM scope with
+// the species omitted it returns a list of every species' stats, ascending.
+func (h *Host) speciesStats(_ *starlark.Thread, b *starlark.Builtin, args starlark.Tuple, kwargs []starlark.Tuple) (starlark.Value, error) {
+	turn, arg, err := unpackTurnSpecies(b, args, kwargs)
+	if err != nil {
+		return nil, err
+	}
 
 	if h.scope == ScopeGM && arg == 0 {
 		ids, err := h.visibleSpecies()
 		if err != nil {
-			L.RaiseError("fh.species_stats: %v", err)
-			return 0
+			return nil, err
 		}
-		arr := L.NewTable()
+		all := make([]starlark.Value, 0, len(ids))
 		for _, id := range ids {
 			stats, err := h.game.SpeciesStats(turn, id)
 			if err != nil {
-				L.RaiseError("fh.species_stats: %v", err)
-				return 0
+				return nil, err
 			}
-			arr.Append(statsToLuaTable(L, stats))
+			all = append(all, statsToStruct(stats))
 		}
-		L.Push(arr)
-		return 1
+		return starlark.NewList(all), nil
 	}
 
 	species, err := h.resolveSpecies(arg)
 	if err != nil {
-		L.RaiseError("fh.species_stats: %v", err)
-		return 0
+		return nil, err
 	}
 	stats, err := h.game.SpeciesStats(turn, species)
 	if err != nil {
-		L.RaiseError("fh.species_stats: %v", err)
-		return 0
+		return nil, err
 	}
-	L.Push(statsToLuaTable(L, stats))
-	return 1
+	return statsToStruct(stats), nil
 }
 
-// statsToLuaTable converts a SpeciesStats into the Lua table the script sees.
-func statsToLuaTable(L *lua.LState, s SpeciesStats) *lua.LTable {
-	tbl := L.NewTable()
-	tbl.RawSetString("species", lua.LNumber(s.Species))
-	tbl.RawSetString("name", lua.LString(s.Name))
-	tbl.RawSetString("total_production", lua.LNumber(s.TotalProduction))
-	tbl.RawSetString("num_planets", lua.LNumber(s.NumPlanets))
-	tbl.RawSetString("num_ships", lua.LNumber(s.NumShips))
-	tbl.RawSetString("num_shipyards", lua.LNumber(s.NumShipyards))
-	tbl.RawSetString("offensive_power", lua.LNumber(s.OffensivePower))
-	tbl.RawSetString("defensive_power", lua.LNumber(s.DefensivePower))
-	tbl.RawSetString("econ_units", lua.LNumber(s.EconUnits))
-
-	tech := L.NewTable()
+// statsToStruct converts a SpeciesStats into the immutable struct the script
+// sees. tech is a nested struct, so s.tech.MI reads a tech level.
+func statsToStruct(s SpeciesStats) *starlarkstruct.Struct {
+	tech := make(starlark.StringDict, len(s.Tech))
 	for name, level := range s.Tech {
-		tech.RawSetString(name, lua.LNumber(level))
+		tech[name] = starlark.MakeInt(level)
 	}
-	tbl.RawSetString("tech", tech)
-	return tbl
+	return starlarkstruct.FromStringDict(starlarkstruct.Default, starlark.StringDict{
+		"species":          starlark.MakeInt(s.Species),
+		"name":             starlark.String(s.Name),
+		"tech":             starlarkstruct.FromStringDict(starlarkstruct.Default, tech),
+		"total_production": starlark.MakeInt(s.TotalProduction),
+		"num_planets":      starlark.MakeInt(s.NumPlanets),
+		"num_ships":        starlark.MakeInt(s.NumShips),
+		"num_shipyards":    starlark.MakeInt(s.NumShipyards),
+		"offensive_power":  starlark.MakeInt(s.OffensivePower),
+		"defensive_power":  starlark.MakeInt(s.DefensivePower),
+		"econ_units":       starlark.MakeInt(s.EconUnits),
+	})
 }

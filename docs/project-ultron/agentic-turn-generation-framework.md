@@ -90,7 +90,7 @@ each capability to where it lives.
 | Report-level validation surface | **Yes** | `TestReportMatchesC` + `TestCrossBackendReportParity` assert `sp0X.rpt.tN` byte-identical to `fhc` across all store backends. This is the phase-2 contract in `CLAUDE.md`. |
 | A read-only state export | **Partial** | `fh export json` → `galaxy.json`, `systems.json`, `species.NNN.json` (`internal/game/export.go`). Designed for engine ingest; the oracle (§State oracle) extends it. |
 | Coverage instrumentation (usage stats per system) | **No — to build** | The dispatch chokepoint exists (`get_command()` + per-phase `switch command`), but no counter / `coverage.tsv` yet. This is Ultron's "real heart." |
-| GM scenario-authoring binding (`fh script` / `fhc script`) | **No — prerequisite** | The original used a separate Lua tool; FH adds it as a `script` subcommand on each engine instead, so the host stays in sync with the engine. **Invariant:** `fh script` and `fhc script` must author byte-identical state from the same seed (see harness architecture §0) — the differential oracle depends on it. Runtime choice (Gopher Lua vs. embedded JS) is a separate decision. |
+| GM scenario-authoring binding (`fh script` / `fhc script`) | **No — prerequisite** | The original used a separate Lua tool; FH adds it as a `script` subcommand on each engine instead, so the host stays in sync with the engine. **Invariant:** `fh script` and `fhc script` must author byte-identical state from the same seed (see harness architecture §0) — the differential oracle depends on it. Runtime: Starlark (`go.starlark.net`), #54. |
 
 **Net:** the reproducibility, the order-file pipeline, the oracle, and the
 regression-fixture pattern are all done. What Ultron adds on top is (1) a
