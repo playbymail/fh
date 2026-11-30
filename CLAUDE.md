@@ -36,9 +36,11 @@ regenerate the goldens (`make golden-ref`) in the same change.
    **byte-for-byte**. This is the **finished, trusted reference implementation**:
    the setup phase, the full turn pipeline (locations → combat → pre-departure →
    jump → production → post-arrival → finish → report), and every CLI command are
-   ported and validated against the C engine (`make test-golden`). Keep it on
-   `v7.5.12` and keep it byte-faithful — it is the oracle the Go port is measured
-   against. Fixes flow C-first (fix/mirror upstream), never Go-only.
+   ported and validated against the C engine (`make test-golden`) on every path
+   the tests exercise. That is not yet every path: 32 of the 36 order commands are
+   covered by no test (#59). Keep it on `v7.5.12` and keep it byte-faithful — it is
+   the oracle the Go port is measured against. Fixes flow C-first (fix/mirror
+   upstream), never Go-only. **`fhc` is temporary:** it is retired at cutover (#61).
 
 2. **Idiomatic Go port (`cmd/fh` + clean `internal/...` packages) — active work.**
    A clean rewrite that stores game state in a **SQLite datastore (ZombieZen)**
@@ -51,7 +53,18 @@ regenerate the goldens (`make golden-ref`) in the same change.
    are the parity surface between the two engines. Port and validate one subsystem
    at a time; only move a subsystem to `fh` once its report output matches `fhc`.
 
-Keep the two cleanly separated.
+**Where this ends (decided 2026-11-29; see `docs/phase2-plan.md` and #1).**
+Customers want a game that plays very closely to the original and an engine they
+can change, not exact v7.5.12 compatibility. So `fh` becomes the **one** Far
+Horizons engine, and this is meant to be the last rewrite. The byte-parity above
+is **scaffolding for the port**, not a product requirement: it makes "any
+difference is an `fh` bug" true while porting. Once every phase matches (#29),
+behaviour tests replace the parity gates (#60), `fhc` is tagged and deleted
+(#61), and `fh` is free to diverge. The C engine in `../Far-Horizons/` is the
+reference for what the original does. A player web front end with `fh serve`,
+laid out like `../oline`, is built alongside (#62).
+
+Keep the two cleanly separated until cutover.
 
 ## Layout
 
@@ -130,7 +143,8 @@ C-port engine is self-contained in `internal/game`, including its own PRNG in
 `prng.go`), so it is yours to restructure or replace. The one hard limit: never
 change how `fhc` works — don't touch `internal/game`/`cmd/fhc` behavior, and any
 RNG `fh` uses to *generate* state must reproduce `fhc`'s exact sequence (match
-it, don't alter it).
+it, don't alter it). These limits hold until cutover (#61), after which `fhc` is
+gone and `fh` is free to change.
 
 Behind the `Store` interface.
 
