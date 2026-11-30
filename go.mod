@@ -3,7 +3,7 @@ module github.com/playbymail/fh
 go 1.25.2
 
 require (
-	github.com/maloquacious/semver v0.4.0
+	github.com/maloquacious/semver v0.4.1
 	github.com/peterbourgon/ff/v4 v4.0.0-beta.1
 	go.starlark.net v0.0.0-20261021141710-4f4267fb140d
 	zombiezen.com/go/sqlite v1.4.2
