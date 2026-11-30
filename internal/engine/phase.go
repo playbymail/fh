@@ -9,9 +9,13 @@ import (
 	"github.com/playbymail/fh/internal/model"
 )
 
-// Phase names, in the order a turn runs them. Each matches the fhc subcommand
-// that runs the same phase, and the phase directories generate.sh snapshots
-// under testdata/cref/phases/<run>/{pre,post}-<phase>.
+// Phase names, in the order a turn runs them. Each matches the phase
+// directories generate.sh snapshots under
+// testdata/cref/phases/<run>/{pre,post}-<phase>, and all but two match the fhc
+// subcommand that runs the same phase. The two are the strike part of the
+// turn: strike-locations is fhc's `locations` run a second time, to rebuild
+// the index after the jumps, and strike is `combat --strike`, which runs the
+// START STRIKES orders.
 const (
 	PhaseLocations    = "locations"
 	PhaseCombat       = "combat"
@@ -19,6 +23,8 @@ const (
 	PhaseJump         = "jump"
 	PhaseProduction   = "production"
 	PhasePostArrival  = "post-arrival"
+	PhaseStrikeLocs   = "strike-locations"
+	PhaseStrike       = "strike"
 	PhaseFinish       = "finish"
 )
 
@@ -26,7 +32,8 @@ const (
 func PhaseNames() []string {
 	return []string{
 		PhaseLocations, PhaseCombat, PhasePreDeparture, PhaseJump,
-		PhaseProduction, PhasePostArrival, PhaseFinish,
+		PhaseProduction, PhasePostArrival, PhaseStrikeLocs, PhaseStrike,
+		PhaseFinish,
 	}
 }
 
@@ -57,7 +64,8 @@ type PhaseRegistry map[string]PhaseFunc
 // every call, so callers may add to it without affecting other engines.
 func DefaultPhases() PhaseRegistry {
 	return PhaseRegistry{
-		PhaseLocations: runLocations,
+		PhaseLocations:  runLocations,
+		PhaseStrikeLocs: runLocations,
 	}
 }
 

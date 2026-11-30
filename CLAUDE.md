@@ -44,7 +44,8 @@ in the same change.
    binary `.dat` files, s-expression `.txt` exports, logs, and reports
    **byte-for-byte**. This is the **finished, trusted reference implementation**:
    the setup phase, the full turn pipeline (locations → combat → pre-departure →
-   jump → production → post-arrival → finish → report), and every CLI command are
+   jump → production → post-arrival → locations → combat --strike → finish →
+   report), and every CLI command are
    ported and validated against the C engine (`make test-golden`) on every path
    the tests exercise. Every order command that can run is covered by a
    C-reference scenario (#59; `testdata/scenarios/README.md` has the figures and
@@ -155,7 +156,8 @@ The reference data is git-ignored.
 - Per-phase snapshots for the `fh` parity harness — `generate.sh` saves the
   state before and after every phase of every default-orders turn and scenario
   turn under `testdata/cref/phases/<run>/{pre,post}-<phase>/`, each with an
-  `export json` of it. `internal/engine/phase_snapshots_test.go` checks that
+  `export json` of it. The strike part of a turn is two phases there:
+  `strike-locations` (the second `locations`) and `strike` (`combat --strike`). `internal/engine/phase_snapshots_test.go` checks that
   they load, chain from phase to phase, and render to `fhc`'s reports.
 
 ## Phase 2: the idiomatic SQLite store (`internal/data/store`)

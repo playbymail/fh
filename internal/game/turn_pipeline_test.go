@@ -20,7 +20,10 @@ type pipelineStep struct {
 
 // turnTail is the common per-turn phase sequence shared by every turn:
 // combat through report. (locations and order handling differ between the
-// first turn and later turns and are prepended by the caller.)
+// first turn and later turns and are prepended by the caller.) After
+// post-arrival it runs the strike part of the turn: locations again, because
+// ships have jumped since the first one, then combat --strike, which runs the
+// START STRIKES orders.
 func turnTail() []pipelineStep {
 	return []pipelineStep{
 		{"combat", func() int { return combatCommand([]string{"combat"}) }},
@@ -28,6 +31,8 @@ func turnTail() []pipelineStep {
 		{"jump", func() int { return jumpCommand([]string{"jump"}) }},
 		{"production", func() int { return productionCommand([]string{"production"}) }},
 		{"post-arrival", func() int { return postArrivalCommand([]string{"post-arrival"}) }},
+		{"strike-locations", func() int { return locationCommand([]string{"locations"}) }},
+		{"strike", func() int { return combatCommand([]string{"combat", "--strike"}) }},
 		{"finish", func() int { return finishCommand([]string{"finish"}) }},
 		{"report", func() int { return reportCommand([]string{"report"}) }},
 	}
@@ -35,7 +40,7 @@ func turnTail() []pipelineStep {
 
 // TestTurnPipelineMatchesC runs the full turn-1 pipeline — locations,
 // create orders, combat, pre-departure, jump, production, post-arrival,
-// finish, report — starting from the post-setup state and compares the disk
+// locations, combat --strike, finish, report — starting from the post-setup state and compares the disk
 // artifacts byte-for-byte against the C reference in testdata/cref/turn1
 // (produced by testdata/cref/generate.sh).
 //

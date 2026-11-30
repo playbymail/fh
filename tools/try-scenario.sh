@@ -107,6 +107,8 @@ run_pipeline() {
 		"$engine" jump > "jump.t$k.log" 2>&1
 		"$engine" production > "production.t$k.log" 2>&1
 		"$engine" post-arrival > "postarrival.t$k.log" 2>&1
+		"$engine" locations > "strike-locations.t$k.log" 2>&1
+		"$engine" combat --strike > "strike.t$k.log" 2>&1
 		"$engine" finish > "finish.t$k.log" 2>&1
 		"$engine" report > "report.t$k.log" 2>&1
 		"$engine" stats > "stats.t$k.log" 2>&1

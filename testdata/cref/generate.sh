@@ -18,7 +18,9 @@
 #   phases/turnN/{pre,post}-<phase>/    turns 1-4 of the default-orders run
 #   phases/<scenario>/tK/{pre,post}-<phase>/   turn K of each scenario
 # where <phase> is one of locations, combat, pre-departure, jump, production,
-# post-arrival, finish. Each holds the full work directory at that moment
+# post-arrival, strike-locations, strike, finish. strike-locations is the
+# second `locations` of a turn, which rebuilds the index after the jumps, and
+# strike is `combat --strike`, which reads it. Each holds the full work directory at that moment
 # (.dat files, orders, logs, locations.dat) plus an `export json` of it, so
 # the harness can ingest the pre-phase state and diff against the post-phase
 # state. The export runs inside the snapshot copy, never in the work
@@ -67,12 +69,28 @@ phase_snapshot() {
 	(cd "$dst" && "$FH" export json > export_json.log 2>&1)
 }
 
-# phase PREFIX CMD LOG runs one pipeline phase, logging to LOG, and snapshots
-# the state before and after it into phases/PREFIX/{pre,post}-CMD.
+# phase PREFIX NAME LOG [CMD ARG...] runs one pipeline phase, logging to LOG,
+# and snapshots the state before and after it into
+# phases/PREFIX/{pre,post}-NAME. The phase is the fh command CMD ARG..., or
+# NAME itself when none is given.
 phase() {
-	phase_snapshot "$1/pre-$2"
-	"$FH" "$2" > "$3" 2>&1
-	phase_snapshot "$1/post-$2"
+	phase_prefix=$1
+	phase_name=$2
+	phase_log=$3
+	shift 3
+	[ $# -gt 0 ] || set -- "$phase_name"
+	phase_snapshot "$phase_prefix/pre-$phase_name"
+	"$FH" "$@" > "$phase_log" 2>&1
+	phase_snapshot "$phase_prefix/post-$phase_name"
+}
+
+# strike_phases PREFIX SUFFIX runs the strike part of a turn, between
+# post-arrival and finish: `locations` again, because ships have jumped since
+# the first one, then `combat --strike`, which runs the START STRIKES orders.
+# Logs go to strike-locations.SUFFIXlog and strike.SUFFIXlog.
+strike_phases() {
+	phase "$1" strike-locations "strike-locations.$2log" locations
+	phase "$1" strike "strike.$2log" combat --strike
 }
 
 # --- galaxy: just create the galaxy ---
@@ -104,6 +122,7 @@ phase turn1 pre-departure predeparture.log
 phase turn1 jump jump.log
 phase turn1 production production.log
 phase turn1 post-arrival postarrival.log
+strike_phases turn1 ""
 phase turn1 finish finish.log
 "$FH" report > report.log 2>&1
 "$FH" stats > stats.log 2>&1
@@ -149,6 +168,7 @@ run_turn() {
 	phase turn$n jump jump.t$n.log
 	phase turn$n production production.t$n.log
 	phase turn$n post-arrival postarrival.t$n.log
+	strike_phases turn$n "t$n."
 	phase turn$n finish finish.t$n.log
 	"$FH" report > report.t$n.log 2>&1
 	"$FH" stats > stats.t$n.log 2>&1
@@ -165,7 +185,7 @@ run_turn 4
 # Each scenario starts from a FRESH copy of the post-setup state (NOT the
 # accumulating turn1-4 run directory), runs locations, then drops the
 # committed hand-written orders from testdata/scenarios/<name>/ in place of
-# `create orders`, and runs the same combat..report tail plus stats/turn as
+# `create orders`, and runs the same combat..strike..report tail plus stats/turn as
 # turn 1. Because every "$FH" invocation re-seeds from FH_SEED and chains
 # through the .dat/.ord files, the scenario run is isolated from the
 # galaxy/setup/turn1-4 stages above. The hand orders are tracked fixtures
@@ -195,6 +215,7 @@ run_scenario() {
 	phase "$name/t1" jump jump.log
 	phase "$name/t1" production production.log
 	phase "$name/t1" post-arrival postarrival.log
+	strike_phases "$name/t1" ""
 	phase "$name/t1" finish finish.log
 	"$FH" report > report.log 2>&1
 	"$FH" stats > stats.log 2>&1
@@ -258,6 +279,7 @@ run_scenario_multi() {
 		phase "$name/t$k" jump jump.t$k.log
 		phase "$name/t$k" production production.t$k.log
 		phase "$name/t$k" post-arrival postarrival.t$k.log
+		strike_phases "$name/t$k" "t$k."
 		phase "$name/t$k" finish finish.t$k.log
 		"$FH" report > report.t$k.log 2>&1
 		"$FH" stats > stats.t$k.log 2>&1

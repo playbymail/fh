@@ -1,7 +1,7 @@
 # Hand-written-order scenarios
 
 Each directory holds the order files of one scenario.
-A scenario runs from the post-setup state for one or more turns, through the C engine (`testdata/cref/generate.sh`) and through `fhc` (`internal/game/scenario_test.go`), and every file the two write must match byte for byte.
+A scenario runs from the post-setup state for one or more turns (each turn is locations, combat, pre-departure, jump, production, post-arrival, locations again, `combat --strike`, finish and report), through the C engine (`testdata/cref/generate.sh`) and through `fhc` (`internal/game/scenario_test.go`), and every file the two write must match byte for byte.
 `fh`'s report gates run the same scenarios (`scenarios` in `internal/engine/phase_snapshots_test.go`).
 
 | Scenario | Turns | What it is for |
