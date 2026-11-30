@@ -29,15 +29,38 @@ type ReportOptions struct {
 
 // RenderReport renders the turn report for one species from world state,
 // returning the exact bytes fhc would write to sp%02d.rpt.t%d.
+//
+// fhc writes every species' report in one run, in species-number order, and
+// one flag leaks from each report into the next: whether ship names ignore
+// field distortion. It is set by the last ship a report lists in full (true
+// for one of the species' own, false for an alien's) and read, before it is
+// set again, by the next report's one-line ship listings. So a species' own
+// field-distorted ship can show there as "???", depending on what the species
+// before it saw. To reproduce that, the earlier species' reports are rendered
+// first and discarded.
 func RenderReport(w *model.World, sp *model.Species, opts ReportOptions) []byte {
+	ignoreFieldDistorters := false
+	for _, earlier := range speciesInOrder(w) {
+		if earlier.ID >= sp.ID {
+			break
+		}
+		ignoreFieldDistorters = renderReport(w, earlier, opts, ignoreFieldDistorters).ignoreFieldDistorters
+	}
+	return renderReport(w, sp, opts, ignoreFieldDistorters).out.Bytes()
+}
+
+// renderReport renders one species' report, starting with the
+// ignore-field-distorters flag as the report before it left it.
+func renderReport(w *model.World, sp *model.Species, opts ReportOptions, ignoreFieldDistorters bool) *reporter {
 	r := &reporter{
-		out:           &bytes.Buffer{},
-		w:             w,
-		species:       sp,
-		speciesNumber: sp.ID,
+		out:                   &bytes.Buffer{},
+		w:                     w,
+		species:               sp,
+		speciesNumber:         sp.ID,
+		ignoreFieldDistorters: ignoreFieldDistorters,
 	}
 	r.run(opts)
-	return r.out.Bytes()
+	return r
 }
 
 // reporter carries the rendering state that report.c keeps in file-level
