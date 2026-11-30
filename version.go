@@ -8,7 +8,7 @@ var (
 	version = semver.Version{
 		Major:      0,
 		Minor:      108,
-		Patch:      2,
+		Patch:      3,
 		PreRelease: "alpha",
 		Build:      semver.Commit(),
 	}

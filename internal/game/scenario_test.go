@@ -292,6 +292,39 @@ func TestCombatUnitsScenarioMatchesC(t *testing.T) {
 	runScenarioMulti(t, "combat-units", 5)
 }
 
+// TestCombatOutcomesScenarioMatchesC covers battle outcomes over five turns,
+// with three species in Bantustan's home system. Its setup.txt gives
+// Alderaan and Charabon safe jumps, Alderaan life support 100 so its escort
+// outlasts the battles, and Bantustan a colony and two ships a turn.
+// Turn 1: Alderaan and Charabon each build an escort; Bantustan builds a
+// corvette and colonial units.
+// Turn 2: both escorts jump to Bantustan's home system. Bantustan founds a
+// colony on planet 3 and builds a second corvette and a transport.
+// Turn 3: Alderaan declares Bantustan and Charabon allies, and Charabon
+// declares Bantustan an ally. Bantustan lands the transport on the colony.
+// Turn 4: Alderaan attacks Bantustan's home planet. Charabon gave no orders
+// and is Bantustan's ally, so it is drawn into the battle and "taken by
+// surprise". Bantustan fights with WITHDRAW 0 100 40: when one of its two
+// corvettes is destroyed the fleet has lost 50%, and the other jumps away to
+// its HAVEN. Bantustan disbands the colony. In the strike phase Alderaan
+// gives ENGAGE 3 and 4 and Bantustan ENGAGE 1 and 2: the fight starts in deep
+// space, where Charabon's escort is destroyed, and moves to planet 3, where
+// the transport on the disbanded colony is left out of the battle
+// (disbanded_species_ship) and a new Bantustan escort is destroyed.
+// Turn 5: no battle; the withdrawn corvette is at its haven.
+//
+// Checklist items of #67 covered: a whole fleet hitting its WITHDRAW
+// percentage; a ship of a disbanded colony in battle; surprise in do_round;
+// strike battles with ENGAGE options 1-3.
+//
+// Not covered: an attack by an ally (betrayal, auto_enemy). The C engine
+// writes the betrayal warning to a closed summary file, so its output is
+// undefined and cannot be a golden until #72 is fixed. Do not add ATTACK
+// orders between allies here before then.
+func TestCombatOutcomesScenarioMatchesC(t *testing.T) {
+	runScenarioMulti(t, "combat-outcomes", 5)
+}
+
 // The four orders-* scenarios below are the order-command coverage scenarios
 // of #59, one per order phase. Each drives the commands of its phase down
 // their success paths and their main refusal paths, on all four species over

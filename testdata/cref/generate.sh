@@ -319,5 +319,9 @@ run_scenario_multi combat-orders 4
 # field-distorted ships. Both raise tech levels in a setup.txt.
 run_scenario_multi combat-planets 5
 run_scenario_multi combat-units 5
+# combat-outcomes: surprise, a fleet reaching its WITHDRAW percentage, a ship
+# on a disbanded colony, and strike battles with ENGAGE 1-3. It leaves out an
+# attack on an ally: the C engine's betrayal warning is undefined (#72).
+run_scenario_multi combat-outcomes 5
 
-echo "reference data written to $HERE/{galaxy,setup,turn1,turn2,turn3,turn4,build,jump,transfer,combat,orders-predeparture,orders-jump,orders-production,orders-postarrival,orders-transfer,orders-hightech,orders-nonewline,combat-orders,combat-planets,combat-units,phases}"
+echo "reference data written to $HERE/{galaxy,setup,turn1,turn2,turn3,turn4,build,jump,transfer,combat,orders-predeparture,orders-jump,orders-production,orders-postarrival,orders-transfer,orders-hightech,orders-nonewline,combat-orders,combat-planets,combat-units,combat-outcomes,phases}"
