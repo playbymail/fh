@@ -235,7 +235,9 @@ type AttackOrder struct {
 	All bool
 	// HasNumber is set when the target is written as a number; Number is
 	// that number, which the phase matches against the distorted species
-	// numbers.
+	// numbers. fhc tries every species number up to MAX_SPECIES, not only
+	// the species in the game, so a number can name a species that does not
+	// exist; the order is then logged but attacks no one.
 	Number    int
 	HasNumber bool
 	// Name is the species name, read after the number if there is one. The
