@@ -127,6 +127,13 @@ The reference data is git-ignored.
   artifact — including the `sp0X.rpt.tN` reports — byte-for-byte against the C
   reference. When you add a scenario: commit the order fixtures, extend
   `generate.sh`, and add a golden test (see the existing ones as the template).
+  Run the new scenario through `generate.sh`'s `phase` helper too, so it gets
+  per-phase snapshots.
+- Per-phase snapshots for the `fh` parity harness — `generate.sh` saves the
+  state before and after every phase of every default-orders turn and scenario
+  turn under `testdata/cref/phases/<run>/{pre,post}-<phase>/`, each with an
+  `export json` of it. `internal/engine/phase_snapshots_test.go` checks that
+  they load, chain from phase to phase, and render to `fhc`'s reports.
 
 ## Phase 2: the idiomatic SQLite store (`internal/data/store`)
 

@@ -14,6 +14,16 @@
 #   turn3/   after a third turn, continuing the same run directory
 #   turn4/   after a fourth turn, continuing the same run directory
 #
+# Per-phase snapshots, for the fh parity harness (#6), go under phases/:
+#   phases/turnN/{pre,post}-<phase>/    turns 1-4 of the default-orders run
+#   phases/<scenario>/tK/{pre,post}-<phase>/   turn K of each scenario
+# where <phase> is one of locations, combat, pre-departure, jump, production,
+# post-arrival, finish. Each holds the full work directory at that moment
+# (.dat files, orders, logs, locations.dat) plus an `export json` of it, so
+# the harness can ingest the pre-phase state and diff against the post-phase
+# state. The export runs inside the snapshot copy, never in the work
+# directory, so the snapshots change no other output.
+#
 # Override the engine path with FH=/path/to/fh. The reference data is
 # git-ignored (see testdata/.gitignore); run this to (re)create it locally.
 set -e
@@ -42,6 +52,29 @@ snapshot() {
 	cp ./* "$HERE/$1/"
 }
 
+PHASES="$HERE/phases"
+rm -rf "$PHASES"
+
+# phase_snapshot copies the current directory into phases/$1 and exports that
+# copy to JSON there. export json only reads the .dat files and writes JSON to
+# its own directory, so running it in the copy leaves the work directory as
+# it was.
+phase_snapshot() {
+	dst="$PHASES/$1"
+	rm -rf "$dst"
+	mkdir -p "$dst"
+	cp ./* "$dst/"
+	(cd "$dst" && "$FH" export json > export_json.log 2>&1)
+}
+
+# phase PREFIX CMD LOG runs one pipeline phase, logging to LOG, and snapshots
+# the state before and after it into phases/PREFIX/{pre,post}-CMD.
+phase() {
+	phase_snapshot "$1/pre-$2"
+	"$FH" "$2" > "$3" 2>&1
+	phase_snapshot "$1/post-$2"
+}
+
 # --- galaxy: just create the galaxy ---
 "$FH" create galaxy --species=9 > create_galaxy.log 2>&1
 snapshot galaxy
@@ -62,16 +95,16 @@ snapshot setup
 
 # --- turn1: locations, default orders, and the full turn pipeline ---
 cp "$EXAMPLES/noorders.txt" .
-"$FH" locations > locations.log 2>&1
+phase turn1 locations locations.log
 "$FH" create orders > create_orders.log 2>&1
 for sp in 01 02 03 04; do cp sp$sp.ord sp$sp.t1.ord; done
 
-"$FH" combat > combat.log 2>&1
-"$FH" pre-departure > predeparture.log 2>&1
-"$FH" jump > jump.log 2>&1
-"$FH" production > production.log 2>&1
-"$FH" post-arrival > postarrival.log 2>&1
-"$FH" finish > finish.log 2>&1
+phase turn1 combat combat.log
+phase turn1 pre-departure predeparture.log
+phase turn1 jump jump.log
+phase turn1 production production.log
+phase turn1 post-arrival postarrival.log
+phase turn1 finish finish.log
 "$FH" report > report.log 2>&1
 "$FH" stats > stats.log 2>&1
 "$FH" turn > turn.log 2>&1
@@ -110,13 +143,13 @@ run_turn() {
 	"$FH" create orders > create_orders.t$n.log 2>&1
 	for sp in 01 02 03 04; do cp sp$sp.ord sp$sp.t$n.ord; done
 
-	"$FH" locations > locations.t$n.log 2>&1
-	"$FH" combat > combat.t$n.log 2>&1
-	"$FH" pre-departure > predeparture.t$n.log 2>&1
-	"$FH" jump > jump.t$n.log 2>&1
-	"$FH" production > production.t$n.log 2>&1
-	"$FH" post-arrival > postarrival.t$n.log 2>&1
-	"$FH" finish > finish.t$n.log 2>&1
+	phase turn$n locations locations.t$n.log
+	phase turn$n combat combat.t$n.log
+	phase turn$n pre-departure predeparture.t$n.log
+	phase turn$n jump jump.t$n.log
+	phase turn$n production production.t$n.log
+	phase turn$n post-arrival postarrival.t$n.log
+	phase turn$n finish finish.t$n.log
 	"$FH" report > report.t$n.log 2>&1
 	"$FH" stats > stats.t$n.log 2>&1
 	"$FH" turn > turn.t$n.log 2>&1
@@ -153,16 +186,16 @@ run_scenario() {
 	done
 	cd "$sdir"
 
-	"$FH" locations > locations.log 2>&1
+	phase "$name/t1" locations locations.log
 	# Hand-written orders replace `create orders`.
 	for sp in 01 02 03 04; do cp "$SCENARIOS/$name/sp$sp.ord" "$sdir/sp$sp.ord"; done
 
-	"$FH" combat > combat.log 2>&1
-	"$FH" pre-departure > predeparture.log 2>&1
-	"$FH" jump > jump.log 2>&1
-	"$FH" production > production.log 2>&1
-	"$FH" post-arrival > postarrival.log 2>&1
-	"$FH" finish > finish.log 2>&1
+	phase "$name/t1" combat combat.log
+	phase "$name/t1" pre-departure predeparture.log
+	phase "$name/t1" jump jump.log
+	phase "$name/t1" production production.log
+	phase "$name/t1" post-arrival postarrival.log
+	phase "$name/t1" finish finish.log
 	"$FH" report > report.log 2>&1
 	"$FH" stats > stats.log 2>&1
 	"$FH" turn > turn.log 2>&1
@@ -195,14 +228,14 @@ run_scenario_multi() {
 
 	k=1
 	while [ "$k" -le "$nturns" ]; do
-		"$FH" locations > locations.t$k.log 2>&1
+		phase "$name/t$k" locations locations.t$k.log
 		for sp in 01 02 03 04; do cp "$SCENARIOS/$name/t$k/sp$sp.ord" "$sdir/sp$sp.ord"; done
-		"$FH" combat > combat.t$k.log 2>&1
-		"$FH" pre-departure > predeparture.t$k.log 2>&1
-		"$FH" jump > jump.t$k.log 2>&1
-		"$FH" production > production.t$k.log 2>&1
-		"$FH" post-arrival > postarrival.t$k.log 2>&1
-		"$FH" finish > finish.t$k.log 2>&1
+		phase "$name/t$k" combat combat.t$k.log
+		phase "$name/t$k" pre-departure predeparture.t$k.log
+		phase "$name/t$k" jump jump.t$k.log
+		phase "$name/t$k" production production.t$k.log
+		phase "$name/t$k" post-arrival postarrival.t$k.log
+		phase "$name/t$k" finish finish.t$k.log
 		"$FH" report > report.t$k.log 2>&1
 		"$FH" stats > stats.t$k.log 2>&1
 		"$FH" turn > turn.t$k.log 2>&1
@@ -220,4 +253,4 @@ run_scenario_multi jump 2
 run_scenario_multi transfer 2
 run_scenario_multi combat 3
 
-echo "reference data written to $HERE/{galaxy,setup,turn1,turn2,turn3,turn4,build,jump,transfer,combat}"
+echo "reference data written to $HERE/{galaxy,setup,turn1,turn2,turn3,turn4,build,jump,transfer,combat,phases}"

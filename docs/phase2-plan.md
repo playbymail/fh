@@ -119,15 +119,15 @@ computation. The harness this phase needs:
    Where the C-side `turn_pipeline_test.go` chains phases through `.dat` files in one
    process, the `fh` harness chains phases through the **Store** (load World → run
    phase → persist World), one `Engine` per game.
-3. **Pre-phase reference snapshots.** `generate.sh` currently snapshots only between
-   *turns* (post-`report`), not between *phases* within a turn. To diff a single
-   phase, the harness needs the World state immediately before that phase. Two
-   options, decide in the harness issue: (a) ingest the previous phase's `fhc` state
-   where a snapshot already exists (turn boundaries) and build inner phases up
-   incrementally; or (b) extend `generate.sh` with per-phase `fhc export json`
-   snapshots inside a turn (e.g. `turn1.pre-jump/`). Option (b) gives true
-   single-phase isolation and is recommended; it is additive to `generate.sh` and
-   changes no `fhc` behavior.
+3. **Pre-phase reference snapshots — done (#7).** To diff a single phase, the
+   harness needs the World state immediately before that phase. `generate.sh`
+   now saves it: `testdata/cref/phases/<run>/{pre,post}-<phase>/` for every
+   phase of the four default-orders turns (`turn1`…`turn4`) and of every
+   scenario turn (`build/t1`, `combat/t1`…`t3`, …), each with an `fhc export
+   json` of that state. The export runs in the snapshot copy, so the existing
+   reference output is byte-identical. `phase_snapshots_test.go` checks that
+   every snapshot loads, that each phase's post state is the next phase's pre
+   state, and that every post-finish state renders to `fhc`'s reports.
 4. **Commit `fh`-side scenario fixtures.** Mirror
    `testdata/scenarios/{build,combat,jump,transfer}` for the `fh` harness (the order
    `.ord` files are already committed and shared; the `fh` harness consumes the same
@@ -225,7 +225,7 @@ The plan's work items as GitHub issues (all part of epic #1). Labels: `phase-2`,
 
 **Group A — Harness & foundations (blocks every phase)**
 - #6 — parity harness: pre-phase ingest → run `fh` phase → diff reports vs `fhc`.
-- #7 — per-phase `fhc` reference snapshots in `generate.sh` (option (b) in §3.3).
+- #7 — per-phase `fhc` reference snapshots in `generate.sh` (§3.3) — done.
 - #8 — `fh`-side scenario fixtures wired into `go test`. Deps: #6.
 - #9 — multi-turn accumulation harness (4 turns through `fh`). Deps: #6.
 - #10 — order lexer/parser scaffold (typed, normalized order list).
