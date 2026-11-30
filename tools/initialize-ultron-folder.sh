@@ -32,6 +32,20 @@
 # If the game already exists (turn-0 galaxy.dat present), the script logs and
 # exits without overwriting it.
 
+# This is the sequence from the original game manual:
+# mkdir gamma
+# cp examples/noorders.txt gamma/
+# cp examples/species.cfg gamma/
+# cd gamma
+# FH_SEED=$RANDOM ../build/fh create galaxy --less-crowded --species=18
+# FH_SEED=$RANDOM ../build/fh show galaxy
+# FH_SEED=$RANDOM ../build/fh create home-system-templates
+# FH_SEED=$RANDOM ../build/fh create species --config=species.cfg.json
+# FH_SEED=$RANDOM ../build/fh finish
+# FH_SEED=$RANDOM ../build/fh report
+# FH_SEED=$RANDOM ../build/fh stats
+#
+
 set -euo pipefail
 
 DEFAULT_SEED=12345
@@ -131,5 +145,14 @@ done
 
 ultron_log "3/3 create species (galaxy radius=$RADIUS, min home separation=$SP_RADIUS)"
 fhc create species --config=species.cfg --radius="$SP_RADIUS" >/dev/null
+
+ultron_log "4/3 finish"
+fhc finish >/dev/null
+
+ultron_log "5/3 report"
+fhc report >/dev/null
+
+ultron_log "6/3 stats"
+fhc stats >/dev/null
 
 ultron_log "done: turn-0 game ready at $TURN0 ($NUM_SPECIES species)"
