@@ -182,6 +182,8 @@ make test-golden                       # run the C-parity golden tests
 
 ## Tooling
 
+- @WORKFLOW.md — priorities, checks, versioning, and the commit-to-`main` Git
+  workflow (no branches or pull requests).
 - @TOOLING.md — when to build a tool instead of running shell commands, and how
   a tool should behave. Put reusable tools under `tools/`.
 
