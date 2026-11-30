@@ -137,11 +137,12 @@ computation. The harness this phase needs:
    reference output is byte-identical. `phase_snapshots_test.go` checks that
    every snapshot loads, that each phase's post state is the next phase's pre
    state, and that every post-finish state renders to `fhc`'s reports.
-4. **Commit `fh`-side scenario fixtures.** Mirror
-   `testdata/scenarios/{build,combat,jump,transfer}` for the `fh` harness (the order
-   `.ord` files are already committed and shared; the `fh` harness consumes the same
-   fixtures). Wire into `go test`, skipping when `testdata/cref` is absent (same
-   pattern as today).
+4. **Commit `fh`-side scenario fixtures — done (#8).** `scenario_test.go`:
+   `TestTurnsThroughFh` runs every scenario turn (and every default-orders
+   turn) through all phases on one store, with scenario turns reading the
+   committed `testdata/scenarios` fixtures; `fhc`'s post-phase state stands
+   in for phases not yet ported, and the stand-ins are logged.
+   `TestScenarioFixturesMatchReference` catches stale reference data.
 5. **Multi-turn accumulation.** Drive 4 accumulating turns end-to-end through `fh`
    (Store carried across turns), mirroring `turn_pipeline_test.go`, and diff the
    turn-N reports.

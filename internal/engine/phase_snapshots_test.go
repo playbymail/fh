@@ -24,20 +24,37 @@ type phaseRun struct {
 	dir  string
 	ref  string
 	turn int
+	// orders is the committed directory of hand-written sp0X.ord fixtures,
+	// relative to testdata/scenarios, for a scenario turn; it is empty for
+	// a default-orders turn, whose orders fhc's `create orders` wrote.
+	orders string
 }
+
+// scenario is a hand-order scenario: testdata/scenarios/<name>, run by
+// generate.sh for nturns turns from the post-setup state.
+type scenario struct {
+	name   string
+	nturns int
+}
+
+// scenarios lists the hand-order scenarios generate.sh runs. A one-turn
+// scenario keeps its orders in testdata/scenarios/<name>; a longer one keeps
+// each turn's in testdata/scenarios/<name>/t<K>.
+var scenarios = []scenario{{"build", 1}, {"jump", 2}, {"transfer", 2}, {"combat", 3}}
 
 // phaseRuns lists every run that generate.sh snapshots per phase: the four
 // default-orders turns and each turn of the hand-order scenarios.
 func phaseRuns() []phaseRun {
 	runs := []phaseRun{
-		{"turn1", "turn1", 1}, {"turn2", "turn2", 2}, {"turn3", "turn3", 3}, {"turn4", "turn4", 4},
+		{"turn1", "turn1", 1, ""}, {"turn2", "turn2", 2, ""}, {"turn3", "turn3", 3, ""}, {"turn4", "turn4", 4, ""},
 	}
-	for _, sc := range []struct {
-		name   string
-		nturns int
-	}{{"build", 1}, {"jump", 2}, {"transfer", 2}, {"combat", 3}} {
+	for _, sc := range scenarios {
 		for k := 1; k <= sc.nturns; k++ {
-			runs = append(runs, phaseRun{fmt.Sprintf("%s/t%d", sc.name, k), sc.name, k})
+			orders := sc.name
+			if sc.nturns > 1 {
+				orders = fmt.Sprintf("%s/t%d", sc.name, k)
+			}
+			runs = append(runs, phaseRun{fmt.Sprintf("%s/t%d", sc.name, k), sc.name, k, orders})
 		}
 	}
 	return runs

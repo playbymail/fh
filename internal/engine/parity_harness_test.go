@@ -96,10 +96,22 @@ func (h *harness) ingestPre(phase string) {
 	}
 }
 
-// orders reads the order files fhc saw when it ran phase.
+// orders returns the orders phase runs with. A scenario turn reads its
+// committed fixtures; a default-orders turn reads the order files fhc's
+// `create orders` left in the pre-phase snapshot.
 func (h *harness) orders(phase string) engine.Orders {
 	h.t.Helper()
 	dir := h.snapshot("pre", phase)
+	if h.run.orders != "" {
+		dir = filepath.Join(h.root, "..", "..", "scenarios", h.run.orders)
+	}
+	return readOrders(h.t, dir)
+}
+
+// readOrders reads the sp0X.ord files in dir, keyed by species number. A
+// species without an order file is left out.
+func readOrders(t *testing.T, dir string) engine.Orders {
+	t.Helper()
 	orders := engine.Orders{}
 	for n := 1; n <= 4; n++ {
 		b, err := os.ReadFile(filepath.Join(dir, fmt.Sprintf("sp%02d.ord", n)))
@@ -107,7 +119,7 @@ func (h *harness) orders(phase string) engine.Orders {
 			continue
 		}
 		if err != nil {
-			h.t.Fatalf("%s: read orders: %v", h.run.dir, err)
+			t.Fatalf("read orders: %v", err)
 		}
 		orders[n] = b
 	}
