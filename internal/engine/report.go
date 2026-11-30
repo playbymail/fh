@@ -442,9 +442,11 @@ func (r *reporter) doInventory(nampla *model.Nampla, ships []*model.Ship, sp *mo
 
 	r.printingAlien = false
 	// Starbases, then transports, then everything else.
-	r.listShipsAt(nampla, ships, sp, classOnly(model.BA))
-	r.listShipsAt(nampla, ships, sp, classOnly(model.TR))
-	r.listShipsAt(nampla, ships, sp, nil)
+	// The three passes share one "Ships at" header.
+	headerPrinted = false
+	r.listShipsAt(nampla, ships, sp, classOnly(model.BA), &headerPrinted)
+	r.listShipsAt(nampla, ships, sp, classOnly(model.TR), &headerPrinted)
+	r.listShipsAt(nampla, ships, sp, nil, &headerPrinted)
 }
 
 type shipFilter func(*model.Ship) bool
@@ -453,8 +455,7 @@ func classOnly(class int) shipFilter {
 	return func(s *model.Ship) bool { return s.Class == class }
 }
 
-func (r *reporter) listShipsAt(nampla *model.Nampla, ships []*model.Ship, sp *model.Species, filter shipFilter) {
-	headerPrinted := false
+func (r *reporter) listShipsAt(nampla *model.Nampla, ships []*model.Ship, sp *model.Species, filter shipFilter, headerPrinted *bool) {
 	for si, ship := range ships {
 		if ship.X != nampla.X || ship.Y != nampla.Y || ship.Z != nampla.Z || ship.PN != nampla.PN {
 			continue
@@ -466,11 +467,11 @@ func (r *reporter) listShipsAt(nampla *model.Nampla, ships []*model.Ship, sp *mo
 		} else if r.shipAlreadyListed[si] {
 			continue
 		}
-		if !headerPrinted {
+		if !*headerPrinted {
 			r.printf("\nShips at PL %s:\n", nampla.Name)
 			r.printShipHeader()
 		}
-		headerPrinted = true
+		*headerPrinted = true
 		r.printShip(ship, sp, r.speciesNumber)
 		r.shipAlreadyListed[si] = true
 	}
@@ -636,10 +637,7 @@ func (r *reporter) reportAliens() {
 					temp1 = "Uncolonized planet"
 				}
 				temp2 := fmt.Sprintf("  %s PL %s (pl #%d)", temp1, alienNampla.Name, alienNampla.PN)
-				for j := 0; j < 53-len(temp2); j++ {
-					temp2 += " "
-				}
-				r.printf("%sSP %s\n", temp2, alien.Name)
+				r.printf("%-53sSP %s\n", temp2, alien.Name)
 
 				j := industry
 				if industry < 100 {

@@ -11,3 +11,7 @@ cref/*
 !scenarios/
 !scenarios/**/
 !scenarios/**/*.ord
+# ...and a scenario's optional setup.txt (update commands applied before
+# turn 1) and the scenario README.
+!scenarios/**/setup.txt
+!scenarios/README.md

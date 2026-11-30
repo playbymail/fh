@@ -37,8 +37,9 @@ regenerate the goldens (`make golden-ref`) in the same change.
    the setup phase, the full turn pipeline (locations → combat → pre-departure →
    jump → production → post-arrival → finish → report), and every CLI command are
    ported and validated against the C engine (`make test-golden`) on every path
-   the tests exercise. That is not yet every path: 32 of the 36 order commands are
-   covered by no test (#59). Keep it on `v7.5.12` and keep it byte-faithful — it is
+   the tests exercise. Every order command that can run is covered by a
+   C-reference scenario (#59; `testdata/scenarios/README.md` has the figures and
+   the gaps); combat is covered far less (#67). Keep it on `v7.5.12` and keep it byte-faithful — it is
    the oracle the Go port is measured against. Fixes flow C-first (fix/mirror
    upstream), never Go-only. **`fhc` is temporary:** it is retired at cutover (#61).
 
@@ -125,7 +126,8 @@ The reference data is git-ignored.
 - The full turn pipeline over four accumulating turns —
   `turn_pipeline_test.go` (default `create orders`).
 - Hand-written-order scenarios that drive paths default orders never reach —
-  `scenario_test.go` (build, jump, transfer, combat), with committed order
+  `scenario_test.go` (build, jump, transfer, combat, and the `orders-*`
+  order-command coverage scenarios of #59), with committed order
   fixtures under `testdata/scenarios/<name>/` and a matching `run_scenario` /
   `run_scenario_multi` block in `generate.sh`. Each scenario diffs every turn
   artifact — including the `sp0X.rpt.tN` reports — byte-for-byte against the C
@@ -133,6 +135,14 @@ The reference data is git-ignored.
   `generate.sh`, and add a golden test (see the existing ones as the template).
   Run the new scenario through `generate.sh`'s `phase` helper too, so it gets
   per-phase snapshots.
+  Also add it to `scenarios` in `internal/engine/phase_snapshots_test.go` so
+  `fh`'s report gates run it, and to `testdata/scenarios/README.md`. Write and
+  tune a scenario with `tools/try-scenario.sh <name>`, which runs it through
+  the C engine and `fhc`, diffs them, and prints per-command coverage;
+  `tools/order-coverage.sh` prints the coverage table for the whole test
+  suite. A scenario may have a `setup.txt` of `fh update` commands, applied
+  before turn 1, to reach orders that need more than the post-setup state
+  offers (high tech levels, for example).
 - Per-phase snapshots for the `fh` parity harness — `generate.sh` saves the
   state before and after every phase of every default-orders turn and scenario
   turn under `testdata/cref/phases/<run>/{pre,post}-<phase>/`, each with an

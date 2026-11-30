@@ -206,6 +206,28 @@ run_scenario() {
 	cd "$WORK"
 }
 
+# scenario_setup NAME applies testdata/scenarios/NAME/setup.txt, if the
+# scenario has one, to the post-setup state in the current directory before
+# turn 1. Each line that is not blank or a "#" comment is the argument list of
+# one `fh update` command (for example "update species 1 ma 50"). A scenario
+# uses it to reach orders that need more than the post-setup state offers,
+# such as tech levels no species could research in a few turns.
+scenario_setup() {
+	[ -f "$SCENARIOS/$1/setup.txt" ] || return 0
+	while read -r line; do
+		case "$line" in
+		'' | '#'*) continue ;;
+		update\ *) ;;
+		*)
+			echo "error: $1/setup.txt: only update commands are allowed: $line" >&2
+			exit 1
+			;;
+		esac
+		# shellcheck disable=SC2086 # the line is an argument list
+		"$FH" $line >> setup.log 2>> setup.err.log
+	done < "$SCENARIOS/$1/setup.txt"
+}
+
 # run_scenario_multi runs an N-turn hand-order scenario. Like run_scenario it
 # starts from a fresh post-setup state, but it runs $2 turns: each turn k runs
 # locations, drops in the committed orders from testdata/scenarios/<name>/tk/,
@@ -225,6 +247,7 @@ run_scenario_multi() {
 		cp "$HERE/setup/sp$sp.dat" "$HERE/setup/sp$sp.log" "$sdir/"
 	done
 	cd "$sdir"
+	scenario_setup "$name"
 
 	k=1
 	while [ "$k" -le "$nturns" ]; do
@@ -252,5 +275,16 @@ run_scenario build
 run_scenario_multi jump 2
 run_scenario_multi transfer 2
 run_scenario_multi combat 3
+# Order-command coverage scenarios (#59), one per order phase. Write and tune
+# them with tools/try-scenario.sh; testdata/scenarios/README.md lists what
+# each one reaches.
+run_scenario_multi orders-predeparture 4
+run_scenario_multi orders-jump 4
+run_scenario_multi orders-production 5
+run_scenario_multi orders-postarrival 4
+run_scenario_multi orders-transfer 3
+# orders-hightech has a setup.txt that raises tech levels, for the orders
+# whose success paths need units no species can build after set-up.
+run_scenario_multi orders-hightech 5
 
-echo "reference data written to $HERE/{galaxy,setup,turn1,turn2,turn3,turn4,build,jump,transfer,combat,phases}"
+echo "reference data written to $HERE/{galaxy,setup,turn1,turn2,turn3,turn4,build,jump,transfer,combat,orders-predeparture,orders-jump,orders-production,orders-postarrival,orders-transfer,orders-hightech,phases}"

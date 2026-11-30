@@ -40,7 +40,11 @@ type scenario struct {
 // scenarios lists the hand-order scenarios generate.sh runs. A one-turn
 // scenario keeps its orders in testdata/scenarios/<name>; a longer one keeps
 // each turn's in testdata/scenarios/<name>/t<K>.
-var scenarios = []scenario{{"build", 1}, {"jump", 2}, {"transfer", 2}, {"combat", 3}}
+var scenarios = []scenario{
+	{"build", 1}, {"jump", 2}, {"transfer", 2}, {"combat", 3},
+	{"orders-predeparture", 4}, {"orders-jump", 4}, {"orders-production", 5}, {"orders-postarrival", 4}, {"orders-transfer", 3},
+	{"orders-hightech", 5},
+}
 
 // phaseRuns lists every run that generate.sh snapshots per phase: the four
 // default-orders turns and each turn of the hand-order scenarios.

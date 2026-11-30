@@ -1,8 +1,12 @@
 package game
 
 import (
+	"errors"
 	"fmt"
+	"io/fs"
+	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -72,6 +76,34 @@ func runScenario(t *testing.T, name string) {
 	compareOutputs(t, scenarioDir, turnArtifacts(1), nil)
 }
 
+// applyScenarioSetup runs the `update` commands in a scenario's setup.txt
+// against the staged post-setup state, mirroring scenario_setup in
+// generate.sh. Each line that is not blank or a "#" comment is the argument
+// list of one command. A scenario without the file is left as staged.
+func applyScenarioSetup(t *testing.T, path string) {
+	t.Helper()
+	data, err := os.ReadFile(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	for line := range strings.Lines(string(data)) {
+		args := strings.Fields(line)
+		if len(args) == 0 || strings.HasPrefix(args[0], "#") {
+			continue
+		}
+		if args[0] != "update" {
+			t.Fatalf("%s: only update commands are allowed: %q", path, line)
+		}
+		ResetState()
+		if rc := updateCommand(args); rc != 0 {
+			t.Fatalf("%s: %q returned %d", path, line, rc)
+		}
+	}
+}
+
 // runScenarioMulti stages the post-setup state and runs an N-turn hand-order
 // scenario (mirroring run_scenario_multi in generate.sh): each turn k runs
 // locations, applies the committed orders from testdata/scenarios/<name>/tk/,
@@ -93,6 +125,7 @@ func runScenarioMulti(t *testing.T, name string, nturns int) {
 	t.Chdir(t.TempDir())
 	stageSetupState(t, setupDir)
 	silenceStdio(t)
+	applyScenarioSetup(t, filepath.Join(base, "setup.txt"))
 
 	for k := 1; k <= nturns; k++ {
 		ResetState()
@@ -140,3 +173,161 @@ func TestTransferScenarioMatchesC(t *testing.T) { runScenarioMulti(t, "transfer"
 // name resolution) and the round-by-round battle resolution. Species 3 and 4
 // stay home with idle orders.
 func TestCombatScenarioMatchesC(t *testing.T) { runScenarioMulti(t, "combat", 3) }
+
+// The four orders-* scenarios below are the order-command coverage scenarios
+// of #59, one per order phase. Each drives the commands of its phase down
+// their success paths and their main refusal paths, on all four species over
+// several turns. testdata/scenarios/README.md lists, command by command, what
+// each scenario reaches, the coverage it gives, and the branches no
+// scenario can reach from the post-setup state. Write and tune a scenario
+// with tools/try-scenario.sh before adding it to generate.sh.
+
+// TestOrdersPreDepartureScenarioMatchesC covers BASE, DEEP, DESTROY, DISBAND,
+// INSTALL, LAND, NAME, ORBIT, REPAIR, SCAN and UNLOAD over four turns.
+// Turn 1: Alderaan gives every command a ship or planet that does not exist,
+// and BASE, DISBAND and INSTALL its healthy home planet; the others build a
+// PB, a TR1 and a TR2 with colonists and mining and manufacturing units.
+// Turn 2: Alderaan tries the ship commands on a ship under construction;
+// Bantustan moves a PB and is refused ORBIT after the MOVE; Charabon jumps to
+// Doop'ov-aci's home system and is denied a landing; Doop'ov-aci runs the
+// colony sequence (every NAME form, ORBIT, LAND, UNLOAD, every INSTALL
+// variant) and builds a starbase.
+// Turn 3: the ship-source BASE refusals, DESTROY, the wrong-sector ORBIT,
+// LAND and UNLOAD refusals, the alien-home refusals, DISBAND of a colony and
+// the salvage and starbase refusals; a landing is granted after ALLY.
+// Turn 4: the ships are old enough for REPAIR to get past "too new" and be
+// refused for lack of damage repair units, and a NAME reuses the disbanded
+// colony's slot.
+func TestOrdersPreDepartureScenarioMatchesC(t *testing.T) {
+	runScenarioMulti(t, "orders-predeparture", 4)
+}
+
+// TestOrdersJumpScenarioMatchesC covers MOVE, VISITED and WORMHOLE and widens
+// JUMP and PJUMP over four turns.
+// Turn 1: Bantustan names a planet at the wormhole star 17 25 24, and each
+// species builds one ship (one of them sub-light).
+// Turn 2: the sub-light and jump-portal refusals, a MOVE and the
+// already-moved refusals, every VISITED case, a JUMP to a named planet and the
+// already-jumped refusals; Charabon and Doop'ov-aci jump to the same
+// deep-space sector.
+// Turn 3: those two fight with WITHDRAW 0 0 0, so both ships leave the battle
+// with status JUMPED_IN_COMBAT: one is jumped to its haven by an explicit
+// JUMP, the other by the end-of-orders pass. Other ships mis-jump, take the
+// under-construction and starbase refusals, and go through the wormhole.
+// Turn 4: a jump at 100% mishap chance self-destructs, PJUMP is refused for
+// lack of portal units through an allied starbase, and the two fleets fight
+// again and submit orders with no JUMPS section at all.
+//
+// Two upstream quirks are pinned here, the same in C and fhc. A withdrawn
+// ship whose species has no JUMPS section has its jump logged but not saved,
+// so it stays in transit. And a withdrawn ship whose haven is the battle
+// sector is refused with "!!! END" quoted as the order.
+//
+// The mishap results depend on the order of the jump orders within a turn, so
+// reordering them changes which ships mis-jump.
+func TestOrdersJumpScenarioMatchesC(t *testing.T) {
+	runScenarioMulti(t, "orders-jump", 4)
+}
+
+// TestOrdersProductionScenarioMatchesC covers AMBUSH, DEVELOP, ESTIMATE, HIDE,
+// INTERCEPT, RECYCLE, RESEARCH, SHIPYARD and UPGRADE, reaches
+// handle_intercept, and widens BUILD, CONTINUE, IBUILD, ICONTINUE and
+// PRODUCTION, over five turns. It needs five because a ship is first aged two
+// turns after it is built, and a colony gains population the turn after it
+// stops being a mining colony.
+// Turn 1: a starbase, a shipyard, research, an ambush and the item-class,
+// amount and funds refusals; Bantustan gives every production command before
+// any PRODUCTION order; Doop'ov-aci starts a colony.
+// Turn 2: the starbase grows to its tonnage limit, a ship is started with a
+// part payment, the ship-name, class and tonnage refusals, item recycling,
+// and a mining colony developed; Charabon's transport reaches Doop'ov-aci's
+// home system (first contact).
+// Turn 3: CONTINUE, recycling ships under construction, a colony disbanded;
+// Doop'ov-aci declares Charabon an enemy and its INTERCEPT destroys two
+// arriving ships; both species ESTIMATE each other.
+// Turn 4: research from taught knowledge, intercepts from two planets of one
+// system (one ship destroyed, one too costly), UPGRADE and RECYCLE of a
+// loaded transport.
+// Turn 5: every UPGRADE branch on aged ships and a starbase, three more
+// arrivals intercepted, and DEVELOP on a colony with population.
+//
+// Several orders leave out the comma between arguments, so fix_separator
+// repairs them. The logged order line must stay as the player wrote it (#68).
+func TestOrdersProductionScenarioMatchesC(t *testing.T) {
+	runScenarioMulti(t, "orders-production", 5)
+}
+
+// TestOrdersPostArrivalScenarioMatchesC covers ALLY, ENEMY, NEUTRAL, MESSAGE,
+// SEND, TEACH, TELESCOPE and TERRAFORM, the post-arrival AUTO order and
+// TRANSFER refusals, over four turns. ALLY, ENEMY, NEUTRAL, MESSAGE and SEND
+// are also given in the pre-departure and production sections.
+// Turn 1: no species has met another, so Alderaan runs every no-contact and
+// bad-argument refusal; Bantustan's file ends in a MESSAGE with no ZZZ.
+// Turn 2: Alderaan jumps a ship to Bantustan's home system, which gives the
+// two contact in the finish phase.
+// Turn 3: the same orders now succeed: ALLY, SEND in each form, TEACH in each
+// form, MESSAGE; then ENEMY, after which SEND and TEACH are refused.
+// Turn 4: Bantustan's research uses the knowledge it was taught, which shows
+// the turn-3 TEACH end to end.
+//
+// A message line that reads "start production" (Charabon, turn 2) makes the
+// production phase start there, because its section search does not skip
+// message text. C and fhc agree on it.
+//
+// do_TECH_command has no coverage and cannot have any: its call is commented
+// out in postarrival.c, so TECH is "Invalid post-arrival command".
+func TestOrdersPostArrivalScenarioMatchesC(t *testing.T) {
+	runScenarioMulti(t, "orders-postarrival", 4)
+}
+
+// TestOrdersTransferScenarioMatchesC widens TRANSFER over three turns, in both
+// the pre-departure and post-arrival sections: planet to ship, ship to planet,
+// ship to ship, planet to planet in one system, and a starbase at either end.
+// Turn 1: Alderaan names three planets and gives every parse-level refusal
+// while its home planet holds nothing; after production it loads and unloads
+// a transport (capacity and substitution warnings, a full ship, the
+// missing-comma retry, a source left out) and moves units to a second planet.
+// Bantustan overfills a picket boat.
+// Turn 2: a source left out and found on another planet of the sector,
+// colonists landed on and taken off a colony (populating and depopulating
+// it), the different-sector and other-species refusals, starbase transfers,
+// and a ship under construction at either end.
+// Turn 3: transport to starbase to planet, a transfer at a distant star, and
+// the source-has-none refusals.
+//
+// Every order that leaves out the source ends in "," or ";". Without one,
+// the C engine's scan for a second argument reads past the end of its line
+// buffer and the result depends on what is in memory there (#70), so no
+// scenario can pin it.
+func TestOrdersTransferScenarioMatchesC(t *testing.T) {
+	runScenarioMulti(t, "orders-transfer", 3)
+}
+
+// TestOrdersHighTechScenarioMatchesC covers the orders whose success paths
+// need units no species can build from the post-setup state: BASE (starbase
+// units), REPAIR (damage repair units), TELESCOPE (gravitic telescopes),
+// TERRAFORM (terraforming plants), PJUMP and fail-safe jumps, and IBUILD and
+// ICONTINUE. The scenario's setup.txt raises tech levels with `update
+// species` before turn 1; runScenarioMulti applies it.
+// Turn 1: Alderaan builds a large transport loaded with special units,
+// stocks more on its home planet, and terraforms two colonies; Doop'ov-aci,
+// with no gravitics, is refused an FTL ship.
+// Turn 2: the BASE cases from a planet's units, a PJUMP through its own
+// portal, an interception the arriving ship is too large for, the TELESCOPE
+// refusals and a telescope that detects nothing; Charabon's ship spends a
+// fail-safe unit on a mishap.
+// Turn 3: a starbase built in deep space from a ship's units, the IBUILD
+// refusals, then items and a ship built for an ally, a field-distorted ship
+// intercepted, and two telescopes operated.
+// Turn 4: the single-ship REPAIR cases, ICONTINUE of a starbase and a ship,
+// terraforming of a planet with a gas at the wrong percentage, and a PJUMP
+// through an ally's portal.
+// Turn 5: pool repairs that are limited by repair units, skip ships that are
+// too big and draw units from several ships; a ship on a disbanded colony is
+// refused a JUMP as salvage; the telescopes observe ships in nearby sectors.
+//
+// The mishap and the telescope detections depend on the random sequence, so
+// reordering orders changes them.
+func TestOrdersHighTechScenarioMatchesC(t *testing.T) {
+	runScenarioMulti(t, "orders-hightech", 5)
+}
