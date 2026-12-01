@@ -13,6 +13,8 @@ const MaxItems = 38
 const (
 	RM  = 0  // Raw Material Units.
 	PD  = 1  // Planetary Defense Units.
+	SU  = 2  // Starbase Units.
+	DR  = 3  // Damage Repair Units.
 	CU  = 4  // Colonist Units.
 	IU  = 5  // Colonial Mining Units.
 	AU  = 6  // Colonial Manufacturing Units.
@@ -75,8 +77,12 @@ const (
 
 // Interspecies transaction types (the subset fh uses; mirrors const.h).
 const (
-	BesiegePlanet     = 3  // A siege of a colony: who besieges whom, and with which ship.
-	LootingEUTransfer = 14 // Economic units looted from a colony wiped out by germ warfare.
+	EUTransfer           = 1  // Economic units one species sends another.
+	MessageToSpecies     = 2  // A message one species sends another.
+	BesiegePlanet        = 3  // A siege of a colony: who besieges whom, and with which ship.
+	DetectionDuringSiege = 6  // A besieger detects a landing or transfer at a besieged colony.
+	LandingRequest       = 13 // A ship asks to land on another species' colony.
+	LootingEUTransfer    = 14 // Economic units looted from a colony wiped out by germ warfare.
 )
 
 // MaxSpecies and the derived contact-bitfield word count mirror const.h.

@@ -161,6 +161,11 @@ type World struct {
 	// Transactions are the interspecies transactions of the current turn.
 	// They are not yet persisted by the stores or read from fhc's state.
 	Transactions []Transaction
+	// Messages holds the text of the messages species send this turn, keyed
+	// by the message number their MessageToSpecies transaction carries (the
+	// C engine's m<number>.msg files). Like Transactions, they are not yet
+	// persisted.
+	Messages map[int][]string
 }
 
 // Resolve links cross-references that are derived rather than stored: each

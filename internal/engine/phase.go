@@ -68,10 +68,11 @@ type PhaseRegistry map[string]PhaseFunc
 // every call, so callers may add to it without affecting other engines.
 func DefaultPhases() PhaseRegistry {
 	return PhaseRegistry{
-		PhaseLocations:  runLocations,
-		PhaseCombat:     runCombat,
-		PhaseStrikeLocs: runLocations,
-		PhaseStrike:     runStrike,
+		PhaseLocations:    runLocations,
+		PhaseCombat:       runCombat,
+		PhasePreDeparture: runPreDeparture,
+		PhaseStrikeLocs:   runLocations,
+		PhaseStrike:       runStrike,
 	}
 }
 

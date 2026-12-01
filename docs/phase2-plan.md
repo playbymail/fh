@@ -284,6 +284,14 @@ The plan's work items as GitHub issues (all part of epic #1). Labels: `phase-2`,
   looting combat records go in `World.Transactions`, which no store persists
   yet; production (#22–#24) needs that.
 - Pre-departure: #16 / #17 / #18 — gate: `transfer` scenario + coverage + defaults.
+  **Done**: the parsers are in `internal/engine/orders/predeparture.go`, the
+  phase in `internal/engine/predeparture.go` (its order handlers are shared
+  with post-arrival, #26), registered in `DefaultPhases`. Besides the report
+  gate, `TestPhasesMatchFhcState` checks its species, colony, ship and system
+  state and `TestPreDepartureTransactions` its transactions against `fhc`.
+  The stores do not keep transactions or messages yet, so a phase run through
+  the store does not see the sieges combat recorded or the message numbers in
+  use; no scenario reaches either.
 - Jump: #19 / #20 / #21 — gate: `jump` scenario + coverage; mishap RNG must match.
 - Production: #22 / #23 / #24 — gate: `build` scenario + coverage + defaults.
 - Post-arrival: #25 / #26 / #27 — gate: coverage + defaults.
