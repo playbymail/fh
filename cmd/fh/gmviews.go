@@ -1,6 +1,7 @@
 package main
 
-// The gamemaster's read-only commands: list, scan, scan-near and show.
+// The gamemaster's read-only commands: inspect, list, scan, scan-near and
+// show.
 
 import (
 	"context"
@@ -227,6 +228,20 @@ func newShowCmd(rootFlags *ff.FlagSet) *ff.Command {
 				vs[i] = strconv.Itoa(v)
 			}
 			fmt.Println(strings.Join(vs, " "))
+			return nil
+		},
+	}
+}
+
+// newInspectCmd builds "inspect".
+func newInspectCmd(rootFlags *ff.FlagSet) *ff.Command {
+	return &ff.Command{
+		Name:      "inspect",
+		Usage:     "fh inspect",
+		ShortHelp: "Show the record size of each binary .dat file",
+		Flags:     ff.NewFlagSet("inspect").SetParent(rootFlags),
+		Exec: func(ctx context.Context, args []string) error {
+			fmt.Print(engine.Inspect())
 			return nil
 		},
 	}

@@ -51,6 +51,17 @@ func TestGMViewsMatchC(t *testing.T) {
 		}
 		return strings.Join(vs, " ") + "\n"
 	}
+	t.Run("setup/inspect.log", func(t *testing.T) {
+		want, err := os.ReadFile(filepath.Join(crefDir, "setup", "inspect.log"))
+		if err != nil {
+			t.Skipf("C reference output not available: %v (run make golden-ref)", err)
+		}
+		// fh lists only the .dat record sizes, the last lines of fhc's table.
+		_, body, _ := strings.Cut(string(want), "inspect: sizeof(binary_")
+		if got := engine.Inspect(); got != "inspect: sizeof(binary_"+body {
+			t.Errorf("got:\n%s\nwant:\n%s", got, "inspect: sizeof(binary_"+body)
+		}
+	})
 	for _, tc := range []struct {
 		dir, log string
 		view     func(w *model.World) string

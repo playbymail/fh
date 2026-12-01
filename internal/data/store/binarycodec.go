@@ -337,3 +337,23 @@ func decodeShip(b []byte) *model.Ship {
 	}
 	return sh
 }
+
+// RecordSize is the size in bytes of one record of a binary .dat file,
+// under the C engine's name for the record.
+type RecordSize struct {
+	Name string
+	Size int
+}
+
+// RecordSizes lists the record sizes of the binary store's .dat files, in
+// the order the C engine's inspect command prints them.
+func RecordSizes() []RecordSize {
+	return []RecordSize{
+		{"binary_galaxy_data_t", binGalaxySize},
+		{"binary_star_data_t", binStarSize},
+		{"binary_planet_data_t", binPlanetSize},
+		{"binary_species_data_t", binSpeciesSize},
+		{"binary_nampla_data_t", binNamplaSize},
+		{"binary_ship_data_t", binShipSize},
+	}
+}

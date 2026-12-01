@@ -69,7 +69,7 @@ func buildSubcommands(rootFlags *ff.FlagSet) []*ff.Command {
 		newDiffCmd(rootFlags),
 		newExportCmd(rootFlags),
 		newImportCmd(rootFlags),
-		stub(rootFlags, "inspect", "fh inspect", "Inspect game state"),
+		newInspectCmd(rootFlags),
 		newListCmd(rootFlags),
 		newReplayCmd(rootFlags),
 		newRunCmd(rootFlags),

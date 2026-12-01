@@ -136,7 +136,7 @@ It compares every `sp0X.rpt.tN` in `--reports` (default: the current folder) wit
 
 ## Looking at a Game
 
-These commands only read the game; each takes `--path` like the others.
+These commands only read the game; each except `inspect` takes `--path` like the others.
 
 ```bash
 # Every system and its planets; --planets=false lists only the systems,
@@ -160,6 +160,10 @@ fh show num_stars num_planets radius
 # A crude map of the galaxy, or (without --ascii) a printable map written
 # to galaxy.map in the game's folder
 fh show galaxy [--ascii]
+
+# The record size of each binary .dat file (fhc's inspect also lists its
+# in-memory C struct sizes, which fh has no equivalent of)
+fh inspect
 ```
 
 They print what `fhc` prints, including its bugs, until upstream fixes them: `scan-near` leaves out odd-numbered ships that have a destination (Far-Horizons#22), `scan-near --systems` shows each system's planets one orbit late (Far-Horizons#23), and `scan` and `scan-near` warn about coordinates outside the galaxy but carry on (Far-Horizons#24).

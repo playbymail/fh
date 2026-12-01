@@ -11,6 +11,7 @@ import (
 	"math"
 	"strings"
 
+	"github.com/playbymail/fh/internal/data/store"
 	"github.com/playbymail/fh/internal/model"
 )
 
@@ -556,4 +557,16 @@ func ShowGalaxyMap(w *model.World) (string, int) {
 		leftX += xIncrement
 	}
 	return b.String(), pages
+}
+
+// Inspect lists the record size of each binary .dat file. The C engine's
+// inspect also lists the sizes of its in-memory structs and C types, which
+// fh does not have.
+// fhc: inspectCommand.
+func Inspect() string {
+	var b strings.Builder
+	for _, r := range store.RecordSizes() {
+		fmt.Fprintf(&b, "inspect: sizeof(%-23s== %5d\n", r.Name+")", r.Size)
+	}
+	return b.String()
 }
