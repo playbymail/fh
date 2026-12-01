@@ -26,6 +26,8 @@ func loadWorld(ctx context.Context, dir string) (*model.World, error) {
 }
 
 // speciesNumber returns species n of w, or an error when there is none.
+// fhc warns and carries on here, then reads out of bounds
+// (Far-Horizons#26); fh stops instead, as there is no species to scan for.
 func speciesNumber(w *model.World, n int) (*model.Species, error) {
 	sp := w.SpeciesByNumber(n)
 	if n < 1 || n > w.Galaxy.NumSpecies || sp == nil {

@@ -18,18 +18,23 @@ var loadingLines = regexp.MustCompile(`(?m)^fh: .*: loading .*\n`)
 
 // TestGMViewsMatchC checks fh's list, scan, scan-near and show views against
 // the C engine's output for the same state: the end of turn 1 and the end of
-// the combat-units scenario.
+// the combat-units scenario, and a galaxy with a home planet in orbit 1,
+// which list galaxy's home-system check misses (Far-Horizons#25).
 func TestGMViewsMatchC(t *testing.T) {
 	requireCrefDir(t, "phases/combat-units")
 	turn1 := filepath.Join(crefDir, "turn1")
 	units := filepath.Join(crefDir, "combat-units")
+	home := filepath.Join(crefDir, "home-orbit1")
 	worlds := map[string]*model.World{}
 	for dir, state := range map[string]string{
 		turn1: turn1,
 		units: filepath.Join(crefDir, "phases", "combat-units", "t5", "post-finish"),
+		home:  home,
 	} {
 		w, err := engine.LoadWorldFromDir(state)
-		if err != nil {
+		if os.IsNotExist(err) {
+			continue // the case below skips
+		} else if err != nil {
 			t.Fatal(err)
 		}
 		worlds[dir] = w
@@ -65,6 +70,7 @@ func TestGMViewsMatchC(t *testing.T) {
 		{turn1, "scan_sp1.log", func(w *model.World) string { return engine.Scan(w, sp(w, 1), 22, 25, 25) }},
 		{turn1, "scan_near.log", func(w *model.World) string { return engine.ScanNear(w, 22, 25, 25, 17) }},
 		{turn1, "scan_near_systems.log", func(w *model.World) string { return engine.ScanNearSystems(w, 22, 25, 25, 10) }},
+		{home, "list_galaxy.log", func(w *model.World) string { return engine.ListGalaxy(w, true, false) }},
 		{units, "list_scanned_sp2.log", func(w *model.World) string { return engine.ListScanned(w, sp(w, 2)) }},
 		{units, "scan_sp2.log", func(w *model.World) string { return engine.Scan(w, sp(w, 2), 20, 24, 26) }},
 		{units, "scan_near.log", func(w *model.World) string { return engine.ScanNear(w, 20, 24, 26, 10) }},

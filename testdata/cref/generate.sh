@@ -340,4 +340,25 @@ run_scenario_multi combat-units 5
 # ally (betrayal and auto_enemy, #73).
 run_scenario_multi combat-outcomes 6
 
-echo "reference data written to $HERE/{galaxy,setup,turn1,turn2,turn3,turn4,build,jump,transfer,combat,orders-predeparture,orders-jump,orders-production,orders-postarrival,orders-transfer,orders-hightech,orders-nonewline,combat-orders,combat-planets,combat-units,combat-outcomes,phases}"
+# --- home-orbit1: list galaxy with a home planet in orbit 1 ---
+# list galaxy looks for a system's home planet in orbits 2 to n and the next
+# system's orbit 1 (Far-Horizons#25), so it misses a home planet in orbit 1
+# and lists the system before it with LSNs. The setup galaxy never has one,
+# but seed 5's 4-planet template does: apply it to system 14 (12 30 17) of
+# the bare galaxy, whose system 13 has no home planet.
+hdir="$WORK/home-orbit1"
+rm -rf "$hdir"
+mkdir -p "$hdir"
+cp "$HERE/galaxy/galaxy.dat" "$HERE/galaxy/stars.dat" "$HERE/galaxy/planets.dat" "$hdir/"
+(
+	cd "$hdir"
+	FH_SEED=5 "$FH" create home-system-templates > create_templates.log 2>&1
+	FH_SEED=5 "$FH" update home-system --system=12,30,17 --force > update_home_system.log 2>&1
+	"$FH" list galaxy > list_galaxy.log 2>&1
+	"$FH" export json > export_json.log 2>&1
+)
+rm -rf "$HERE/home-orbit1"
+mkdir -p "$HERE/home-orbit1"
+cp "$hdir"/* "$HERE/home-orbit1/"
+
+echo "reference data written to $HERE/{galaxy,setup,turn1,turn2,turn3,turn4,build,jump,transfer,combat,orders-predeparture,orders-jump,orders-production,orders-postarrival,orders-transfer,orders-hightech,orders-nonewline,combat-orders,combat-planets,combat-units,combat-outcomes,home-orbit1,phases}"
