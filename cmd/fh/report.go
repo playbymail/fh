@@ -77,29 +77,32 @@ func newCreateReportsCmd(createFlags *ff.FlagSet) *ff.Command {
 			}
 			defer st.Close()
 
-			w, err := st.LoadWorld(ctx, gameID)
-			if err != nil {
-				return fmt.Errorf("load world: %w", err)
-			}
-			eng := engine.New(st, gameID)
-			opts := engine.ReportOptions{SkipLog: *skipLog}
-			turn := w.Galaxy.TurnNumber
-
-			for _, sp := range w.Species {
-				if *species != 0 && sp.ID != *species {
-					continue
-				}
-				body, err := eng.RenderReport(ctx, sp.ID, opts)
-				if err != nil {
-					return fmt.Errorf("render sp%02d: %w", sp.ID, err)
-				}
-				name := filepath.Join(*out, fmt.Sprintf("sp%02d.rpt.t%d", sp.ID, turn))
-				if err := os.WriteFile(name, body, 0o644); err != nil {
-					return fmt.Errorf("write %s: %w", name, err)
-				}
-				fmt.Printf("fh: create reports: wrote %s\n", name)
-			}
-			return nil
+			return writeReports(ctx, engine.New(st, gameID), *out, *species, engine.ReportOptions{SkipLog: *skipLog})
 		},
 	}
+}
+
+// writeReports renders the turn report of every species in eng's game, or
+// only of species when it is not 0, to sp%02d.rpt.t%d files in out.
+func writeReports(ctx context.Context, eng *engine.Engine, out string, species int, opts engine.ReportOptions) error {
+	w, err := eng.LoadWorld(ctx)
+	if err != nil {
+		return fmt.Errorf("load world: %w", err)
+	}
+	turn := w.Galaxy.TurnNumber
+	for _, sp := range w.Species {
+		if species != 0 && sp.ID != species {
+			continue
+		}
+		body, err := eng.RenderReport(ctx, sp.ID, opts)
+		if err != nil {
+			return fmt.Errorf("render sp%02d: %w", sp.ID, err)
+		}
+		name := filepath.Join(out, fmt.Sprintf("sp%02d.rpt.t%d", sp.ID, turn))
+		if err := os.WriteFile(name, body, 0o644); err != nil {
+			return fmt.Errorf("write %s: %w", name, err)
+		}
+		fmt.Printf("fh: wrote %s\n", name)
+	}
+	return nil
 }

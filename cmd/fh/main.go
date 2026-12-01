@@ -70,6 +70,7 @@ func buildSubcommands(rootFlags *ff.FlagSet) []*ff.Command {
 		newImportCmd(rootFlags),
 		stub(rootFlags, "inspect", "fh inspect", "Inspect game state"),
 		stub(rootFlags, "list", "fh list", "List game elements"),
+		newReplayCmd(rootFlags),
 		newRunCmd(rootFlags),
 		stub(rootFlags, "scan", "fh scan", "Display a species-specific scan for a location"),
 		stub(rootFlags, "scan-near", "fh scan-near", "Display all ships and colonies near a location"),

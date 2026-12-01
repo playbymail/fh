@@ -109,6 +109,19 @@ Notes:
 2. The `run` commands read each species' orders from `sp01.ord`, `sp02.ord`, … in the game's folder; use `--orders DIR` to read them from another folder. A species without an order file runs with no orders.
 3. Each phase draws its random numbers from `--seed` (default `1924085713`), the same seed `fhc` takes from `FH_SEED`.
 
+## Replaying a Turn
+
+To re-run a whole turn from its inputs, without touching any game:
+
+```bash
+fh replay --state DIR [--orders DIR] [--seed N] [--out DIR]
+```
+
+`--state` is the game state at the start of the turn, in the form `fh import json` reads (an `fhc export json` directory with the species logs).
+Replay loads it into a scratch game, runs every phase listed under Running a Turn, and writes each species' `sp0X.rpt.tN` report to `--out` (default: the current folder).
+Orders come from `--orders` (default: the state directory) and random numbers from `--seed`, as for `fh run`.
+The same state, orders and seed always produce the same reports.
+
 ## Create Galaxy
 
 The `fh create galaxy` command initializes a new game by populating the database tables for:

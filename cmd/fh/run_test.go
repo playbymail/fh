@@ -20,6 +20,51 @@ func runFH(t *testing.T, args ...string) {
 	}
 }
 
+// TestReplay replays whole turns with `fh replay` from fhc's state at the
+// start of the turn and checks the reports are byte-identical to the C
+// engine's: a default-orders turn, whose orders sit in the state directory,
+// and a scenario turn with its committed orders. It skips when testdata/cref
+// has not been generated.
+func TestReplay(t *testing.T) {
+	cref, err := filepath.Abs("../../testdata/cref")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(cref, "phases", "turn2", "pre-locations")); err != nil {
+		t.Skipf("reference data not available: %v (run make golden-ref)", err)
+	}
+	for _, tc := range []struct {
+		name, state, orders, ref string
+		turn                     int
+	}{
+		{"default-turn2", "phases/turn2/pre-locations", "", "turn2", 2},
+		{"combat-t2", "phases/combat/t2/pre-locations", "../../testdata/scenarios/combat/t2", "combat", 2},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			out := filepath.Join(t.TempDir(), "reports")
+			args := []string{"replay", "--state", filepath.Join(cref, tc.state), "--out", out}
+			if tc.orders != "" {
+				args = append(args, "--orders", tc.orders)
+			}
+			runFH(t, args...)
+			for sp := 1; sp <= 4; sp++ {
+				name := fmt.Sprintf("sp%02d.rpt.t%d", sp, tc.turn)
+				got, err := os.ReadFile(filepath.Join(out, name))
+				if err != nil {
+					t.Fatal(err)
+				}
+				want, err := os.ReadFile(filepath.Join(cref, tc.ref, name))
+				if err != nil {
+					t.Fatal(err)
+				}
+				if !bytes.Equal(got, want) {
+					t.Errorf("%s differs from the C engine's (got %d bytes, want %d)", name, len(got), len(want))
+				}
+			}
+		})
+	}
+}
+
 // TestRunTurn runs every turn of the combat scenario through the `fh run`
 // subcommands, in the order fhc runs a turn, and checks that the reports
 // `fh create reports` then writes are byte-identical to the C engine's. It

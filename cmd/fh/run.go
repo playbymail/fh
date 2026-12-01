@@ -8,6 +8,7 @@ import (
 
 	"github.com/peterbourgon/ff/v4"
 	"github.com/playbymail/fh/internal/engine"
+	"github.com/playbymail/fh/internal/model"
 )
 
 // newRunCmd builds the "run" command and one subcommand per turn phase. Each
@@ -84,15 +85,9 @@ func runPhase(ctx context.Context, gameDir, ordersDir string, seed uint64, phase
 	if err != nil {
 		return fmt.Errorf("load world: %w", err)
 	}
-	orders := engine.Orders{}
-	for _, sp := range w.Species {
-		b, err := os.ReadFile(filepath.Join(ordersDir, fmt.Sprintf("sp%02d.ord", sp.ID)))
-		if os.IsNotExist(err) {
-			continue
-		} else if err != nil {
-			return fmt.Errorf("read orders: %w", err)
-		}
-		orders[sp.ID] = b
+	orders, err := readOrders(ordersDir, w)
+	if err != nil {
+		return err
 	}
 
 	if err := engine.New(st, gameID).WithSeed(seed).RunPhase(ctx, phase, orders); err != nil {
@@ -100,4 +95,20 @@ func runPhase(ctx context.Context, gameDir, ordersDir string, seed uint64, phase
 	}
 	fmt.Printf("fh: run %s: game %q\n", phase, gameID)
 	return nil
+}
+
+// readOrders reads each species' sp0X.ord file in dir. A species without an
+// order file is left out, so it runs with no orders.
+func readOrders(dir string, w *model.World) (engine.Orders, error) {
+	orders := engine.Orders{}
+	for _, sp := range w.Species {
+		b, err := os.ReadFile(filepath.Join(dir, fmt.Sprintf("sp%02d.ord", sp.ID)))
+		if os.IsNotExist(err) {
+			continue
+		} else if err != nil {
+			return nil, fmt.Errorf("read orders: %w", err)
+		}
+		orders[sp.ID] = b
+	}
+	return orders, nil
 }
