@@ -78,14 +78,17 @@ const (
 
 // Interspecies transaction types (the subset fh uses; mirrors const.h).
 const (
-	EUTransfer           = 1  // Economic units one species sends another.
-	MessageToSpecies     = 2  // A message one species sends another.
-	BesiegePlanet        = 3  // A siege of a colony: who besieges whom, and with which ship.
-	DetectionDuringSiege = 6  // A besieger detects a landing or transfer at a besieged colony.
-	ShipMishap           = 7  // A jump went wrong: a fail-safe unit was used, or the ship mis-jumped or self-destructed.
-	AlienJumpPortalUsage = 11 // A ship jumped through another species' jump portal.
-	LandingRequest       = 13 // A ship asks to land on another species' colony.
-	LootingEUTransfer    = 14 // Economic units looted from a colony wiped out by germ warfare.
+	EUTransfer               = 1  // Economic units one species sends another.
+	MessageToSpecies         = 2  // A message one species sends another.
+	BesiegePlanet            = 3  // A siege of a colony: who besieges whom, and with which ship.
+	SiegeEUTransfer          = 4  // Economic units a besieger takes from a besieged colony's production.
+	DetectionDuringSiege     = 6  // A besieger detects a landing or transfer at a besieged colony.
+	ShipMishap               = 7  // A jump went wrong: a fail-safe unit was used, or the ship mis-jumped or self-destructed; or a ship was intercepted.
+	Assimilation             = 8  // A besieged colony taken over by the species that besieged it.
+	InterspeciesConstruction = 9  // Items or a ship one species built for another.
+	AlienJumpPortalUsage     = 11 // A ship jumped through another species' jump portal.
+	LandingRequest           = 13 // A ship asks to land on another species' colony.
+	LootingEUTransfer        = 14 // Economic units looted from a colony wiped out by germ warfare.
 )
 
 // MaxSpecies and the derived contact-bitfield word count mirror const.h.
@@ -119,6 +122,26 @@ var ItemCost = [MaxItems]int{
 	500, 750, 1000, 1250, 1500, 1750, 2000, 2250,
 	250, 500, 750, 1000, 1250, 1500, 1750, 2000,
 	2250, 9999, 9999, 9999, 9999, 9999,
+}
+
+// ItemCriticalTech is the technology each item needs; the X items name
+// none (99).
+var ItemCriticalTech = [MaxItems]int{
+	MI, ML, MA, MA, LS, MI, MA, GV,
+	GV, GV, GV, GV, LS, BI, BI, LS,
+	LS, LS, LS, LS, LS, LS, LS, LS,
+	ML, ML, ML, ML, ML, ML, ML, ML,
+	ML, 99, 99, 99, 99, 99,
+}
+
+// ItemTechRequirement is the level of its critical technology each item
+// needs.
+var ItemTechRequirement = [MaxItems]int{
+	1, 1, 20, 30, 1, 1, 1, 20,
+	25, 30, 40, 50, 20, 40, 50, 10,
+	20, 30, 40, 50, 60, 70, 80, 90,
+	10, 20, 30, 40, 50, 60, 70, 80,
+	90, 999, 999, 999, 999, 999,
 }
 
 // ItemName holds the singular display name for each item type.

@@ -339,19 +339,26 @@ func (p *orderPhase) getTransferPoint(sc *orders.Scanner) (transferPoint, bool) 
 // findSpecies returns the species that ref names, or nil.
 // fhc: get_species_name.
 func (p *orderPhase) findSpecies(ref orders.NameRef) *model.Species {
+	sp, _ := p.findSpeciesRef(ref)
+	return sp
+}
+
+// findSpeciesRef is findSpecies that also returns the position after the
+// reading of the name it last tried.
+func (p *orderPhase) findSpeciesRef(ref orders.NameRef) (*model.Species, int) {
 	var list []*model.Species
 	for n := 1; n <= p.w.Galaxy.NumSpecies; n++ {
 		if sp := p.w.SpeciesByNumber(n); sp != nil {
 			list = append(list, sp)
 		}
 	}
-	i, _ := matchRef(ref, orders.AbbrSpecies, len(list), func(i int) (string, bool) {
+	i, end := matchRef(ref, orders.AbbrSpecies, len(list), func(i int) (string, bool) {
 		return list[i].Name, true
 	}, nil)
 	if i < 0 {
-		return nil
+		return nil, end
 	}
-	return list[i]
+	return list[i], end
 }
 
 // contactMask returns the word and bit of a species in a contact bitfield.

@@ -7,7 +7,7 @@ import (
 var (
 	version = semver.Version{
 		Major:      0,
-		Minor:      116,
+		Minor:      117,
 		Patch:      0,
 		PreRelease: "alpha",
 		Build:      semver.Commit(),

@@ -303,6 +303,17 @@ The plan's work items as GitHub issues (all part of epic #1). Labels: `phase-2`,
   the four BUILD verbs, DEVELOP, ESTIMATE, RECYCLE, RESEARCH, SHIPYARD; UPGRADE
   shares `ShipOrder`). IBUILD and ICONTINUE are read past their species by the
   phase with `ReadBuildArgs`, and CONTINUE's ship is looked up by the phase.
+  **Done (#23, #24)**: the phase is in `internal/engine/production.go` (BUILD
+  in `production_build.go`), registered in `DefaultPhases`, so the report
+  gate runs it on every run. `TestPhasesMatchFhcState` checks its species,
+  colony, ship and planet state and its siege, assimilation, construction
+  and interception transactions against `fhc`. Like the C engine, it keeps
+  the producing planet and its accounts from one species to the next, so a
+  refused PRODUCTION order leaves later orders spending on whichever planet
+  the name search stopped at. Not ported: the tonnage a ship class left
+  behind in an earlier order's unrelated word (fh keeps only the tonnage of
+  the ship classes BUILD and CONTINUE read), and BUILD of the X items, whose
+  missing technology crashes fhc (fh refuses it for tech level).
 - Post-arrival: #25 / #26 / #27 — gate: coverage + defaults.
 - Finish: #28, then #29 — full-pipeline re-verify; **completes Stage 1**.
 
