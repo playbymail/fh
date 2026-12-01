@@ -18,7 +18,7 @@ import (
 func TestPhasesMatchFhcState(t *testing.T) {
 	phasesRoot(t)
 	for _, run := range phaseRuns() {
-		for _, phase := range []string{engine.PhaseCombat, engine.PhasePreDeparture, engine.PhaseJump, engine.PhaseProduction, engine.PhasePostArrival, engine.PhaseStrike} {
+		for _, phase := range []string{engine.PhaseCombat, engine.PhasePreDeparture, engine.PhaseJump, engine.PhaseProduction, engine.PhasePostArrival, engine.PhaseStrike, engine.PhaseFinish} {
 			h := newHarness(t, run, nil)
 			h.ingestPre(phase)
 			h.runPhase(phase)

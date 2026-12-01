@@ -76,6 +76,7 @@ func DefaultPhases() PhaseRegistry {
 		PhasePostArrival:  runPostArrival,
 		PhaseStrikeLocs:   runLocations,
 		PhaseStrike:       runStrike,
+		PhaseFinish:       runFinish,
 	}
 }
 

@@ -326,6 +326,13 @@ The plan's work items as GitHub issues (all part of epic #1). Labels: `phase-2`,
   `post_arrival_phase`, so TRANSFER does not require a populated
   destination.
 - Finish: #28, then #29 — full-pipeline re-verify; **completes Stage 1**.
+  **Done (#28)**: the phase is in `internal/engine/finish.go`, registered in
+  `DefaultPhases`, so the report gate compares it with `fhc`'s own reports.
+  `TestPhasesMatchFhcState` checks its species, colony, ship and planet state.
+  Like the C engine, it leaves the transactions it reads unsaved. Not ported:
+  the tech-transfer results, as nothing records a tech transfer while TECH is
+  disabled, and the planet messages `check_population` logs, which `fh` does
+  not model (every planet's message is 0).
 
 Every phase gate (#15 #18 #21 #24 #27 #29) depends on #59.
 
