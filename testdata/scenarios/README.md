@@ -120,7 +120,7 @@ Figures from `tools/order-coverage.sh` on 2026-11-30, after the four `combat-*` 
 | `do_siege` | 94.1% | |
 | `forced_jump_units_used` | 92.9% | too few units for the target; a starbase as the target |
 | `disbanded_species_ship` | 81.2% | a starbase orbiting a disbanded colony |
-| `auto_enemy` | 85.7% | an ally of both species that has not met one of them |
+| `auto_enemy` | 85.7% | the two contact checks, which cannot fail: see below |
 
 Lines of the order loop that no scenario can reach: the loop that gives a species with a `BATTLE` and no `ENGAGE` its default (the `BATTLE` order has already stored defense-in-place as its first option), the "SP abbreviation omitted" branch for a digit, the `MAX_BATTLES` and "Too many enemies" exits, the guards for a species that is not in memory or has no name, a species with no orders file (the harness always supplies one), and the GM prompts.
 Reachable but not reached: three `continue` lines in the scans of the locations index, for a species at a battle's x but another y or z.
@@ -130,6 +130,8 @@ Things no scenario can cover:
 - **TECH** has no coverage and cannot have any.
   The call to `do_TECH_command` is commented out in `postarrival.c`, so a TECH order is refused as "Invalid post-arrival command".
 - **"Destination planet must be populated for post-arrival TRANSFERs"** cannot happen: neither engine ever sets `post_arrival_phase`.
+- **`auto_enemy`'s contact checks** cannot fail: a species is always in contact with its allies.
+  Only ALLY sets an ally bit, and it refuses a species you haven't met; no code clears a contact bit; and `fh update` cannot set either.
 
 Quirks of the C engine that the scenarios pin, the same in `fhc`:
 
