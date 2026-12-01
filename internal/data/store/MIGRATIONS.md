@@ -170,14 +170,17 @@ To inspect schema objects directly, take a connection from the pool and run a
 
 ## Application ID
 
-`appSchema.AppID` is `ApplicationID`, `0x46484442`: "FHDB" in ASCII. It was set
-when no fh database existed yet. `sqlitemigration` rejects a database that has
-tables and a different `application_id`.
+The server database, `farhorizons.db`, is marked with `ApplicationID`,
+`0x46484442`: "FHDB" in ASCII. It is opened with `serverSchema`, which is
+`appSchema`'s migrations with that ID. A game directory's `game.db` must not
+carry it: `appSchema` has no application ID, so `game.db` keeps `0`. Each
+store then refuses the other's file: `sqlitemigration` rejects a database that
+has tables and a different `application_id`.
 
-It also stamps the ID on any database that has no tables yet, an empty file
-included, and then migrates it. So opening a file is not proof that fh made
-it: `OpenServerStore` reads the `application_id` without writing before it
-opens the pool, and refuses anything else.
+`sqlitemigration` also stamps the ID on any database that has no tables yet,
+an empty file included, and then migrates it. So opening a file is not proof
+that fh made it: `OpenServerStore` reads the `application_id` without writing
+before it opens the pool, and refuses anything but `FHDB`.
 
 ## Rollback Strategy
 
@@ -193,7 +196,9 @@ production:
 
 ### `database application_id = 0x0 (expected 0x...)`
 
-The database was not made by fh: it has tables and no fh application ID.
+The database is not the kind this store opens: a `game.db` opened as the
+server database, a `farhorizons.db` opened as a game directory's, or a
+database another program made.
 
 ### `foreign key constraint failed`
 
@@ -203,9 +208,14 @@ The database was not made by fh: it has tables and no fh application ID.
 
 ### Migration appears not to run
 
-`sqlitemigration` only runs migrations whose index is `>= user_version`. If a
-database has a higher `user_version` than `len(appSchema.Migrations)`, it was
-created by a newer binary; opening it is safe but no migrations run.
+`sqlitemigration` only runs migrations whose index is `>= user_version`.
+
+### `database schema version N is newer than this fh's M`
+
+The database's `user_version` is past `len(appSchema.Migrations)`: a newer
+`fh` migrated it. `sqlitemigration` would open it as if it were current and
+let this binary write into a schema it does not know, so `prepareConn` refuses
+it (`cerrs.ErrSchemaTooNew`) before anything is written. Use the newer `fh`.
 
 ## References
 

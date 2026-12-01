@@ -10,6 +10,7 @@ import (
 
 	"github.com/playbymail/fh/internal/cerrs"
 	"zombiezen.com/go/sqlite"
+	"zombiezen.com/go/sqlite/sqlitemigration"
 	"zombiezen.com/go/sqlite/sqlitex"
 )
 
@@ -24,9 +25,16 @@ import (
 // DatabaseName is the file name of the fh serve database in its directory.
 const DatabaseName = "farhorizons.db"
 
-// ApplicationID is the SQLite application_id appSchema sets on every fh
-// SQLite database: "FHDB" in ASCII.
+// ApplicationID is the SQLite application_id that marks an fh serve
+// database: "FHDB" in ASCII. A game directory's game.db has none.
 const ApplicationID = 0x46484442
+
+// serverSchema is the fh serve database's schema: the store's migrations,
+// with the database marked by ApplicationID.
+var serverSchema = sqlitemigration.Schema{
+	AppID:      ApplicationID,
+	Migrations: appSchema.Migrations,
+}
 
 // memoryName is what a shared in-memory database's name may contain.
 var memoryName = regexp.MustCompile(`^[A-Za-z0-9_.-]+$`)
@@ -64,7 +72,7 @@ func CreateServerStore(dir string) (*SQLiteStore, error) {
 	} else if !errors.Is(err, os.ErrNotExist) {
 		return nil, err
 	}
-	pool, err := openPool(path, sqlite.OpenReadWrite|sqlite.OpenCreate|sqlite.OpenWAL)
+	pool, err := openPool(path, serverSchema, sqlite.OpenReadWrite|sqlite.OpenCreate|sqlite.OpenWAL)
 	if err != nil {
 		return nil, errors.Join(cerrs.ErrSchemaSetupFailed, err)
 	}
@@ -98,7 +106,7 @@ func OpenServerStore(dir string) (*SQLiteStore, error) {
 	if id != ApplicationID {
 		return nil, fmt.Errorf("%s is not an fh database (application_id %#x, want %#x)", path, id, ApplicationID)
 	}
-	pool, err := openPool(path, sqlite.OpenReadWrite|sqlite.OpenWAL)
+	pool, err := openPool(path, serverSchema, sqlite.OpenReadWrite|sqlite.OpenWAL)
 	if err != nil {
 		return nil, errors.Join(cerrs.ErrSchemaUpgradeFailed, err)
 	}
@@ -120,7 +128,7 @@ func OpenMemoryStore(name string) (*SQLiteStore, error) {
 		return nil, fmt.Errorf("in-memory database name %q: use letters, digits, '.', '_' and '-'", name)
 	}
 	uri := "file:fh-memory-" + name + "?mode=memory&cache=shared"
-	pool, err := openPool(uri, sqlite.OpenReadWrite|sqlite.OpenCreate|sqlite.OpenURI)
+	pool, err := openPool(uri, serverSchema, sqlite.OpenReadWrite|sqlite.OpenCreate|sqlite.OpenURI)
 	if err != nil {
 		return nil, errors.Join(cerrs.ErrSchemaSetupFailed, err)
 	}

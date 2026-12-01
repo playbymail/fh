@@ -65,7 +65,7 @@ func TestCreateServerStore(t *testing.T) {
 func TestOpenPoolFails(t *testing.T) {
 	t.Parallel()
 	path := filepath.Join(t.TempDir(), "missing", DatabaseName)
-	if _, err := openPool(path, sqlite.OpenReadWrite|sqlite.OpenCreate); err == nil {
+	if _, err := openPool(path, serverSchema, sqlite.OpenReadWrite|sqlite.OpenCreate); err == nil {
 		t.Error("opened a database in a missing directory")
 	}
 }
@@ -193,5 +193,81 @@ func TestSharedMemoryStore(t *testing.T) {
 
 	if _, err := OpenMemoryStore("a?mode=rwc"); err == nil {
 		t.Error("accepted a name with URI syntax")
+	}
+}
+
+// TestNewerDatabaseRefused checks a database migrated by a newer fh fails to
+// open, a server database and a game directory's alike, and is not written to.
+func TestNewerDatabaseRefused(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	st, err := CreateServerStore(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	st.Close()
+	gameDB := filepath.Join(dir, "game.db")
+	game, err := NewSQLiteStore(gameDB, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	game.Close()
+
+	ahead := strconv.Itoa(len(appSchema.Migrations) + 1)
+	for _, path := range []string{filepath.Join(dir, DatabaseName), gameDB} {
+		conn, err := sqlite.OpenConn(path, sqlite.OpenReadWrite)
+		if err != nil {
+			t.Fatal(err)
+		}
+		err = sqlitex.ExecuteTransient(conn, "PRAGMA user_version = "+ahead+";", nil)
+		conn.Close()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	before, err := os.ReadFile(gameDB)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := OpenServerStore(dir); !errors.Is(err, cerrs.ErrSchemaTooNew) {
+		t.Errorf("OpenServerStore: %v, want ErrSchemaTooNew", err)
+	}
+	if _, err := OpenSQLiteStore(gameDB); !errors.Is(err, cerrs.ErrSchemaTooNew) {
+		t.Errorf("OpenSQLiteStore: %v, want ErrSchemaTooNew", err)
+	}
+	if after, _ := os.ReadFile(gameDB); string(after) != string(before) {
+		t.Error("the refused database was written to")
+	}
+}
+
+// TestDatabasesKeptApart checks a game directory's game.db has no
+// application ID, and that neither store opens the other's file.
+func TestDatabasesKeptApart(t *testing.T) {
+	t.Parallel()
+	serverDir, otherDir := t.TempDir(), t.TempDir()
+	st, err := CreateServerStore(serverDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	st.Close()
+	gameDB := filepath.Join(otherDir, "game.db")
+	game, err := NewSQLiteStore(gameDB, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	game.Close()
+
+	if id, err := applicationID(gameDB); err != nil || id != 0 {
+		t.Errorf("game.db application_id %#x (%v), want 0", id, err)
+	}
+	if _, err := OpenSQLiteStore(filepath.Join(serverDir, DatabaseName)); err == nil {
+		t.Error("the game store opened farhorizons.db")
+	}
+	if err := os.Rename(gameDB, filepath.Join(otherDir, DatabaseName)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := OpenServerStore(otherDir); err == nil {
+		t.Error("the server store opened a game.db named farhorizons.db")
 	}
 }

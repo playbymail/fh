@@ -145,9 +145,11 @@ SQLite store and opened through `store.Open`/`OpenSQLiteStore`. It holds a
 single game and is retired with the game-running commands (#102).
 `farhorizons.db` is the server's database: one per server, made by
 `fh create database` and opened through `OpenServerStore`. It holds accounts,
-sessions and, as #62 lands, every game. Both share one schema and application
-ID, so SQLite cannot tell them apart; never point `fh serve --path` at a game
-directory, and never copy one file to the other's name.
+sessions and, as #62 lands, every game. They share one list of migrations,
+but only `farhorizons.db` carries the application ID `FHDB`; `game.db` must
+never carry it. Each store refuses the other's file. Never point
+`fh serve --path` at a game directory, and never copy one file to the other's
+name.
 
 ## Tooling
 
