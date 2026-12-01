@@ -1,4 +1,4 @@
-package store
+package serverdb
 
 import (
 	"context"
@@ -76,7 +76,7 @@ var dummyHash = sync.OnceValue(func() []byte {
 // CreateAccount adds an account with the given password and returns its ID.
 // The username must be unique compared without case; a taken username gives
 // cerrs.ErrExists. DisplayName defaults to the username.
-func (s *SQLiteStore) CreateAccount(ctx context.Context, a Account, password string) (int64, error) {
+func (s *DB) CreateAccount(ctx context.Context, a Account, password string) (int64, error) {
 	a.Username = strings.TrimSpace(a.Username)
 	if a.Username == "" || strings.ContainsFunc(a.Username, func(r rune) bool { return r == ' ' || r == '\t' || r == '\n' || r == '\r' }) {
 		return 0, ErrBadUsername
@@ -112,7 +112,7 @@ func (s *SQLiteStore) CreateAccount(ctx context.Context, a Account, password str
 
 // SetAccountDisabled disables or re-enables an account. A disabled account
 // cannot sign in, and its sessions are refused.
-func (s *SQLiteStore) SetAccountDisabled(ctx context.Context, id int64, disabled bool) error {
+func (s *DB) SetAccountDisabled(ctx context.Context, id int64, disabled bool) error {
 	conn, err := s.pool.Take(ctx)
 	if err != nil {
 		return err
@@ -143,7 +143,7 @@ func scanAccount(stmt *sqlite.Stmt) *Account {
 // FindAccount returns the account whose email is login, if login contains
 // "@", or whose username is login otherwise, both compared without case. No
 // such account gives cerrs.ErrNotExist.
-func (s *SQLiteStore) FindAccount(ctx context.Context, login string) (*Account, error) {
+func (s *DB) FindAccount(ctx context.Context, login string) (*Account, error) {
 	conn, err := s.pool.Take(ctx)
 	if err != nil {
 		return nil, err
@@ -172,7 +172,7 @@ func (s *SQLiteStore) FindAccount(ctx context.Context, login string) (*Account, 
 // Authenticate returns the account with the username, compared without case,
 // if the password is its password and it is not disabled. Every failure is
 // ErrBadCredentials.
-func (s *SQLiteStore) Authenticate(ctx context.Context, username, password string) (*Account, error) {
+func (s *DB) Authenticate(ctx context.Context, username, password string) (*Account, error) {
 	conn, err := s.pool.Take(ctx)
 	if err != nil {
 		return nil, err
@@ -214,7 +214,7 @@ func hashToken(token string) []byte {
 // CreateSession starts a session for the account, created at now and
 // expiring after ttl, and returns its token. Only the token's hash is stored.
 // It also deletes sessions that have expired.
-func (s *SQLiteStore) CreateSession(ctx context.Context, accountID int64, userAgent string, now time.Time, ttl time.Duration) (string, error) {
+func (s *DB) CreateSession(ctx context.Context, accountID int64, userAgent string, now time.Time, ttl time.Duration) (string, error) {
 	b := make([]byte, 32)
 	if _, err := rand.Read(b); err != nil {
 		return "", err
@@ -251,7 +251,7 @@ func (s *SQLiteStore) CreateSession(ctx context.Context, accountID int64, userAg
 // SessionAccount returns the account signed in with the session token, and
 // records now as the session's last-seen time. An unknown, revoked or expired
 // token, or one whose account is disabled, gives cerrs.ErrNotExist.
-func (s *SQLiteStore) SessionAccount(ctx context.Context, token string, now time.Time) (*Account, error) {
+func (s *DB) SessionAccount(ctx context.Context, token string, now time.Time) (*Account, error) {
 	conn, err := s.pool.Take(ctx)
 	if err != nil {
 		return nil, err
@@ -283,7 +283,7 @@ func (s *SQLiteStore) SessionAccount(ctx context.Context, token string, now time
 
 // DeleteSession ends the session with the token. Ending one that does not
 // exist is not an error.
-func (s *SQLiteStore) DeleteSession(ctx context.Context, token string) error {
+func (s *DB) DeleteSession(ctx context.Context, token string) error {
 	conn, err := s.pool.Take(ctx)
 	if err != nil {
 		return err

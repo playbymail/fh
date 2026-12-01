@@ -7,7 +7,7 @@ import (
 	"strings"
 
 	"github.com/playbymail/fh/internal/cerrs"
-	"github.com/playbymail/fh/internal/data/store"
+	"github.com/playbymail/fh/internal/data/serverdb"
 )
 
 // devLogIn serves GET /__dev/log-me-in/{login}?returnTo=PATH, Amp's
@@ -27,7 +27,7 @@ func (s *server) devLogIn(w http.ResponseWriter, r *http.Request) {
 	if errors.Is(err, cerrs.ErrNotExist) {
 		acct, err = s.devCreateAccount(r, login)
 	}
-	if errors.Is(err, cerrs.ErrExists) || errors.Is(err, store.ErrBadUsername) {
+	if errors.Is(err, cerrs.ErrExists) || errors.Is(err, serverdb.ErrBadUsername) {
 		http.Error(w, err.Error(), http.StatusConflict)
 		return
 	}
@@ -53,8 +53,8 @@ func (s *server) devLogIn(w http.ResponseWriter, r *http.Request) {
 // devCreateAccount creates the account devLogIn signs in when login has none.
 // Its password is random and never shown, so it signs in only through the
 // development route.
-func (s *server) devCreateAccount(r *http.Request, login string) (*store.Account, error) {
-	a := store.Account{Username: login}
+func (s *server) devCreateAccount(r *http.Request, login string) (*serverdb.Account, error) {
+	a := serverdb.Account{Username: login}
 	if user, _, ok := strings.Cut(login, "@"); ok {
 		a.Username, a.Email = user, login
 	}

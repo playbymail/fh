@@ -1,6 +1,6 @@
 //go:build unix
 
-package store
+package serverdb
 
 import "golang.org/x/sys/unix"
 

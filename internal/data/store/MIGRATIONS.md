@@ -170,17 +170,10 @@ To inspect schema objects directly, take a connection from the pool and run a
 
 ## Application ID
 
-The server database, `farhorizons.db`, is marked with `ApplicationID`,
-`0x46484442`: "FHDB" in ASCII. It is opened with `serverSchema`, which is
-`appSchema`'s migrations with that ID. A game directory's `game.db` must not
-carry it: `appSchema` has no application ID, so `game.db` keeps `0`. Each
-store then refuses the other's file: `sqlitemigration` rejects a database that
-has tables and a different `application_id`.
-
-`sqlitemigration` also stamps the ID on any database that has no tables yet,
-an empty file included, and then migrates it. So opening a file is not proof
-that fh made it: `OpenServerStore` reads the `application_id` without writing
-before it opens the pool, and refuses anything but `FHDB`.
+`appSchema.AppID` is intentionally left unset (`0`). Setting a non-zero AppID
+would cause `sqlitemigration` to reject databases created before the AppID was
+introduced (their `application_id` is `0`). Leaving it `0` keeps existing
+databases openable.
 
 ## Rollback Strategy
 
@@ -196,9 +189,8 @@ production:
 
 ### `database application_id = 0x0 (expected 0x...)`
 
-The database is not the kind this store opens: a `game.db` opened as the
-server database, a `farhorizons.db` opened as a game directory's, or a
-database another program made.
+A non-zero `AppID` was set against a database that predates it. Keep `AppID`
+unset, or migrate the database's `application_id` separately.
 
 ### `foreign key constraint failed`
 
@@ -208,14 +200,9 @@ database another program made.
 
 ### Migration appears not to run
 
-`sqlitemigration` only runs migrations whose index is `>= user_version`.
-
-### `database schema version N is newer than this fh's M`
-
-The database's `user_version` is past `len(appSchema.Migrations)`: a newer
-`fh` migrated it. `sqlitemigration` would open it as if it were current and
-let this binary write into a schema it does not know, so `prepareConn` refuses
-it (`cerrs.ErrSchemaTooNew`) before anything is written. Use the newer `fh`.
+`sqlitemigration` only runs migrations whose index is `>= user_version`. If a
+database has a higher `user_version` than `len(appSchema.Migrations)`, it was
+created by a newer binary; opening it is safe but no migrations run.
 
 ## References
 

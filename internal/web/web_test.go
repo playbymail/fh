@@ -13,16 +13,16 @@ import (
 	"testing"
 	"time"
 
-	"github.com/playbymail/fh/internal/data/store"
+	"github.com/playbymail/fh/internal/data/serverdb"
 )
 
 const testPassword = "correct horse battery staple"
 
 // newTestServer returns the handler web.New makes on a new private
 // in-memory database, and the database.
-func newTestServer(t *testing.T) (http.Handler, *store.SQLiteStore) {
+func newTestServer(t *testing.T) (http.Handler, *serverdb.DB) {
 	t.Helper()
-	st, err := store.OpenMemoryStore("")
+	st, err := serverdb.OpenMemory("")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -31,7 +31,7 @@ func newTestServer(t *testing.T) (http.Handler, *store.SQLiteStore) {
 
 // newServerOn returns the handler web.New makes on st, and closes st when
 // the test ends.
-func newServerOn(t *testing.T, st *store.SQLiteStore) http.Handler {
+func newServerOn(t *testing.T, st *serverdb.DB) http.Handler {
 	t.Helper()
 	t.Cleanup(func() { st.Close() })
 	h, err := New(st)
@@ -42,7 +42,7 @@ func newServerOn(t *testing.T, st *store.SQLiteStore) http.Handler {
 }
 
 // addAccount creates an account with testPassword.
-func addAccount(t *testing.T, st *store.SQLiteStore, a store.Account) int64 {
+func addAccount(t *testing.T, st *serverdb.DB, a serverdb.Account) int64 {
 	t.Helper()
 	id, err := st.CreateAccount(context.Background(), a, testPassword)
 	if err != nil {
@@ -107,7 +107,7 @@ func signIn(t *testing.T, h http.Handler, username string) *http.Cookie {
 func TestPages(t *testing.T) {
 	t.Parallel()
 	h, st := newTestServer(t)
-	addAccount(t, st, store.Account{Username: "root", Administrator: true, Gamemaster: true})
+	addAccount(t, st, serverdb.Account{Username: "root", Administrator: true, Gamemaster: true})
 	c := signIn(t, h, "root")
 
 	tmpls, err := fs.Glob(files, "templates/pages/*.gohtml")
@@ -182,7 +182,7 @@ func TestAccess(t *testing.T) {
 	for _, v := range viewers {
 		var c *http.Cookie
 		if v.signedIn {
-			addAccount(t, st, store.Account{Username: v.name, Administrator: v.admin, Gamemaster: v.gm})
+			addAccount(t, st, serverdb.Account{Username: v.name, Administrator: v.admin, Gamemaster: v.gm})
 			c = signIn(t, h, v.name)
 		}
 		for _, rt := range routes {
@@ -241,8 +241,8 @@ func TestSignIn(t *testing.T) {
 	t.Parallel()
 	h, st := newTestServer(t)
 	ctx := context.Background()
-	orion := addAccount(t, st, store.Account{Username: "Orion", DisplayName: "Orion Collective"})
-	ghost := addAccount(t, st, store.Account{Username: "ghost"})
+	orion := addAccount(t, st, serverdb.Account{Username: "Orion", DisplayName: "Orion Collective"})
+	ghost := addAccount(t, st, serverdb.Account{Username: "ghost"})
 	if err := st.SetAccountDisabled(ctx, ghost, true); err != nil {
 		t.Fatal(err)
 	}
@@ -302,7 +302,7 @@ func TestSignIn(t *testing.T) {
 	}
 
 	// Repeated failures for one username are throttled; others are not.
-	addAccount(t, st, store.Account{Username: "vega"})
+	addAccount(t, st, serverdb.Account{Username: "vega"})
 	for range maxFailures {
 		postForm(t, h, "/login", url.Values{"username": {"vega"}, "password": {"nope"}}, nil)
 	}
@@ -357,7 +357,7 @@ func TestSignIn(t *testing.T) {
 // creating the account with the roles asked for.
 func TestDevLogIn(t *testing.T) {
 	t.Parallel()
-	file, err := store.CreateServerStore(t.TempDir())
+	file, err := serverdb.Create(t.TempDir())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -368,7 +368,7 @@ func TestDevLogIn(t *testing.T) {
 
 	h, st := newTestServer(t)
 	ctx := context.Background()
-	addAccount(t, st, store.Account{Username: "plain"})
+	addAccount(t, st, serverdb.Account{Username: "plain"})
 
 	// logIn signs in through target; status is the status of GET path.
 	logIn := func(target string) *http.Cookie {

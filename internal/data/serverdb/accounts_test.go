@@ -1,4 +1,4 @@
-package store
+package serverdb
 
 import (
 	"context"
@@ -20,7 +20,7 @@ import (
 func TestAccountPasswords(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
-	st, err := OpenMemoryStore("")
+	st, err := OpenMemory("")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -72,7 +72,7 @@ func TestAccountPasswords(t *testing.T) {
 func TestMemoryDB(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
-	st, err := OpenMemoryStore("")
+	st, err := OpenMemory("")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -106,7 +106,7 @@ func TestMemoryDB(t *testing.T) {
 		}
 	}
 
-	other, err := OpenMemoryStore("")
+	other, err := OpenMemory("")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -120,7 +120,7 @@ func TestMemoryDB(t *testing.T) {
 func TestSessionTokenNotStored(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
-	st, err := OpenMemoryStore("")
+	st, err := OpenMemory("")
 	if err != nil {
 		t.Fatal(err)
 	}

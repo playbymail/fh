@@ -27,7 +27,7 @@ import (
 	"time"
 
 	"github.com/playbymail/fh/internal/cerrs"
-	"github.com/playbymail/fh/internal/data/store"
+	"github.com/playbymail/fh/internal/data/serverdb"
 )
 
 //go:embed templates static
@@ -45,7 +45,7 @@ const (
 
 // allows reports whether the viewer a, nil for a visitor, may reach a page
 // that needs need.
-func allows(a *store.Account, need access) bool {
+func allows(a *serverdb.Account, need access) bool {
 	switch need {
 	case public:
 		return true
@@ -185,10 +185,10 @@ const sessionTTL = 30 * 24 * time.Hour
 type pageData struct {
 	Page      string
 	Workspace *workspace
-	Account   *store.Account // nil for a visitor
-	Nav       []navLink      // the sidebar links the viewer may follow
-	Header    []navLink      // the workspaces the viewer may open
-	Login     loginForm      // the sign-in form, on the login page
+	Account   *serverdb.Account // nil for a visitor
+	Nav       []navLink         // the sidebar links the viewer may follow
+	Header    []navLink         // the workspaces the viewer may open
+	Login     loginForm         // the sign-in form, on the login page
 }
 
 // loginForm is the state of the sign-in form.
@@ -206,9 +206,9 @@ type page struct {
 	tmpl   *template.Template
 }
 
-// server serves the pages for the accounts in one store.
+// server serves the pages for the accounts in the server database.
 type server struct {
-	st       *store.SQLiteStore
+	st       *serverdb.DB
 	pages    map[string]*page
 	throttle *throttle
 }
@@ -217,14 +217,14 @@ type server struct {
 type viewerKey struct{}
 
 // viewer returns the account signed in for r, or nil for a visitor.
-func viewer(r *http.Request) *store.Account {
-	a, _ := r.Context().Value(viewerKey{}).(*store.Account)
+func viewer(r *http.Request) *serverdb.Account {
+	a, _ := r.Context().Value(viewerKey{}).(*serverdb.Account)
 	return a
 }
 
 // New parses every page template and returns the handler that serves them
 // and the static assets to the accounts in st.
-func New(st *store.SQLiteStore) (http.Handler, error) {
+func New(st *serverdb.DB) (http.Handler, error) {
 	s := &server{st: st, pages: map[string]*page{}, throttle: newThrottle()}
 	add := func(name string, ws *workspace) error {
 		t, err := template.ParseFS(files, "templates/layout.gohtml", "templates/pages/"+name+".gohtml")
@@ -302,7 +302,7 @@ func (s *server) required(path string) access {
 // returned to the page afterwards; an account without the role gets 403.
 func (s *server) authorize(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		var acct *store.Account
+		var acct *serverdb.Account
 		if c, err := r.Cookie(sessionCookie); err == nil && c.Value != "" {
 			acct, err = s.st.SessionAccount(r.Context(), c.Value, time.Now())
 			if err != nil && !errors.Is(err, cerrs.ErrNotExist) {
@@ -347,7 +347,7 @@ func (s *server) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	acct, err := s.st.Authenticate(r.Context(), form.Username, r.PostFormValue("password"))
-	if errors.Is(err, store.ErrBadCredentials) {
+	if errors.Is(err, serverdb.ErrBadCredentials) {
 		s.throttle.fail(form.Username, now)
 		form.Error = "Unknown username or wrong password."
 		s.render(w, r, s.pages["login"], form)
@@ -370,7 +370,7 @@ func (s *server) login(w http.ResponseWriter, r *http.Request) {
 }
 
 // startSession starts a session for acct and sets its cookie on w.
-func (s *server) startSession(w http.ResponseWriter, r *http.Request, acct *store.Account) error {
+func (s *server) startSession(w http.ResponseWriter, r *http.Request, acct *serverdb.Account) error {
 	token, err := s.st.CreateSession(r.Context(), acct.ID, r.UserAgent(), time.Now(), sessionTTL)
 	if err != nil {
 		return err

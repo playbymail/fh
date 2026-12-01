@@ -11,16 +11,16 @@ import (
 	"strings"
 
 	"github.com/peterbourgon/ff/v4"
-	"github.com/playbymail/fh/internal/data/store"
+	"github.com/playbymail/fh/internal/data/serverdb"
 	"golang.org/x/term"
 )
 
 // newCreateDatabaseCmd builds "create database": create and initialize the
-// persistent database fh serve keeps everything in (#79), store.DatabaseName
+// persistent database fh serve keeps everything in (#79), serverdb.DatabaseName
 // in an existing, writable directory. fh never creates the directory.
 func newCreateDatabaseCmd(parent *ff.FlagSet) *ff.Command {
 	fs := ff.NewFlagSet("database").SetParent(parent)
-	path := fs.StringLong("path", "", "Existing, writable directory to create "+store.DatabaseName+" in")
+	path := fs.StringLong("path", "", "Existing, writable directory to create "+serverdb.DatabaseName+" in")
 	return &ff.Command{
 		Name:      "database",
 		Usage:     "fh create database --path DIR",
@@ -30,16 +30,16 @@ func newCreateDatabaseCmd(parent *ff.FlagSet) *ff.Command {
 			if err := requireFlags(fs, "path"); err != nil {
 				return err
 			}
-			st, err := store.CreateServerStore(*path)
+			st, err := serverdb.Create(*path)
 			if err != nil {
 				return err
 			}
 			defer st.Close()
-			version, err := st.GetSchemaVersion(ctx)
+			version, err := st.SchemaVersion(ctx)
 			if err != nil {
 				return err
 			}
-			fmt.Printf("fh: created database %s (schema version %s)\n", filepath.Join(*path, store.DatabaseName), version)
+			fmt.Printf("fh: created database %s (schema version %s)\n", filepath.Join(*path, serverdb.DatabaseName), version)
 			return nil
 		},
 	}
@@ -69,12 +69,12 @@ func newCreateAccountCmd(parent *ff.FlagSet) *ff.Command {
 			if err != nil {
 				return err
 			}
-			st, err := store.OpenServerStore(*path)
+			st, err := serverdb.Open(*path)
 			if err != nil {
 				return err
 			}
 			defer st.Close()
-			_, err = st.CreateAccount(ctx, store.Account{
+			_, err = st.CreateAccount(ctx, serverdb.Account{
 				Username:      *username,
 				DisplayName:   *displayName,
 				Email:         *email,

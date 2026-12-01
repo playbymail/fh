@@ -45,7 +45,8 @@ internal/
   engine/orders/   # the order parser: one section of orders -> typed entries
   engine/rng/      # deterministic PRNG + golden vectors
   engine/behaviour # the behaviour suite (#60), the gate for the game's rules
-  data/store/      # the Store interface: SQLite, JSON and binary backends
+  data/store/      # the CLI's Store interface: SQLite (game.db), JSON and binary backends
+  data/serverdb/   # fh serve's database (farhorizons.db): its own schema, accounts, sessions
   data/fhjson/     # the JSON state layout (galaxy.json, species.NNN.json, ...)
   model/           # the domain model (World, Species, ...)
   config/          # species configuration (.cfg text or JSON)
@@ -93,7 +94,9 @@ the game is left to the phase.
 
 ## The store (`internal/data/store`)
 
-Behind the `Store` interface.
+Behind the `Store` interface. This is the CLI's game store. The server's
+database is `internal/data/serverdb`, with its own schema; the driver rules
+below apply to both.
 
 - **Driver**: `zombiezen.com/go/sqlite` (CGo-free; builds with `CGO_ENABLED=0`).
   Do **not** use `database/sql`. `modernc.org/sqlite` is only an indirect dep.
@@ -137,19 +140,21 @@ directory. `fh serve` never creates the database: make it with
 `fh create database` (in `tmp/`, never the repository root). Opening it
 applies pending migrations, and refuses a file without fh's application ID
 (`FHDB`). Tests use private in-memory databases
-(`store.OpenMemoryStore("")`) so they can run in parallel.
+(`serverdb.OpenMemory("")`) so they can run in parallel.
 
 **Do not confuse `game.db` and `farhorizons.db`.** `game.db` is the command
 line's database: one per game directory, made by `fh create game` with the
 SQLite store and opened through `store.Open`/`OpenSQLiteStore`. It holds a
 single game and is retired with the game-running commands (#102).
 `farhorizons.db` is the server's database: one per server, made by
-`fh create database` and opened through `OpenServerStore`. It holds accounts,
-sessions and, as #62 lands, every game. They share one list of migrations,
-but only `farhorizons.db` carries the application ID `FHDB`; `game.db` must
-never carry it. Each store refuses the other's file. Never point
-`fh serve --path` at a game directory, and never copy one file to the other's
-name.
+`fh create database` and opened through `serverdb.Open`
+(`internal/data/serverdb`). It holds accounts, sessions and, as #62 lands,
+every game. **They are different database models with separate schemas.** A
+server schema change is a migration appended to `serverdb`'s own schema and
+never touches `internal/data/store` or its migrations; the CLI store stays
+as it is until #102. Only `farhorizons.db` carries the application ID `FHDB`,
+and each store refuses the other's file. Never point `fh serve --path` at a
+game directory, and never copy one file to the other's name.
 
 ## Tooling
 

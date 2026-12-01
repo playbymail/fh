@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"github.com/peterbourgon/ff/v4"
-	"github.com/playbymail/fh/internal/data/store"
+	"github.com/playbymail/fh/internal/data/serverdb"
 	"github.com/playbymail/fh/internal/web"
 )
 
@@ -26,19 +26,19 @@ func newServeCmd(parent *ff.FlagSet) *ff.Command {
 	return &ff.Command{
 		Name:      "serve",
 		Usage:     "fh serve --path DIR | --memory [--addr HOST:PORT]",
-		LongHelp:  "Serves the web front end. With --path, the database " + store.DatabaseName + " must already exist in DIR (fh create database); serve never creates one. Pending schema migrations are applied when it opens.",
+		LongHelp:  "Serves the web front end. With --path, the database " + serverdb.DatabaseName + " must already exist in DIR (fh create database); serve never creates one. Pending schema migrations are applied when it opens.",
 		ShortHelp: "Serve the web front end",
 		Flags:     fs,
 		Exec: func(ctx context.Context, args []string) error {
-			var st *store.SQLiteStore
+			var st *serverdb.DB
 			var err error
 			switch {
 			case *memory && *path != "":
 				return errors.New("use either --path or --memory, not both")
 			case *memory:
-				st, err = store.OpenMemoryStore("")
+				st, err = serverdb.OpenMemory("")
 			case *path != "":
-				st, err = store.OpenServerStore(*path)
+				st, err = serverdb.Open(*path)
 			default:
 				return errors.New("--path or --memory is required")
 			}

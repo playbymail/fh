@@ -3,7 +3,6 @@ package store
 import (
 	"context"
 	"errors"
-	"fmt"
 	"io"
 	"os"
 	"strconv"
@@ -16,31 +15,13 @@ import (
 
 // SQLiteStore implements Store using SQLite database.
 type SQLiteStore struct {
-	pool   *sqlitemigration.Pool
-	memory bool // opened by OpenMemoryStore
+	pool *sqlitemigration.Pool
 }
 
-// prepareConn refuses a database newer than this binary and applies
-// per-connection pragmas. WAL journal mode is set via the OpenWAL flag;
-// foreign keys, busy timeout, and synchronous mode are not persisted and must
-// be set on every connection.
-//
-// sqlitemigration opens a database whose user_version is past the last
-// migration as if it were current, so an older fh would write into a schema it
-// does not know. It prepares every connection before it migrates or writes,
-// so the check here fails the open first.
+// prepareConn applies per-connection pragmas. WAL journal mode is set via the
+// OpenWAL flag; foreign keys, busy timeout, and synchronous mode are not
+// persisted and must be set on every connection.
 func prepareConn(conn *sqlite.Conn) error {
-	version := 0
-	err := sqlitex.ExecuteTransient(conn, "PRAGMA user_version;", &sqlitex.ExecOptions{
-		ResultFunc: func(stmt *sqlite.Stmt) error { version = stmt.ColumnInt(0); return nil },
-	})
-	if err != nil {
-		return err
-	}
-	if version > len(appSchema.Migrations) {
-		return fmt.Errorf("database schema version %d is newer than this fh's %d: %w",
-			version, len(appSchema.Migrations), cerrs.ErrSchemaTooNew)
-	}
 	pragmas := []string{
 		"PRAGMA foreign_keys = ON;",
 		"PRAGMA busy_timeout = 5000;",
@@ -59,9 +40,7 @@ func prepareConn(conn *sqlite.Conn) error {
 // in the database via PRAGMA user_version, so scripts must only ever be
 // appended, never reordered or edited once released. Statements use
 // "IF NOT EXISTS" so databases created by earlier schema-management code
-// migrate cleanly. It has no application ID: it is the schema of a game
-// directory's game.db, which must not carry the server's (MIGRATIONS.md);
-// serverSchema is the same migrations with that ID.
+// migrate cleanly.
 var appSchema = sqlitemigration.Schema{
 	Migrations: []string{
 		`
@@ -333,57 +312,21 @@ CREATE TABLE IF NOT EXISTS fh_template_planet (
   FOREIGN KEY (game_id) REFERENCES game(id) ON DELETE CASCADE
 );
 `,
-		`
--- fh serve: accounts and their sign-in sessions (#79). Times are UTC
--- RFC 3339 text, which sorts in time order.
-CREATE TABLE IF NOT EXISTS account (
-  id            INTEGER PRIMARY KEY,
-  username      TEXT NOT NULL UNIQUE COLLATE NOCASE,
-  display_name  TEXT NOT NULL,
-  email         TEXT NOT NULL,
-  password_hash TEXT NOT NULL,
-  administrator INTEGER NOT NULL,
-  gamemaster    INTEGER NOT NULL,
-  disabled      INTEGER NOT NULL,
-  created_at    TEXT NOT NULL
-);
-
--- token_hash is the SHA-256 of the session token; the token is never stored.
-CREATE TABLE IF NOT EXISTS session (
-  token_hash   BLOB PRIMARY KEY,
-  account_id   INTEGER NOT NULL,
-  user_agent   TEXT NOT NULL,
-  created_at   TEXT NOT NULL,
-  last_seen_at TEXT NOT NULL,
-  expires_at   TEXT NOT NULL,
-  FOREIGN KEY (account_id) REFERENCES account(id) ON DELETE CASCADE
-);
-CREATE INDEX IF NOT EXISTS idx_session_account ON session(account_id);
-`,
 	},
 }
 
-// openPool opens a migration-managed connection pool on schema and blocks
-// until all migrations have been applied, surfacing any migration error.
-func openPool(dbPath string, schema sqlitemigration.Schema, flags sqlite.OpenFlags) (*sqlitemigration.Pool, error) {
-	// When the database cannot be opened, sqlitemigration reports it to
-	// OnError and retries for as long as Take waits, so a failed open would
-	// hang. The first error ends the wait instead.
-	ctx, cancel := context.WithCancelCause(context.Background())
-	defer cancel(nil)
-	pool := sqlitemigration.NewPool(dbPath, schema, sqlitemigration.Options{
+// openPool opens a migration-managed connection pool and blocks until all
+// migrations have been applied, surfacing any migration error.
+func openPool(dbPath string, flags sqlite.OpenFlags) (*sqlitemigration.Pool, error) {
+	pool := sqlitemigration.NewPool(dbPath, appSchema, sqlitemigration.Options{
 		Flags:       flags,
 		PrepareConn: prepareConn,
-		OnError:     func(err error) { cancel(err) },
 	})
 
 	// Take a connection to force migrations to complete and surface any error.
-	conn, err := pool.Take(ctx)
+	conn, err := pool.Take(context.Background())
 	if err != nil {
 		pool.Close()
-		if cause := context.Cause(ctx); cause != nil {
-			return nil, cause
-		}
 		return nil, err
 	}
 	pool.Put(conn)
@@ -401,7 +344,7 @@ func OpenSQLiteStore(dbPath string) (*SQLiteStore, error) {
 		return nil, err
 	}
 
-	pool, err := openPool(dbPath, appSchema, sqlite.OpenReadWrite|sqlite.OpenWAL|sqlite.OpenURI)
+	pool, err := openPool(dbPath, sqlite.OpenReadWrite|sqlite.OpenWAL|sqlite.OpenURI)
 	if err != nil {
 		return nil, errors.Join(cerrs.ErrSchemaUpgradeFailed, err)
 	}
@@ -422,7 +365,7 @@ func NewSQLiteStore(dbPath string, force bool) (*SQLiteStore, error) {
 		}
 	}
 
-	pool, err := openPool(dbPath, appSchema, sqlite.OpenReadWrite|sqlite.OpenCreate|sqlite.OpenWAL|sqlite.OpenURI)
+	pool, err := openPool(dbPath, sqlite.OpenReadWrite|sqlite.OpenCreate|sqlite.OpenWAL|sqlite.OpenURI)
 	if err != nil {
 		return nil, errors.Join(cerrs.ErrSchemaSetupFailed, err)
 	}
