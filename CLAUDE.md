@@ -29,6 +29,10 @@ Byte parity is no longer a contract: `fh` is free to change, and customers will
 change its rules. `docs/phase2-plan.md` and #1 record the plan. A player web
 front end with `fh serve`, rendered on the server with `html/template` and
 htmx (no React app, front-end build step or JSON API), is the next epic (#62).
+The server keeps every game and every turn in one SQLite store and replaces the
+command line for running a game; `docs/web-vision.md` is the vision. The
+game-running commands and the JSON and binary stores stay until the server is
+accepted, then are retired (#102).
 Scripting (#36) is not carried over unless the web server needs it.
 
 ## Layout

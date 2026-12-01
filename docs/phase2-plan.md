@@ -410,9 +410,16 @@ TypeScript, Tailwind CSS v4 and Catalyst app under `web/` laid out like
 tables, forms, reports and an SVG map, which need none of it; #62 has the
 reasoning.
 Players submit orders (checked by the order parser, #10) and read reports; the
-GM creates games, runs turns and opens the next turn. Auth, game management,
-order submission and report viewing can start during Stage 1; running turns
-from the UI waits for #29 and #30.
+GM creates games, runs turns and opens the next turn.
+
+Decided 2026-12-01: the server keeps everything in one SQLite store (accounts,
+games, and every turn of every game), and it replaces the command line for
+running a game. `docs/web-vision.md` is the vision, and #62 follows its six
+milestones: accounts and server management; game creation and recruitment; the
+complete turn lifecycle; the interactive galaxy; interactive player reports;
+quality-of-life improvements. The engine needs updates for the server, starting
+with a close-the-turn step (#78). Retiring the game-running commands and the
+JSON and binary stores is #102, after the server is accepted.
 
 ### Project Ultron and scripting (#36)
 During the port, Ultron drives scenarios and finds coverage gaps, with `fhc`

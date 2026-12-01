@@ -6,6 +6,48 @@ What engine data each page of the web front end needs, where it comes from in
 `sitemap.html` order. Paths are relative to the repository root. Checked against the
 code at `4e75bd5`.
 
+## Decisions since this map was made (2026-12-01)
+
+The map describes the code as it stood. These decisions on #62 change where the missing pieces go; `docs/web-vision.md`
+is the vision they come from.
+
+- **One store.** `fh serve` keeps everything in one SQLite database: accounts, games, and every turn of every game with
+  its state, orders, reports and processing runs. A game on the server is rows, not a directory. "How fh holds game
+  state today" below is what the server replaces.
+- **No command line for running a game.** Games are created, run and played through the server. Where a page section
+  names a CLI command, it shows which engine function does the work. Retiring those commands and the JSON and binary
+  stores is #102, after the server is accepted.
+- **Close the turn.** The engine gets a step that stores the turn's reports, keeps the turn's state, and empties
+  `Species.Log` and `World.Transactions` (#78). Launch uses it for turn 0 and release for every later turn.
+- **Roles are additive** and partly scoped to a game: administrator and gamemaster server-wide, game manager and player
+  per game. An administrator has no access to game state.
+- **Passwords** are hashed with bcrypt (`golang.org/x/crypto/bcrypt`) at `bcrypt.MinCost`. The project understands the
+  risk of the lowest cost and accepts it.
+
+### Missing pieces and their issues
+
+| Missing piece | Issue |
+|---|---|
+| Accounts, Sessions | #79; the account's own pages #80; admin pages #82 |
+| Account invitations, Password resets | #81 |
+| Audit log | #83 |
+| Server settings, Email | #100 |
+| Rules content | #101 |
+| Game registry, Deadlines | #84 |
+| Game settings | #84, #86 (galaxy parameters and the seed) |
+| Memberships, Game invitations | #85 |
+| Galaxy preview | #86 |
+| Species requests | #87 |
+| Order submissions | #93 |
+| Order checking | #94 |
+| Turn runs | #95 |
+| Turn releases | #96 |
+| Report archive, Turn snapshots | #78 (the engine step), #96 (the pages) |
+| Jobs | #98 |
+| Backups, Game export | #99 |
+| View helpers | #88 |
+| Knowledge history, Turn events | #97 |
+
 ## How fh holds game state today
 
 - **One game = one directory** with `far-horizons.json` (`store.GameConfig{Version, Game: GameMeta{ID, Name, CreatedAt}, Store: StoreSection{Type}}`,
@@ -85,9 +127,9 @@ These are grouped below as **View helpers**.
 | **Sessions** | login sessions per account, device/last-seen, revoke |
 | **Account invitations** | single-use tokens for new accounts: suggested username, email, expiry, GM grant, status |
 | **Password resets** | single-use reset tokens |
-| **Game registry** | server-wide list of games: ID, name, description, directory, owning GM, lifecycle state (setup/recruiting, active, paused, ended, archived), current turn |
+| **Game registry** | server-wide list of games: ID, name, description, its gamemasters, lifecycle state (setup, recruiting, active, paused, ended, archived, deleted), current turn |
 | **Game settings** | per-game settings fh does not keep: description, turn schedule, house rules, seed, species capacity before generation |
-| **Memberships** | account ↔ game ↔ species number, role (player/GM), active/inactive |
+| **Memberships** | account ↔ game ↔ species number, and the player's state in the game (invited … active, inactive, withdrawn) |
 | **Game invitations** | GM's invitation of an existing account to a turn-0 game, status |
 | **Species requests** | a player's species configuration (`config.SpeciesConfig` fields) awaiting GM approval |
 | **Order submissions** | per species per turn: draft text, revisions, submitted/withdrawn, parse result, lock |
@@ -105,7 +147,7 @@ These are grouped below as **View helpers**.
 | **Jobs** | record of engine runs (galaxy generation, turn runs): status, duration, log |
 | **Backups** | server and per-game backup snapshots, verification, manifest |
 | **Audit log** | admin, GM and security actions |
-| **Server settings** | storage root, Mailgun configuration (secrets hidden) |
+| **Server settings** | Mailgun configuration (secrets hidden); where the store is, shown but not edited |
 | **Email** | outbound mail (Mailgun) for invitations and resets |
 | **Rules content** | the game manual as pages |
 
@@ -195,8 +237,8 @@ Recent engine jobs: job, game, status, duration.
 
 ### `/admin-backups` — admin-backups.html
 Backup snapshots (server metadata, per-game turn), status, create, download manifest.
-- ← **Backups**. A per-game backup could be a copy of the game directory (JSON/binary) or the `game.db` file (SQLite);
-  nothing does this today. Per-turn state ← **Turn snapshots**.
+- ← **Backups**. A backup is a consistent copy of the one SQLite store; nothing does this today. Per-turn state ←
+  **Turn snapshots**.
 
 ### `/admin-audit` — admin-audit.html
 Audit events: time, actor, action.
@@ -204,7 +246,8 @@ Audit events: time, actor, action.
 
 ### `/admin-settings` — admin-settings.html
 Mailgun domain, sender, game storage root, engine binary.
-- ← **Server settings**. "Engine binary" has no meaning if `fh serve` runs the engine in-process (open question 7).
+- ← **Server settings**. The engine runs in-process, so the page shows the engine version in place of "Engine binary",
+  and where the store is in place of an editable storage root (open question 7).
 
 ---
 
@@ -218,8 +261,8 @@ The GM's games: name, state, turn, species count.
 
 ### `/gm-create` — gm-create.html
 Create a game: name, description, turn frequency, house rules.
-- → `store.Create(ctx, dir, CreateOptions{ID, Name, Type: store.StoreSQLite})` (`internal/data/store/factory.go`;
-  CLI `fh create game`, `cmd/fh/game.go`). Needs a game ID and directory chosen by the server (**Game registry**, **Server settings** storage root).
+- → a row in the store's `game` table (**Game registry**), with a game ID chosen by the server. Today `store.Create(ctx,
+  dir, …)` makes a game directory (`internal/data/store/factory.go`; CLI `fh create game`); the server does not.
 - Description, turn frequency, house rules → **Game settings**. "House rules" has no engine meaning today (rules are code).
 
 ### `/gm` — gm.html (Game dashboard)
@@ -243,8 +286,8 @@ Turn-0 parameters: name, species capacity, galaxy radius, number of stars, sched
 Generate galaxy: seed, radius, stars, capacity; preview map; commit.
 - Generation ← `Engine.CreateGalaxy` with `Engine.WithSeed(seed)`, then `Engine.CreateHomeSystemTemplates`
   (CLI `fh create galaxy`, `fh create home-system-templates`, `cmd/fh/setup.go`).
-- `CreateGalaxy` ingests immediately; the generator (`generateGalaxy`) is unexported → **Galaxy preview** (or generate into a
-  scratch store, as `replayTurn` does). Seed persisted → **Game settings**.
+- `CreateGalaxy` ingests immediately; the generator (`generateGalaxy`) is unexported → **Galaxy preview**. Seed
+  persisted → **Game settings**.
 - Map points: `System.X/Y/Z`, `Type/Color/Size` (stellar type ← **View helpers**), `HomeSystem`, `len(Planets)`.
   "Owned/home" and "other colonies" ← `Species.Namplas` (none before species exist; `System.HomeSystem` marks potential homes).
 - Projection/rendering is front-end work.
@@ -303,8 +346,9 @@ An isolated candidate run with per-phase status and log; released turn stays vis
   Post-arrival, Finish, Reports, Web projections; the engine also has locations, strike-locations and strike (open question 4).
 - Run ← `Engine.RunPhase` per phase with `engine.Orders` from **Order submissions**; default orders for missing species ←
   `Engine.CreateOrders`.
-- Isolation: `RunPhase` overwrites the live World → **Turn runs** (copy state into a scratch store as `replayTurn` in
-  `cmd/fh/replay.go` does, keep it until release). Checkpoint ← **Turn snapshots**. Input hashes, run log → **Turn runs**, **Jobs**.
+- Isolation: `RunPhase` overwrites the live World → **Turn runs** (work on a copy of the released state, kept in the
+  store under the game, turn and run number until release; `replayTurn` in `cmd/fh/replay.go` does the same with a
+  scratch store). Checkpoint ← **Turn snapshots**. Input hashes, run log → **Turn runs**, **Jobs**.
 
 ### `/gm-review` — gm-review.html
 Candidate summary: warnings, reports generated n/N, links to report preview, candidate galaxy, statistics; discard, reopen orders.
@@ -338,8 +382,8 @@ Export released state, orders archive, processing log, galaxy JSON; checkpoints;
 
 ### `/gm-settings` — gm-settings.html
 Rename game, set deadline; pause, end, archive, delete.
-- Name ← `GameConfig.Game.Name` / **Game registry**; deadline ← **Deadlines**; lifecycle ← **Game registry**; delete → removes the
-  game directory; all → **Audit log**.
+- Name ← `GameConfig.Game.Name` / **Game registry**; deadline ← **Deadlines**; lifecycle ← **Game registry**; delete → marks the
+  game deleted, and removing its rows from the store is a second step; all → **Audit log**.
 
 ---
 
@@ -512,16 +556,18 @@ Redeem a reset link, set new password.
 | **Email** | admin-invite, admin-reset, admin-settings, gm-release (optional) |
 | **Rules content** | rules |
 
-Engine-side work the list implies: persist the seed; reset `Species.Log` and `World.Transactions` at the turn boundary; either
-promote the SQLite turn/snapshot/orders/report methods into a real API (and require the SQLite backend for `fh serve`) or
-define a new one; run turns against a scratch copy; export the read helpers.
+Engine-side work the list implies: persist the seed (#86); a close-the-turn step that stores reports, keeps the turn and
+resets `Species.Log` and `World.Transactions` (#78); a store that keeps many turns of a game, building on or replacing the
+SQLite turn/snapshot/orders/report methods (#78, #93, #95); run turns against a copy (#95); export the read helpers
+and a structured species view (#88).
 
 ## Open questions (mockup vs engine)
 
 1. **Event log and transactions accumulate across turns.** fh never clears `Species.Log` or `World.Transactions` (C's
    `fhclean` deleted them). Reports therefore repeat earlier turns' events under "EVENT LOG FOR TURN N-1", and the
    finish phase re-reads old transactions. Bug or intended (with clearing left to a future server step)? If a bug,
-   fixing it is a rule change for the behaviour suite. Filed as #78.
+   fixing it is a rule change for the behaviour suite. Filed as #78. **Decided: a bug. The engine gets a
+   close-the-turn step** that empties both after the turn's reports are stored.
 2. **Do players see all star positions?** The C game sent players the full star list and map (`doc/gm_sequence`,
    `tools/create_map.py`); fh's visibility data (`VisitedBy`) covers only visited systems. The mockup's player map
    shows a subset of stars. **Decided: players see all stars** (positions and star data; planets still need a
@@ -530,14 +576,16 @@ define a new one; run turns against a scratch copy; export the read helpers.
    Transport/Warship) rather than `ShipAbbr` codes, ship "Damaged" (fh has only `Age`, which combat raises). Derive
    (which rules?) or show engine values?
 4. **Process phases:** the mockup's list leaves out locations, strike-locations and strike, and adds Checkpoint, Lock,
-   Reports, Web projections, which are server steps. Is "Web projections" a precomputed read model?
+   Reports, Web projections, which are server steps. Is "Web projections" a precomputed read model? #95 proposes
+   the vision's list: the working copy, every engine phase by name, reports, statistics, and the structured views.
 5. **Inactive species:** the engine has no inactive state. Should deactivation mean default orders each turn
    (`DefaultOrders`), setting `Species.AutoOrders`, or something else?
 6. **Species setup fields:** the engine needs homeworld name and ML/GV/LS/BI points (sum ≤ 15). The mockup notes "exact
    fields must be checked" and leaves out both. Starting MI/MA are fixed at 10.
 7. **Engine binary / game storage settings:** with the engine in-process, "Engine binary" is not needed. Storage root
    plus game directory per game fits `store.Open(dir)`. Which backend should `fh serve` games use? The history tables
-   exist only in SQLite. **Decided: `fh serve` uses the SQLite store only.**
+   exist only in SQLite. **Decided: `fh serve` uses one SQLite store for every game and turn; there is no game
+   directory or storage root.**
 8. **Turn labels:** fh's `TurnNumber` after processing is the *next* turn (report "START OF TURN 9" = mockup "released
    turn 8"). **Decided: label turns the way the mockup does**, so the UI shows `TurnNumber − 1` as the released
    turn and `TurnNumber` as the turn whose orders are due.
