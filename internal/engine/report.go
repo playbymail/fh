@@ -1,14 +1,14 @@
 package engine
 
-// Idiomatic Go port of the C engine's report.c (internal/game/report.go).
+// Idiomatic Go port of the C engine's report.c.
 //
-// The output must be byte-identical to fhc's sp0X.rpt.tN reports: the player
+// The output was byte-identical to fhc's sp0X.rpt.tN reports at cutover: the player
 // report is the species' accumulated event log (carried verbatim through
 // ingest, see ingest.go) followed by the state-derived status block, planet
 // reports, alien sightings, and the order section. Every fixed string,
 // integer format, and control-flow branch mirrors the C engine.
 //
-// Unlike internal/game, this renderer holds no package-level state: report.c's
+// This renderer holds no package-level state: report.c's
 // file-level statics live on the reporter struct and are threaded explicitly.
 
 import (

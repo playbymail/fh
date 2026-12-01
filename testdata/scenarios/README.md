@@ -1,8 +1,9 @@
 # Hand-written-order scenarios
 
 Each directory holds the order files of one scenario.
-A scenario runs from the post-setup state for one or more turns (each turn is locations, combat, pre-departure, jump, production, post-arrival, locations again, `combat --strike`, finish and report), through the C engine (`testdata/cref/generate.sh`) and through `fhc` (`internal/game/scenario_test.go`), and every file the two write must match byte for byte.
-`fh`'s report gates run the same scenarios (`scenarios` in `internal/engine/phase_snapshots_test.go`).
+A scenario runs from the post-setup state for one or more turns (each turn is locations, combat, pre-departure, jump, production, post-arrival, locations again, `combat --strike` and finish).
+The behaviour suite (`internal/engine/behaviour`) plays every scenario here through `fh` and checks its rules and invariants after every phase.
+Until cutover (#61) each scenario was also run through the C engine and `fhc` and every file they wrote matched byte for byte; the scenarios and the tooling that did that are at the `fhc-final` tag.
 
 | Scenario | Turns | What it is for |
 |---|---|---|
@@ -23,7 +24,7 @@ A scenario runs from the post-setup state for one or more turns (each turn is lo
 | `combat-outcomes` | 6 | a species taken by surprise, a fleet reaching its WITHDRAW percentage, a ship on a disbanded colony, strike battles with ENGAGE 1–3, and attacks by an ally on a species with and without a BATTLE order: betrayal and `auto_enemy` (#67, #73) |
 
 The `orders-*` scenarios are the order-command coverage scenarios of #59; the `combat-*` scenarios are the combat coverage scenarios of #67.
-The comment on each one's test in `internal/game/scenario_test.go` says what each turn does.
+The comment on each one's test in `internal/game/scenario_test.go` at the `fhc-final` tag says what each turn does.
 
 ## Layout
 
@@ -39,24 +40,17 @@ Keep it that way when you edit them; `TestOrdersNoNewlineScenarioMatchesC` fails
 
 ## Adding or changing a scenario
 
-1. Write the order files, then run `tools/try-scenario.sh <name>`.
-   It runs the scenario through both engines under `tmp/scenarios/<name>/`, lists the files that differ, and prints the coverage the scenario gives each order command.
-2. Read the reports in `tmp/scenarios/<name>/c/` to check that each order did what you meant.
-3. Add a `run_scenario_multi` line to `testdata/cref/generate.sh`, a test to `internal/game/scenario_test.go`, an entry to `scenarios` in `internal/engine/phase_snapshots_test.go`, and a row to the table above.
-   The behaviour suite (`internal/engine/behaviour`) plays every scenario here by itself; add a rule to `rules` in its `expect_test.go` for each order or outcome the scenario is the first to cover.
-4. Run `make golden-ref`, then the checks in `WORKFLOW.md`.
-5. Run `tools/order-coverage.sh` and update the figures below.
-
-If the two engines differ, the scenario has found a bug: fix `fhc` to match C.
-If C itself is wrong, open an upstream issue as `WORKFLOW.md` describes and keep matching C until a release fixes it.
-Do not edit the orders to hide it unless the C result cannot be pinned.
+1. Write the order files (and a `setup.txt` if the scenario needs more than the post-setup state).
+2. Run `make test-behaviour`; the suite picks the scenario up by itself.
+   Add a rule to `rules` in `internal/engine/behaviour/expect_test.go` for each order or outcome the scenario is the first to cover, with its expected value taken from the C engine's rules (`../Far-Horizons/`).
+3. Add a row to the table above, then run the checks in `WORKFLOW.md`.
 
 Results depend on the random sequence, which depends on the order of orders within a turn.
 Reordering jump orders changes which ships mis-jump; reordering other orders can change telescope detections and combat.
 
-## Coverage
+## Coverage at cutover
 
-Statement coverage of each order command in `internal/game`, from `tools/order-coverage.sh` on 2026-11-29 with the scenarios up to `orders-nonewline`; the rows the `combat-*` scenarios moved were updated on 2026-11-30.
+These figures were measured on `fhc` before it was retired (#61) and are kept as a record of what the scenarios exercise. Statement coverage of each order command in `internal/game`, from `tools/order-coverage.sh` on 2026-11-29 with the scenarios up to `orders-nonewline`; the rows the `combat-*` scenarios moved were updated on 2026-11-30.
 Before the `orders-*` scenarios, 32 of these 36 commands had none, and the package as a whole had 34.4%; it had 62.1% after them, and has 69.5% with the `combat-*` scenarios.
 
 | Command | Coverage | Not reached |

@@ -1,7 +1,7 @@
 // Package model defines the idiomatic Go domain model for the fh engine.
 //
-// Unlike internal/game (the byte-faithful C port), this package uses idiomatic
-// Go naming and holds no package-level mutable game state. The constants and
+// This package uses idiomatic Go naming and holds no package-level mutable
+// game state. The constants and
 // lookup tables below mirror the values the C engine uses when it renders
 // player reports, so the fh renderer can reproduce them byte-for-byte.
 package model

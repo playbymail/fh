@@ -10,11 +10,9 @@ import (
 	"github.com/playbymail/fh/internal/model"
 )
 
-// Phase names, in the order a turn runs them. Each matches the phase
-// directories generate.sh snapshots under
-// testdata/cref/phases/<run>/{pre,post}-<phase>, and all but two match the fhc
-// subcommand that runs the same phase. The two are the strike part of the
-// turn: strike-locations is fhc's `locations` run a second time, to rebuild
+// Phase names, in the order a turn runs them. All but two match the C
+// engine's subcommand that runs the same phase. The two are the strike part
+// of the turn: strike-locations is `locations` run a second time, to rebuild
 // the index after the jumps, and strike is `combat --strike`, which runs the
 // START STRIKES orders.
 const (

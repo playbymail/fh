@@ -1,5 +1,10 @@
 # Phase 2 Plan — `fh` becomes the one engine
 
+> **Done (2026-12-01).** The port is complete and `fhc` was retired at the
+> `fhc-final` tag (#61). `fh` is the only engine and the behaviour suite (#60)
+> is its gate. This plan is kept as a record; the files and tests it names
+> under `internal/game`, `cmd/fhc` and `testdata/cref` are at that tag.
+
 > Drives the GitHub epic (#1) and its implementation issues. No code is written
 > by this document. Revised 2026-11-29: the port is now followed by a cutover in
 > which `fh` becomes the only engine (§0, §7).

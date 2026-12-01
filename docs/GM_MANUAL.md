@@ -51,8 +51,7 @@ fh turn --path GAMEDIR
 ```
 
 Each setup command takes `--seed` (default: the C engine's historical seed);
-with the same seed `fh` creates the same galaxy and species as `fhc` with
-`FH_SEED`. `fh update species --path GAMEDIR N ma 50 eu 1000` changes a
+the same seed and options always create the same galaxy and species. `fh update species --path GAMEDIR N ma 50 eu 1000` changes a
 species' tech levels (`mi ma ml gv ls bi`), banked economic units (`eu`),
 home planet base (`hp`) or government type (`govt-type`).
 
@@ -110,8 +109,8 @@ fh stats
 Notes:
 1. Specify the `--path` parameter if you're not in the game's folder.
 2. The `run` commands read each species' orders from `sp01.ord`, `sp02.ord`, … in the game's folder; use `--orders DIR` to read them from another folder. A species without an order file runs with no orders.
-3. `fh create locations` is another name for `fh run locations`, as `fhc` calls it.
-4. Each phase draws its random numbers from `--seed` (default `1924085713`), the same seed `fhc` takes from `FH_SEED`.
+3. `fh create locations` is another name for `fh run locations`, as the C engine calls it.
+4. Each phase draws its random numbers from `--seed` (default `1924085713`).
 
 ## Replaying a Turn
 
@@ -121,19 +120,10 @@ To re-run a whole turn from its inputs, without touching any game:
 fh replay --state DIR [--orders DIR] [--seed N] [--out DIR]
 ```
 
-`--state` is the game state at the start of the turn, in the form `fh import json` reads (an `fhc export json` directory with the species logs).
+`--state` is the game state at the start of the turn, in the form `fh import json` reads: a JSON store's game directory, or a copy of one.
 Replay loads it into a scratch game, runs every phase listed under Running a Turn, and writes each species' `sp0X.rpt.tN` report to `--out` (default: the current folder).
 Orders come from `--orders` (default: the state directory) and random numbers from `--seed`, as for `fh run`.
 The same state, orders and seed always produce the same reports.
-
-While `fh` is being checked against `fhc`, compare its reports with `fhc`'s:
-
-```bash
-fh diff --ref FHC_REPORTS_DIR [--reports DIR]
-```
-
-It compares every `sp0X.rpt.tN` in `--reports` (default: the current folder) with the report of the same name in `--ref`, prints the first differing line of each report that differs, and fails if any differ.
-`fh diff` is removed when `fhc` is retired.
 
 ## Looking at a Game
 
@@ -162,12 +152,11 @@ fh show num_stars num_planets radius
 # to galaxy.map in the game's folder
 fh show galaxy [--ascii]
 
-# The record size of each binary .dat file (fhc's inspect also lists its
-# in-memory C struct sizes, which fh has no equivalent of)
+# The record size of each binary .dat file
 fh inspect
 ```
 
-They print what `fhc` prints, including its bugs, until upstream fixes them: `scan-near` leaves out odd-numbered ships that have a destination (Far-Horizons#22), `scan-near --systems` shows each system's planets one orbit late (Far-Horizons#23), and `scan` and `scan-near` warn about coordinates outside the galaxy but carry on (Far-Horizons#24).
+They print what the C engine prints, including its bugs: `scan-near` leaves out odd-numbered ships that have a destination (Far-Horizons#22), `scan-near --systems` shows each system's planets one orbit late (Far-Horizons#23), and `scan` and `scan-near` warn about coordinates outside the galaxy but carry on (Far-Horizons#24).
 
 ## Create Galaxy
 

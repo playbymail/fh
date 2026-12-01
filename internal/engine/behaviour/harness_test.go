@@ -4,10 +4,9 @@
 // at cutover (#61).
 //
 // Every game here is set up and played by fh alone, from the species
-// configuration in testdata/behaviour, so the suite needs neither the C
-// engine nor testdata/cref. The games are four turns of fh's default orders
-// and every hand-order scenario in testdata/scenarios. The suite has three
-// parts:
+// configuration in testdata/behaviour. The games are four turns of fh's
+// default orders and every hand-order scenario in testdata/scenarios. The
+// suite has three parts:
 //
 //   - rules_test.go: exact state checks of the dice-free rules, with every
 //     expected value in the table in expect_test.go;
@@ -15,9 +14,6 @@
 //     seeds, against the bounds in the same table file;
 //   - invariants_test.go: checks that hold after every phase of every game,
 //     run by every test that plays a phase.
-//
-// reference_test.go ties the committed inputs and the expected rates to the
-// C reference data, when testdata/cref and the C engine are there.
 package behaviour_test
 
 import (
@@ -40,8 +36,7 @@ const (
 	scenariosDir  = "../../../testdata/scenarios"
 )
 
-// The game every game starts from is the one generate.sh sets up with the C
-// engine: `create galaxy --species=9`, the home system templates, and the
+// Every game starts from the same setup: `create galaxy --species=9`, the home system templates, and the
 // species of species.cfg at least six parsecs apart.
 const (
 	galaxySpecies = 9
@@ -49,8 +44,7 @@ const (
 )
 
 // defaultGame is the name of the game whose species play fh's default
-// orders (`fh create orders`), the fh analogue of internal/game's turn
-// pipeline.
+// orders (`fh create orders`).
 const (
 	defaultGame  = "default-orders"
 	defaultTurns = 4

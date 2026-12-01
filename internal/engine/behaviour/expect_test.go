@@ -3,10 +3,10 @@ package behaviour_test
 // rules is the table of fh's dice-free rules, and the one place to edit
 // when a rule of the game changes on purpose. Each rule reads one value from
 // the state after one phase of one game and says what it must be, or by how
-// much the phase must change it. The expected values come from the C engine
-// through fhc: the games are the scenarios of #59 and #67 and the four
-// default-orders turns, whose every state matches fhc's
-// (TestGamesMatchReference).
+// much the phase must change it. The expected values came from the C engine
+// through fhc, when every state of these games (the scenarios of #59 and #67
+// and the four default-orders turns) still matched fhc's; fhc was retired at
+// the fhc-final tag (#61).
 //
 // Most rules check what an order does. Where an order's effect depends on
 // dice, as most battle results do, the rule says "at this seed": every phase
@@ -254,8 +254,8 @@ var rules = []rule{
 const diceSeeds = 1000
 
 // diceOdds holds, for each statistical check in dice_test.go, how often each
-// of its outcomes happens in the C engine. TestDiceOddsMatchC measures them
-// with the C engine when it is built.
+// of its outcomes happens in the C engine, as measured with it before
+// cutover (#61).
 var diceOdds = map[string]map[string]float64{
 	// The jump's odds are the C engine's formula (do.c, do_JUMP_command): a
 	// mishap chance of 100 × 5² / 1 = 2500 in 10000; after a mishap, a ship

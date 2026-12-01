@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Orb setup: installs the Go toolchain go.mod pins, builds the C engine at
-# ../Far-Horizons on the target tag, and regenerates the golden reference data
-# (testdata/cref) so `make test-golden` runs instead of skipping.
-# Idempotent: a warm run reuses the installed Go and the existing C build.
+# Orb setup: installs the Go toolchain go.mod pins and clones the C source of
+# Far Horizons at ../Far-Horizons on the tag fh was ported from, as the
+# reference for what the original game does (it is read, not built).
+# Idempotent: a warm run reuses the installed Go and the existing clone.
 set -euo pipefail
 
-# Far Horizons C release the goldens are generated from (see CLAUDE.md).
+# Far Horizons C release fh was ported from (see CLAUDE.md).
 FH_C_TAG=v7.5.17
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -13,12 +13,6 @@ c_root="$(dirname "$repo_root")/Far-Horizons"
 cd "$repo_root"
 
 step() { echo "==> $* ($(date +%T))"; }
-
-step "system packages"
-if ! command -v cmake >/dev/null; then
-	sudo apt-get update -qq
-	sudo apt-get install -y -qq cmake
-fi
 
 step "Go toolchain"
 go_version="$(awk '/^toolchain go/ {sub("go", "", $2); print $2; exit} /^go / {v=$2} END {if (v) print v}' go.mod | head -1)"
@@ -35,7 +29,7 @@ sudo ln -sf /usr/local/go/bin/gofmt /usr/local/bin/gofmt
 go version
 go mod download
 
-step "C engine $FH_C_TAG"
+step "C source $FH_C_TAG"
 if [ ! -d "$c_root/.git" ]; then
 	git clone -q https://github.com/playbymail/Far-Horizons.git "$c_root"
 fi
@@ -43,10 +37,4 @@ if [ "$(git -C "$c_root" describe --tags --exact-match 2>/dev/null)" != "$FH_C_T
 	git -C "$c_root" fetch -q --tags origin
 	git -C "$c_root" -c advice.detachedHead=false checkout -q "$FH_C_TAG"
 fi
-cmake -S "$c_root" -B "$c_root/build" >/dev/null
-cmake --build "$c_root/build" -j >/dev/null
-"$c_root/build/fh" version
-
-step "golden reference data"
-make golden-ref >/dev/null
 step "done"

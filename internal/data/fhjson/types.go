@@ -1,13 +1,11 @@
 // Package fhjson reads and writes a model.World as the Far Horizons JSON
 // export: galaxy.json, systems.json, species.%03d.json, the per-species event
 // logs (sp%02d.log), the locations index (locations.dat), the interspecies
-// transactions (interspecies.dat) and message texts (m<number>.msg). This is the same
-// well-defined layout the byte-faithful fhc engine produces, re-implemented
-// here from model.World so neither the fh engine nor the JSON store depends on
-// internal/game (the C port with its package globals).
+// transactions (interspecies.dat) and message texts (m<number>.msg). This is the
+// layout the retired fhc engine's `export json` wrote (#61).
 //
-// It is shared by the engine's fhc-import path (LoadWorldFromDir) and by the
-// JSON store backend (internal/data/store).
+// It is shared by the engine's import path (LoadWorldFromDir, `fh import
+// json`, `fh replay`) and by the JSON store backend (internal/data/store).
 package fhjson
 
 import "github.com/playbymail/fh/internal/model"

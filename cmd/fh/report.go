@@ -10,9 +10,9 @@ import (
 	"github.com/playbymail/fh/internal/engine"
 )
 
-// newImportCmd builds the "import" command: it ingests an fhc state directory
-// (its export-json output plus per-species logs and the locations index) into
-// an existing game's store as that game's world state. The game directory must
+// newImportCmd builds the "import" command: it ingests a JSON state directory
+// (galaxy.json, systems.json, species.NNN.json, the per-species logs and the
+// locations index, as the JSON store writes them) into an existing game's store as that game's world state. The game directory must
 // already have been created with "fh create game".
 func newImportCmd(rootFlags *ff.FlagSet) *ff.Command {
 	importFlags := ff.NewFlagSet("import").SetParent(rootFlags)
@@ -23,7 +23,7 @@ func newImportCmd(rootFlags *ff.FlagSet) *ff.Command {
 	jsonCmd := &ff.Command{
 		Name:      "json",
 		Usage:     "fh import json --path GAMEDIR --dir SRC",
-		ShortHelp: "Ingest an fhc JSON state directory into a game's store",
+		ShortHelp: "Ingest a JSON state directory into a game's store",
 		Flags:     jsonFlags,
 		Exec: func(ctx context.Context, args []string) error {
 			if err := requireFlags(jsonFlags, "path", "dir"); err != nil {
@@ -54,7 +54,7 @@ func newImportCmd(rootFlags *ff.FlagSet) *ff.Command {
 }
 
 // newCreateReportsCmd builds "create reports": render per-species turn reports
-// from a game's store, byte-identical to fhc's sp%02d.rpt.t%d.
+// from a game's store as sp%02d.rpt.t%d.
 func newCreateReportsCmd(createFlags *ff.FlagSet) *ff.Command {
 	fs := ff.NewFlagSet("reports").SetParent(createFlags)
 	path := fs.StringLong("path", "", "Path to the game directory")

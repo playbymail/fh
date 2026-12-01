@@ -1,12 +1,7 @@
-# Ignore all test data by default (the generated C reference data under
-# cref/{galaxy,setup,turn1} is large and reproducible via cref/generate.sh).
+# Ignore all test data by default; keep only the committed inputs below.
 *
 !.gitignore
-# ...but keep the reference-data generator script itself under version control.
-!cref/
-cref/*
-!cref/generate.sh
-# ...and keep the hand-written scenario order fixtures (committed inputs, not
+# Keep the hand-written scenario order fixtures (committed inputs, not
 # generated): testdata/scenarios/<name>/[tN/]sp0X.ord, at any depth.
 !scenarios/
 !scenarios/**/

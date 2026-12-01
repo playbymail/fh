@@ -32,7 +32,7 @@ func newCreateGalaxyCmd(parent *ff.FlagSet) *ff.Command {
 	radius := fs.IntLong("radius", 0, "Galactic radius in parsecs (default: suggested from --stars)")
 	suggest := fs.BoolLong("suggest-values", "Print the suggested number of stars and radius, and create nothing")
 	lessCrowded := fs.BoolLong("less-crowded", "Suggest 50% more stars")
-	seed := fs.Uint64Long("seed", engine.DefaultSeed, "Seed for the random numbers (fhc's FH_SEED)")
+	seed := fs.Uint64Long("seed", engine.DefaultSeed, "Seed for the random numbers")
 	return &ff.Command{
 		Name:      "galaxy",
 		Usage:     "fh create galaxy --species N [--stars N] [--radius N] [--path GAMEDIR] [--seed N]",
@@ -83,7 +83,7 @@ func newCreateGalaxyCmd(parent *ff.FlagSet) *ff.Command {
 func newCreateTemplatesCmd(parent *ff.FlagSet) *ff.Command {
 	fs := ff.NewFlagSet("home-system-templates").SetParent(parent)
 	path := fs.StringLong("path", ".", "Path to the game directory")
-	seed := fs.Uint64Long("seed", engine.DefaultSeed, "Seed for the random numbers (fhc's FH_SEED)")
+	seed := fs.Uint64Long("seed", engine.DefaultSeed, "Seed for the random numbers")
 	return &ff.Command{
 		Name:      "home-system-templates",
 		Usage:     "fh create home-system-templates [--path GAMEDIR] [--seed N]",
@@ -110,7 +110,7 @@ func newCreateSpeciesCmd(parent *ff.FlagSet) *ff.Command {
 	path := fs.StringLong("path", ".", "Path to the game directory")
 	cfg := fs.StringLong("config", "", "Species configuration file (.cfg text, or .json)")
 	radius := fs.IntLong("radius", 10, "Minimum distance in parsecs between home systems")
-	seed := fs.Uint64Long("seed", engine.DefaultSeed, "Seed for the random numbers (fhc's FH_SEED)")
+	seed := fs.Uint64Long("seed", engine.DefaultSeed, "Seed for the random numbers")
 	return &ff.Command{
 		Name:      "species",
 		Usage:     "fh create species --config FILE [--radius N] [--path GAMEDIR] [--seed N]",

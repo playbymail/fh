@@ -17,7 +17,7 @@ func newReplayCmd(rootFlags *ff.FlagSet) *ff.Command {
 	fs := ff.NewFlagSet("replay").SetParent(rootFlags)
 	state := fs.StringLong("state", "", "State directory at the start of the turn, as 'fh import json' reads it")
 	ordersDir := fs.StringLong("orders", "", "Directory holding the sp0X.ord order files (default: the state directory)")
-	seed := fs.Uint64Long("seed", engine.DefaultSeed, "Seed for the turn's random numbers (fhc's FH_SEED)")
+	seed := fs.Uint64Long("seed", engine.DefaultSeed, "Seed for the turn's random numbers")
 	out := fs.StringLong("out", ".", "Output directory for reports")
 
 	return &ff.Command{

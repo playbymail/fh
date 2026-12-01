@@ -1,7 +1,6 @@
 // Package engine implements the idiomatic Far Horizons game engine (fh).
 //
-// Unlike internal/game (the byte-faithful C port), the engine holds no
-// package-level mutable game state: all state hangs off the Engine struct and
+// The engine holds no package-level mutable game state: all state hangs off the Engine struct and
 // is threaded explicitly. State is persisted in a SQLite store (see
 // internal/data/store) rather than the original binary .dat files.
 package engine

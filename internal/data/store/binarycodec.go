@@ -3,9 +3,7 @@ package store
 // Binary record codecs for the classic Far Horizons .dat files. The on-disk
 // layouts mirror the binary_*_data_t structs in the C engine (data.h) with
 // native x86-64 alignment, little-endian, and reserved/padding bytes written
-// as zero — byte-identical to fhc's files. They are re-implemented here from
-// model.World so the binary store never depends on internal/game (the C port
-// with its package globals).
+// as zero — byte-identical to the C engine's files.
 
 import (
 	"encoding/binary"

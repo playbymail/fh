@@ -23,6 +23,7 @@ This project was inspired by and references the original *Far Horizons* source c
 All credit for the original design, rules, and world concepts belongs to them.
 
 The rewrite effort aims to preserve gameplay fidelity while modernizing the engine.
+The engine was ported phase by phase with byte-identical reports against a faithful Go translation of the C engine (`fhc`), which was retired once the port was complete; it is preserved at the `fhc-final` tag.
 
 ---
 

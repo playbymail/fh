@@ -5,24 +5,18 @@
 #   make test
 #   make clean
 #
-# Two binaries:
-#   fh  — idiomatic Go runner (ff/v4 CLI + ZombieZen SQLite store)
-#   fhc — byte-faithful C-port runner (internal/game CommandRunner)
+# One binary: fh, the Far Horizons engine (ff/v4 CLI + pluggable stores).
 
 
-.PHONY: all build build-fh build-fhc version test test-golden test-behaviour golden-ref tidy clean golden-rng help
+.PHONY: all build build-fh version test test-behaviour tidy clean golden-rng help
 
 all: build
 
-build: build-fh build-fhc
+build: build-fh
 
 build-fh:
 	mkdir -p dist/local
 	go build -o dist/local/fh ./cmd/fh
-
-build-fhc:
-	mkdir -p dist/local
-	go build -o dist/local/fhc ./cmd/fhc
 
 version:
 	go run ./cmd/fh version
@@ -30,23 +24,10 @@ version:
 test:
 	go test ./...
 
-# Run the C-parity golden tests (setup, turns 1-4 pipeline, scenarios). These compare
-# the Go port's output byte-for-byte against the C reference data in
-# testdata/cref; they skip automatically if that data has not been
-# generated (see golden-ref).
-test-golden:
-	go test ./internal/game/ -run MatchesC -v
-
-# Run the behaviour suite (#60): game invariants, dice-free rules and the
-# rates of random rules, on fh alone. It needs neither the C engine nor
-# testdata/cref; with them, it also checks its inputs and rates against them.
+# Run the behaviour suite (#60), the gate for fh's rules: game invariants,
+# dice-free rules and the rates of random rules.
 test-behaviour:
 	go test ./internal/engine/behaviour/ -v
-
-# Regenerate the C-engine reference data the golden tests compare against.
-# Requires the C engine built at ../Far-Horizons/build/fh.
-golden-ref:
-	sh testdata/cref/generate.sh
 
 tidy:
 	go mod tidy
@@ -59,14 +40,11 @@ clean:
 
 help:
 	@echo "Targets:"
-	@echo "  build             Build both binaries to dist/local/{fh,fhc}"
-	@echo "  build-fh          Build idiomatic Go runner to dist/local/fh"
-	@echo "  build-fhc         Build byte-faithful C-port runner to dist/local/fhc"
+	@echo "  build             Build fh to dist/local/fh"
+	@echo "  build-fh          Build fh to dist/local/fh"
 	@echo "  version           Run version command"
 	@echo "  test              Run all tests"
-	@echo "  test-golden       Run the C-parity golden tests (setup, turns 1-4, scenarios)"
 	@echo "  test-behaviour    Run fh's behaviour suite (invariants, rules, dice rates)"
-	@echo "  golden-ref        Regenerate C reference data (needs C engine)"
 	@echo "  tidy              Run 'go mod tidy'"
 	@echo "  golden-rng        Rebuild golden RNG test files"
 	@echo "  clean             Remove dist/local and dist/linux directories"
