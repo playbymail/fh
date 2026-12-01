@@ -315,6 +315,16 @@ The plan's work items as GitHub issues (all part of epic #1). Labels: `phase-2`,
   the ship classes BUILD and CONTINUE read), and BUILD of the X items, whose
   missing technology crashes fhc (fh refuses it for tech level).
 - Post-arrival: #25 / #26 / #27 — gate: coverage + defaults.
+  **Done**: the parsers for TEACH and TERRAFORM are in
+  `internal/engine/orders/postarrival.go` (TELESCOPE shares `ShipOrder`; the
+  other verbs share the pre-departure parsers), the phase in
+  `internal/engine/postarrival.go`, which runs the shared `orderPhase`
+  handlers, registered in `DefaultPhases`. `TestPhasesMatchFhcState` checks
+  its species, colony, ship and planet state and its message, EU-transfer,
+  knowledge-transfer and telescope-detection transactions against `fhc`.
+  TECH is refused unread, as in the C engine; and, as there, nothing sets
+  `post_arrival_phase`, so TRANSFER does not require a populated
+  destination.
 - Finish: #28, then #29 — full-pipeline re-verify; **completes Stage 1**.
 
 Every phase gate (#15 #18 #21 #24 #27 #29) depends on #59.

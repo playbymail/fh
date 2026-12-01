@@ -46,8 +46,9 @@ type orderPhase struct {
 	rand rng.Scoped
 	sp   *model.Species
 	log  logWrapper
-	// postArrival is set in the post-arrival phase, where TRANSFER needs a
-	// populated destination planet.
+	// postArrival would make TRANSFER need a populated destination planet.
+	// Like the C engine's post_arrival_phase, nothing sets it, not even the
+	// post-arrival phase.
 	postArrival bool
 	// value is the last number read, as get_value leaves it.
 	value int
@@ -130,6 +131,17 @@ func (p *orderPhase) run(e orders.Entry) {
 		p.transfer(e)
 	case orders.Unload:
 		p.unload(e)
+	case orders.Auto:
+		p.auto()
+	case orders.Teach:
+		p.teach(e)
+	case orders.Tech:
+		// The C engine's call to do_TECH_command is commented out.
+		p.ignore(e, orders.SectionPostArrival.InvalidReason())
+	case orders.Telescope:
+		p.telescope(e)
+	case orders.Terraform:
+		p.terraform(e)
 	}
 }
 

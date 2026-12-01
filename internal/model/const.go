@@ -22,6 +22,7 @@ const (
 	JP  = 8  // Jump Portal Units.
 	FM  = 9  // Forced Misjump Units.
 	FJ  = 10 // Forced Jump Units.
+	GT  = 11 // Gravitic Telescope Units.
 	FD  = 12 // Field Distortion Units.
 	TP  = 13 // Terraforming Plants.
 	GW  = 14 // Germ Warfare Bombs.
@@ -86,7 +87,9 @@ const (
 	ShipMishap               = 7  // A jump went wrong: a fail-safe unit was used, or the ship mis-jumped or self-destructed; or a ship was intercepted.
 	Assimilation             = 8  // A besieged colony taken over by the species that besieged it.
 	InterspeciesConstruction = 9  // Items or a ship one species built for another.
+	TelescopeDetection       = 10 // An alien ship noticed that a gravitic telescope observed it.
 	AlienJumpPortalUsage     = 11 // A ship jumped through another species' jump portal.
+	KnowledgeTransfer        = 12 // A species teaches another one of its technologies, up to a level.
 	LandingRequest           = 13 // A ship asks to land on another species' colony.
 	LootingEUTransfer        = 14 // Economic units looted from a colony wiped out by germ warfare.
 )

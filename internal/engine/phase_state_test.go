@@ -18,7 +18,7 @@ import (
 func TestPhasesMatchFhcState(t *testing.T) {
 	phasesRoot(t)
 	for _, run := range phaseRuns() {
-		for _, phase := range []string{engine.PhaseCombat, engine.PhasePreDeparture, engine.PhaseJump, engine.PhaseProduction, engine.PhaseStrike} {
+		for _, phase := range []string{engine.PhaseCombat, engine.PhasePreDeparture, engine.PhaseJump, engine.PhaseProduction, engine.PhasePostArrival, engine.PhaseStrike} {
 			h := newHarness(t, run, nil)
 			h.ingestPre(phase)
 			h.runPhase(phase)
@@ -57,6 +57,11 @@ func speciesDiff(got, want *model.Species) string {
 	g.Log, w.Log = nil, nil
 	g.Namplas, w.Namplas = nil, nil
 	g.Ships, w.Ships = nil, nil
+	// The JSON export lists species numbers only up to MaxSpecies, so the
+	// bits past it, which ENEMY n sets, are not in the snapshot.
+	for _, bits := range []*[model.NumContactWords]uint32{&g.Contact, &g.Ally, &g.Enemy} {
+		bits[model.NumContactWords-1] &= 1<<(model.MaxSpecies%32) - 1
+	}
 	if !reflect.DeepEqual(g, w) {
 		return "species record differs"
 	}
