@@ -72,6 +72,22 @@ func newRunCmd(rootFlags *ff.FlagSet) *ff.Command {
 	}
 }
 
+// newCreateLocationsCmd builds "create locations", fhc's name for the
+// locations phase: the same as `fh run locations`.
+func newCreateLocationsCmd(parent *ff.FlagSet) *ff.Command {
+	fs := ff.NewFlagSet("locations").SetParent(parent)
+	path := fs.StringLong("path", ".", "Path to the game directory")
+	return &ff.Command{
+		Name:      "locations",
+		Usage:     "fh create locations [--path GAMEDIR]",
+		ShortHelp: "Rebuild the locations index and update economic efficiency (same as fh run locations)",
+		Flags:     fs,
+		Exec: func(ctx context.Context, args []string) error {
+			return runPhase(ctx, *path, *path, engine.DefaultSeed, engine.PhaseLocations)
+		},
+	}
+}
+
 // runPhase runs one phase against the game in gameDir with the order files in
 // ordersDir. A species without an order file runs with no orders.
 func runPhase(ctx context.Context, gameDir, ordersDir string, seed uint64, phase string) error {

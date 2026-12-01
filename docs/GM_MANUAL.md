@@ -110,7 +110,8 @@ fh stats
 Notes:
 1. Specify the `--path` parameter if you're not in the game's folder.
 2. The `run` commands read each species' orders from `sp01.ord`, `sp02.ord`, … in the game's folder; use `--orders DIR` to read them from another folder. A species without an order file runs with no orders.
-3. Each phase draws its random numbers from `--seed` (default `1924085713`), the same seed `fhc` takes from `FH_SEED`.
+3. `fh create locations` is another name for `fh run locations`, as `fhc` calls it.
+4. Each phase draws its random numbers from `--seed` (default `1924085713`), the same seed `fhc` takes from `FH_SEED`.
 
 ## Replaying a Turn
 

@@ -35,22 +35,6 @@ func main() {
 	}
 }
 
-// notImpl is the Exec function for unimplemented command stubs.
-func notImpl(ctx context.Context, args []string) error {
-	return cerrs.ErrNotImplemented
-}
-
-// stub builds an unimplemented command whose flag set is parented to parent.
-func stub(parent *ff.FlagSet, name, usage, help string) *ff.Command {
-	return &ff.Command{
-		Name:      name,
-		Usage:     usage,
-		ShortHelp: help,
-		Flags:     ff.NewFlagSet(name).SetParent(parent),
-		Exec:      notImpl,
-	}
-}
-
 // requireFlags returns an error if any of the named flags were not set.
 func requireFlags(fs *ff.FlagSet, names ...string) error {
 	for _, name := range names {
@@ -96,7 +80,7 @@ func newCreateCmd(rootFlags *ff.FlagSet) *ff.Command {
 			newCreateGameCmd(createFlags),
 			newCreateGalaxyCmd(createFlags),
 			newCreateTemplatesCmd(createFlags),
-			stub(createFlags, "locations", "fh create locations", "Create locations data file and update economic efficiency in planets data file"),
+			newCreateLocationsCmd(createFlags),
 			newCreateOrdersCmd(createFlags),
 			newCreateReportsCmd(createFlags),
 			newCreateSpeciesCmd(createFlags),

@@ -57,7 +57,8 @@ func TestReplay(t *testing.T) {
 }
 
 // TestRunTurn runs every turn of the combat scenario through the `fh run`
-// subcommands, in the order fhc runs a turn, and checks that the reports
+// subcommands, in the order fhc runs a turn (the first locations phase as
+// `fh create locations`, which is the same phase), and checks that the reports
 // `fh create reports` then writes are byte-identical to the C engine's. It
 // skips when testdata/cref has not been generated.
 func TestRunTurn(t *testing.T) {
@@ -75,9 +76,12 @@ func TestRunTurn(t *testing.T) {
 			runFH(t, "create", "game", "--path", game, "--id", "combat", "--store-type", "sqlite")
 			runFH(t, "import", "json", "--path", game, "--dir", filepath.Join(cref, "phases", "combat", fmt.Sprintf("t%d", turn), "pre-locations"))
 			for _, phase := range [][]string{
-				{"locations"}, {"combat"}, {"pre-departure"}, {"jump"}, {"production"},
+				{"combat"}, {"pre-departure"}, {"jump"}, {"production"},
 				{"post-arrival"}, {"locations"}, {"combat", "--strike"}, {"finish"},
 			} {
+				if phase[0] == "combat" && len(phase) == 1 {
+					runFH(t, "create", "locations", "--path", game)
+				}
 				runFH(t, append(append([]string{"run"}, phase...), "--path", game, "--orders", orders)...)
 			}
 			runFH(t, "create", "reports", "--path", game, "--out", out)
