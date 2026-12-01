@@ -27,19 +27,19 @@ func openEngine(ctx context.Context, dir string, seed uint64) (*engine.Engine, f
 func newCreateGalaxyCmd(parent *ff.FlagSet) *ff.Command {
 	fs := ff.NewFlagSet("galaxy").SetParent(parent)
 	path := fs.StringLong("path", ".", "Path to the game directory")
-	species := fs.IntLong("species", 0, "Number of species")
-	stars := fs.IntLong("stars", 0, "Number of stars (default: suggested from --species)")
+	species := fs.IntLong("num-species", 0, "Number of species")
+	stars := fs.IntLong("stars", 0, "Number of stars (default: suggested from --num-species)")
 	radius := fs.IntLong("radius", 0, "Galactic radius in parsecs (default: suggested from --stars)")
 	suggest := fs.BoolLong("suggest-values", "Print the suggested number of stars and radius, and create nothing")
 	lessCrowded := fs.BoolLong("less-crowded", "Suggest 50% more stars")
 	seed := fs.Uint64Long("seed", engine.DefaultSeed, "Seed for the random numbers")
 	return &ff.Command{
 		Name:      "galaxy",
-		Usage:     "fh create galaxy --species N [--stars N] [--radius N] [--path GAMEDIR] [--seed N]",
+		Usage:     "fh create galaxy --num-species N [--stars N] [--radius N] [--path GAMEDIR] [--seed N]",
 		ShortHelp: "Create a new galaxy",
 		Flags:     fs,
 		Exec: func(ctx context.Context, args []string) error {
-			if err := requireFlags(fs, "species"); err != nil {
+			if err := requireFlags(fs, "num-species"); err != nil {
 				return err
 			}
 			o := engine.GalaxyOptions{Species: *species, Stars: *stars, Radius: *radius, LessCrowded: *lessCrowded}
@@ -109,11 +109,11 @@ func newCreateSpeciesCmd(parent *ff.FlagSet) *ff.Command {
 	fs := ff.NewFlagSet("species").SetParent(parent)
 	path := fs.StringLong("path", ".", "Path to the game directory")
 	cfg := fs.StringLong("config", "", "Species configuration file (.cfg text, or .json)")
-	radius := fs.IntLong("radius", 10, "Minimum distance in parsecs between home systems")
+	radius := fs.IntLong("min-distance", 10, "Minimum distance in parsecs between home systems")
 	seed := fs.Uint64Long("seed", engine.DefaultSeed, "Seed for the random numbers")
 	return &ff.Command{
 		Name:      "species",
-		Usage:     "fh create species --config FILE [--radius N] [--path GAMEDIR] [--seed N]",
+		Usage:     "fh create species --config FILE [--min-distance N] [--path GAMEDIR] [--seed N]",
 		ShortHelp: "Create species",
 		Flags:     fs,
 		Exec: func(ctx context.Context, args []string) error {
@@ -147,7 +147,7 @@ func newCreateSpeciesCmd(parent *ff.FlagSet) *ff.Command {
 func newCreateOrdersCmd(parent *ff.FlagSet) *ff.Command {
 	fs := ff.NewFlagSet("orders").SetParent(parent)
 	path := fs.StringLong("path", ".", "Path to the game directory")
-	ordersDir := fs.StringLong("orders", "", "Directory for the sp0X.ord order files (default: the game directory)")
+	ordersDir := fs.StringLong("orders", "", "Directory holding the sp0X.ord order files (default: the game directory)")
 	message := fs.StringLong("message", "", "Note added to the log of each species given default orders (default: noorders.txt in the game directory)")
 	return &ff.Command{
 		Name:      "orders",

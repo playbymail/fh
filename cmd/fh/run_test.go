@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/peterbourgon/ff/v4"
@@ -28,9 +29,9 @@ func runFH(t *testing.T, args ...string) {
 func TestGameWithFhAlone(t *testing.T) {
 	game := filepath.Join(t.TempDir(), "game")
 	runFH(t, "create", "game", "--path", game, "--id", "default", "--store-type", "json")
-	runFH(t, "create", "galaxy", "--path", game, "--species", "9")
+	runFH(t, "create", "galaxy", "--path", game, "--num-species", "9")
 	runFH(t, "create", "home-system-templates", "--path", game)
-	runFH(t, "create", "species", "--path", game, "--config", "../../testdata/behaviour/species.cfg", "--radius", "6")
+	runFH(t, "create", "species", "--path", game, "--config", "../../testdata/behaviour/species.cfg", "--min-distance", "6")
 
 	phases := [][]string{
 		{"combat"}, {"pre-departure"}, {"jump"}, {"production"},
@@ -110,4 +111,39 @@ func TestRunReadsDotEnv(t *testing.T) {
 			t.Errorf("%s: %v", dir, err)
 		}
 	}
+}
+
+// TestFlagNamesHaveOneMeaning checks that a flag name means the same thing on
+// every command, so that one FH_ environment variable, such as FH_PATH, never
+// sets two different things. Two flags with the same long name must have the
+// same help text, ignoring a trailing note in parentheses such as a default.
+func TestFlagNamesHaveOneMeaning(t *testing.T) {
+	rootFlags := ff.NewFlagSet("fh")
+	root := &ff.Command{Name: "fh", Flags: rootFlags, Subcommands: buildSubcommands(rootFlags)}
+	type use struct{ command, help string }
+	first := map[string]use{}
+	var walk func(cmd *ff.Command, path string)
+	walk = func(cmd *ff.Command, path string) {
+		path = strings.TrimSpace(path + " " + cmd.Name)
+		_ = cmd.Flags.WalkFlags(func(f ff.Flag) error {
+			name, ok := f.GetLongName()
+			if !ok {
+				return nil
+			}
+			help := f.GetUsage()
+			if i := strings.LastIndex(help, " ("); i >= 0 && strings.HasSuffix(help, ")") {
+				help = help[:i]
+			}
+			if prev, ok := first[name]; !ok {
+				first[name] = use{path, help}
+			} else if prev.help != help {
+				t.Errorf("--%s means %q in %q but %q in %q", name, prev.help, prev.command, help, path)
+			}
+			return nil
+		})
+		for _, sub := range cmd.Subcommands {
+			walk(sub, path)
+		}
+	}
+	walk(root, "")
 }

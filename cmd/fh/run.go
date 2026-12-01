@@ -18,7 +18,7 @@ func newRunCmd(rootFlags *ff.FlagSet) *ff.Command {
 	runFlags := ff.NewFlagSet("run").SetParent(rootFlags)
 	path := runFlags.StringLong("path", ".", "Path to the game directory")
 	ordersDir := runFlags.StringLong("orders", "", "Directory holding the sp0X.ord order files (default: the game directory)")
-	seed := runFlags.Uint64Long("seed", engine.DefaultSeed, "Seed for the phase's random numbers")
+	seed := runFlags.Uint64Long("seed", engine.DefaultSeed, "Seed for the random numbers")
 
 	// phaseCmd builds the subcommand for one phase. phase picks the phase to
 	// run from the subcommand's own flags.

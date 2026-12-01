@@ -18,7 +18,7 @@ func newImportCmd(rootFlags *ff.FlagSet) *ff.Command {
 	importFlags := ff.NewFlagSet("import").SetParent(rootFlags)
 
 	jsonFlags := ff.NewFlagSet("json").SetParent(importFlags)
-	path := jsonFlags.StringLong("path", "", "Path to the game directory (created by 'fh create game')")
+	path := jsonFlags.StringLong("path", "", "Path to the game directory")
 	dir := jsonFlags.StringLong("dir", ".", "Source directory holding galaxy.json, systems.json, species.NNN.json, sp0X.log")
 	jsonCmd := &ff.Command{
 		Name:      "json",
@@ -59,7 +59,7 @@ func newCreateReportsCmd(createFlags *ff.FlagSet) *ff.Command {
 	fs := ff.NewFlagSet("reports").SetParent(createFlags)
 	path := fs.StringLong("path", "", "Path to the game directory")
 	out := fs.StringLong("out", ".", "Output directory for reports")
-	species := fs.IntLong("species", 0, "Render only this species number (0 = all)")
+	species := fs.IntLong("species", 0, "Species number (0 = all)")
 	skipLog := fs.BoolLong("skip-log", "Omit the prepended prior-turn event log")
 
 	return &ff.Command{

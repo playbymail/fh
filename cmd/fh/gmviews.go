@@ -79,7 +79,7 @@ func newListCmd(rootFlags *ff.FlagSet) *ff.Command {
 
 	scannedFlags := ff.NewFlagSet("scanned").SetParent(listFlags)
 	scannedPath := scannedFlags.StringLong("path", ".", "Path to the game directory")
-	species := scannedFlags.IntLong("species", 0, "Species number to list for")
+	species := scannedFlags.IntLong("species", 0, "Species number")
 	scannedCmd := &ff.Command{
 		Name:      "scanned",
 		Usage:     "fh list scanned --species N [--path GAMEDIR]",
@@ -154,11 +154,11 @@ func newScanNearCmd(rootFlags *ff.FlagSet) *ff.Command {
 	x := fs.IntLong("x", 0, "X coordinate")
 	y := fs.IntLong("y", 0, "Y coordinate")
 	z := fs.IntLong("z", 0, "Z coordinate")
-	radius := fs.IntLong("radius", 0, "Radius in parsecs")
+	radius := fs.IntLong("range", 0, "Distance in parsecs from X Y Z to search")
 	systems := fs.BoolLong("systems", "List the star systems instead of ships and colonies")
 	return &ff.Command{
 		Name:      "scan-near",
-		Usage:     "fh scan-near --x N --y N --z N --radius N [--systems] [--path GAMEDIR]",
+		Usage:     "fh scan-near --x N --y N --z N --range N [--systems] [--path GAMEDIR]",
 		ShortHelp: "Display all ships and colonies near a location",
 		Flags:     fs,
 		Exec: func(ctx context.Context, args []string) error {

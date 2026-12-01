@@ -37,13 +37,13 @@ To create a new galaxy, follow these steps:
 
 ```bash
 # Create a roomy galaxy with 18 potential homeworlds
-fh create galaxy --path GAMEDIR --less-crowded --species=18
+fh create galaxy --path GAMEDIR --less-crowded --num-species=18
 
 # Create home system templates
 fh create home-system-templates --path GAMEDIR
 
 # Create species from configuration (.cfg text or .json)
-fh create species --path GAMEDIR --config=species.cfg --radius=6
+fh create species --path GAMEDIR --config=species.cfg --min-distance=6
 
 # Display statistics and the turn number
 fh stats --path GAMEDIR
@@ -142,7 +142,7 @@ fh scan N X Y Z
 
 # Every species' colonies and ships within R parsecs of X Y Z, or with
 # --systems, the star systems there, nearest first
-fh scan-near --x X --y Y --z Z --radius R [--systems]
+fh scan-near --x X --y Y --z Z --range R [--systems]
 
 # Game values, printed on one line: d_num_species, num_natural_wormholes,
 # num_planets, num_species, num_stars, radius, turn_number
@@ -168,7 +168,7 @@ The `fh create galaxy` command initializes a new game by populating the database
 
 The command accepts the following options:
 
-* --species=integer, required, defines the number of species
+* --num-species=integer, required, defines the number of species
 * --stars=integer, optional (defaults to a value based on the number of species)
 * --less-crowded, optional (defaults to false, not allowed with --stars)
 * --radius=integer, optional (defaults to a value based on the number of stars)

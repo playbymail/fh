@@ -13,7 +13,7 @@ import (
 // type defaults to binary; gamemasters pick binary, json, or sqlite.
 func newCreateGameCmd(parent *ff.FlagSet) *ff.Command {
 	fs := ff.NewFlagSet("game").SetParent(parent)
-	path := fs.StringLong("path", "", "Path to the game directory to create")
+	path := fs.StringLong("path", "", "Path to the game directory")
 	id := fs.StringLong("id", "", "Game ID")
 	name := fs.StringLong("name", "", "Human-readable game name (defaults to ID)")
 	storeType := fs.StringLong("store-type", string(store.StoreBinary), "Store backend: binary, json, or sqlite")

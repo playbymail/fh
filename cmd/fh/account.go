@@ -20,7 +20,7 @@ import (
 // in an existing, writable directory. fh never creates the directory.
 func newCreateDatabaseCmd(parent *ff.FlagSet) *ff.Command {
 	fs := ff.NewFlagSet("database").SetParent(parent)
-	path := fs.StringLong("db-path", "", "Existing, writable directory to create "+serverdb.DatabaseName+" in")
+	path := fs.StringLong("db-path", "", "Directory holding the server's database (must exist and be writable)")
 	return &ff.Command{
 		Name:      "database",
 		Usage:     "fh create database --db-path DIR",
@@ -50,7 +50,7 @@ func newCreateDatabaseCmd(parent *ff.FlagSet) *ff.Command {
 // read from the terminal, or from the first line of stdin, never from a flag.
 func newCreateAccountCmd(parent *ff.FlagSet) *ff.Command {
 	fs := ff.NewFlagSet("account").SetParent(parent)
-	path := fs.StringLong("db-path", "", "Directory holding the server's database, made by fh create database")
+	path := fs.StringLong("db-path", "", "Directory holding the server's database (made by fh create database)")
 	username := fs.StringLong("username", "", "Username the account signs in with")
 	displayName := fs.StringLong("display-name", "", "Display name (default: the username)")
 	email := fs.StringLong("email", "", "Optional email address")

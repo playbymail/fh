@@ -36,7 +36,7 @@ const (
 	scenariosDir  = "../../../testdata/scenarios"
 )
 
-// Every game starts from the same setup: `create galaxy --species=9`, the home system templates, and the
+// Every game starts from the same setup: `create galaxy --num-species=9`, the home system templates, and the
 // species of species.cfg at least six parsecs apart.
 const (
 	galaxySpecies = 9

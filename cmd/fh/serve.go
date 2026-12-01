@@ -20,7 +20,7 @@ import (
 func newServeCmd(parent *ff.FlagSet) *ff.Command {
 	fs := ff.NewFlagSet("serve").SetParent(parent)
 	addr := fs.StringLong("addr", "localhost:8080", "Address to listen on")
-	path := fs.StringLong("db-path", "", "Directory holding the server's database, made by fh create database")
+	path := fs.StringLong("db-path", "", "Directory holding the server's database (made by fh create database)")
 	memory := fs.BoolLong("memory", "Use a new in-memory database, gone when the server stops, instead of --db-path")
 
 	return &ff.Command{
