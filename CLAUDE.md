@@ -36,7 +36,7 @@ internal/
   engine/rng/      # deterministic PRNG + golden vectors
   engine/behaviour # the behaviour suite (#60), the gate for the game's rules
   data/store/      # the CLI's Store interface: SQLite (game.db), JSON and binary backends
-  data/serverdb/   # fh serve's database (farhorizons.db): its own schema, accounts, sessions
+  data/serverdb/   # fh serve's database (farhorizons.db): its own schema, accounts, sessions, games, turns, each game's world
   data/fhjson/     # the JSON state layout (galaxy.json, species.NNN.json, ...)
   model/           # the domain model (World, Species, ...)
   config/          # species configuration (.cfg text or JSON)
@@ -130,6 +130,27 @@ It is always `farhorizons.db` in the directory `--db-path` names, which must exi
 `fh serve` never creates the database: make it with `fh create database` (in `tmp/`, never the repository root).
 Opening it applies pending migrations, and refuses a file without fh's application ID (`FHDB`).
 Tests use private in-memory databases (`serverdb.OpenMemory("")`) so they can run in parallel.
+
+Its schema is the migration list in `internal/data/serverdb/schema.go`.
+Migration 2 rebuilds `account` so its IDs are never reused; migration 3 (both in `schema_games.go`) holds games, the accounts that run them, species, turns, orders, turn runs and each game's world.
+A species is an account playing in a game: the bridge between `account` and `game`.
+`species` is the species itself, which orders and world rows refer to; `species_player` is the account playing it from a turn on, dated like the world, so control can pass to another account.
+
+The `world_*` tables hold a game's `model.World` at every turn, with no copy of the world per turn.
+A fact that can change is a row dated with the turn it took effect (`turn_no`), and the row in effect at turn T is the one with the greatest `turn_no` that is not after T.
+A turn's rows are only what changed in it, and a row is never updated to end it.
+The comment on `gamesMigration` has the query and the four kinds of world table: fixed, dated, dated relation, and of one turn.
+A game has one open turn, whose rows are working data: setup during turn 0, later a turn run's candidate.
+Discarding a candidate deletes the open turn's world rows; releasing it sets `turn.released_at`.
+Nothing writes to the rows of a released turn, and players read as of the last released turn.
+
+The rules every server migration follows:
+
+- **No JSON columns.** A vector of the model is a table with a row per element, and a bitfield is a table with a row per related pair.
+- **No `CHECK` constraints.** The database holds keys, uniqueness and references; which values are valid is the engine's and the server's business.
+- **Soft deletion.** A row that stops applying is kept and marked `is_active = 0` (0 or 1), not deleted.
+- **IDs are never reused.** A generated `id` is `INTEGER PRIMARY KEY AUTOINCREMENT`; `TestIDsAreNeverReused` fails a table that is not.
+- **Effective dating, not copies.** State that changes over a game's turns is dated rows keyed by `turn_no`, never a snapshot per turn.
 
 **Do not confuse `game.db` and `farhorizons.db`.**
 `game.db` is the command line's database: one per game directory, made by `fh create game` with the SQLite store and opened through `store.Open`/`OpenSQLiteStore`.

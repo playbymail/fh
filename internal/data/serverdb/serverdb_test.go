@@ -72,7 +72,7 @@ func TestOpenPoolFails(t *testing.T) {
 }
 
 // TestOpen checks opening needs a writable directory, never
-// creates a file, opens only fh databases, and migrates an older one.
+// creates a file, and opens only fh databases.
 func TestOpen(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
@@ -118,24 +118,14 @@ func TestOpen(t *testing.T) {
 		t.Error("opened a database without fh's application ID")
 	}
 
-	// A database one migration behind is brought up to date on open.
+	// A database Create made opens. TestGamesMigrationKeepsAccounts checks
+	// one that is a migration behind is brought up to date.
 	dir = t.TempDir()
-	path = filepath.Join(dir, DatabaseName)
 	st, err := Create(dir)
 	if err != nil {
 		t.Fatal(err)
 	}
 	st.Close()
-	conn, err = sqlite.OpenConn(path, sqlite.OpenReadWrite)
-	if err != nil {
-		t.Fatal(err)
-	}
-	err = sqlitex.ExecuteScript(conn, `DROP TABLE session; DROP TABLE account; PRAGMA user_version = `+
-		strconv.Itoa(len(schema.Migrations)-1)+`;`, nil)
-	conn.Close()
-	if err != nil {
-		t.Fatal(err)
-	}
 	st, err = Open(dir)
 	if err != nil {
 		t.Fatal(err)
@@ -144,7 +134,7 @@ func TestOpen(t *testing.T) {
 		t.Errorf("schema version %s after open, want %d", v, len(schema.Migrations))
 	}
 	if _, err := st.CreateAccount(ctx, Account{Username: "orion"}, "pw"); err != nil {
-		t.Errorf("account table after migration: %v", err)
+		t.Errorf("account table of an opened database: %v", err)
 	}
 	st.Close()
 
