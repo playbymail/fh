@@ -47,20 +47,11 @@ func TestReplay(t *testing.T) {
 				args = append(args, "--orders", tc.orders)
 			}
 			runFH(t, args...)
-			for sp := 1; sp <= 4; sp++ {
-				name := fmt.Sprintf("sp%02d.rpt.t%d", sp, tc.turn)
-				got, err := os.ReadFile(filepath.Join(out, name))
-				if err != nil {
-					t.Fatal(err)
-				}
-				want, err := os.ReadFile(filepath.Join(cref, tc.ref, name))
-				if err != nil {
-					t.Fatal(err)
-				}
-				if !bytes.Equal(got, want) {
-					t.Errorf("%s differs from the C engine's (got %d bytes, want %d)", name, len(got), len(want))
-				}
+			names, _ := filepath.Glob(filepath.Join(out, fmt.Sprintf("sp*.rpt.t%d", tc.turn)))
+			if len(names) != 4 {
+				t.Fatalf("replay wrote %d reports, want 4", len(names))
 			}
+			runFH(t, "diff", "--reports", out, "--ref", filepath.Join(cref, tc.ref))
 		})
 	}
 }

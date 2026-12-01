@@ -122,6 +122,15 @@ Replay loads it into a scratch game, runs every phase listed under Running a Tur
 Orders come from `--orders` (default: the state directory) and random numbers from `--seed`, as for `fh run`.
 The same state, orders and seed always produce the same reports.
 
+While `fh` is being checked against `fhc`, compare its reports with `fhc`'s:
+
+```bash
+fh diff --ref FHC_REPORTS_DIR [--reports DIR]
+```
+
+It compares every `sp0X.rpt.tN` in `--reports` (default: the current folder) with the report of the same name in `--ref`, prints the first differing line of each report that differs, and fails if any differ.
+`fh diff` is removed when `fhc` is retired.
+
 ## Create Galaxy
 
 The `fh create galaxy` command initializes a new game by populating the database tables for:

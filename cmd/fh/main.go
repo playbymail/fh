@@ -66,6 +66,7 @@ func requireFlags(fs *ff.FlagSet, names ...string) error {
 func buildSubcommands(rootFlags *ff.FlagSet) []*ff.Command {
 	return []*ff.Command{
 		newCreateCmd(rootFlags),
+		newDiffCmd(rootFlags),
 		newExportCmd(rootFlags),
 		newImportCmd(rootFlags),
 		stub(rootFlags, "inspect", "fh inspect", "Inspect game state"),
