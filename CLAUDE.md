@@ -49,6 +49,7 @@ internal/
   web/             # fh serve's pages: html/template + htmx, one template per page
 docs/
   mockups/         # the static web prototype (design reference; fh mockup serves it)
+  web-vision.md    # what the web server is for: roles, pages, turn lifecycle, milestones (#62)
   web-data-map.md  # each web page -> the engine data it needs and what is missing
 testdata/
   scenarios/       # hand-written-order scenarios the behaviour suite plays
