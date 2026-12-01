@@ -115,6 +115,7 @@ Behind the `Store` interface.
 ```sh
 go run ./cmd/fh <command> ...          # the engine
 go run ./cmd/fh serve --db :memory:    # the web server on an empty in-memory database
+go run ./cmd/fh create database --db tmp/fh.db  # a persistent server database (the directory must exist)
 go build -o dist/local/fh ./cmd/fh     # or: make build
 go test ./...                          # all tests
 make test-behaviour                    # the behaviour suite, verbose
@@ -126,7 +127,14 @@ go fmt ./...                           # format
 browser in as that account, creating it if missing, with both server roles
 (or only those named, as in `?admin=1` or `?gm=1`). Open it in the browser, not
 with `curl`: for example `/__dev/log-me-in/ada@example.com?returnTo=/admin`.
-With any other database the route is 404.
+With any other database the route is 404. In an orb, `.amp/services.yaml`
+runs this server and its portal link signs you in.
+
+**The server database.** `fh serve` never creates a database file, and
+nothing creates a directory for one: make a persistent database with
+`fh create database` (under `tmp/`, never the repository root). Opening one
+applies pending migrations. Tests use private in-memory databases
+(`store.OpenMemoryStore("")`) so they can run in parallel.
 
 ## Tooling
 

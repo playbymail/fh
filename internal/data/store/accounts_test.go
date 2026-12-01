@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/sha256"
 	"errors"
-	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
@@ -19,8 +18,9 @@ import (
 // TestAccountPasswords checks the stored hash is bcrypt at MinCost, the
 // 72-byte limit, and that usernames are unique and matched without case.
 func TestAccountPasswords(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
-	st, err := OpenServerStore(filepath.Join(t.TempDir(), "fh.db"))
+	st, err := OpenMemoryStore("")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -70,6 +70,7 @@ func TestAccountPasswords(t *testing.T) {
 // pooled connection, takes concurrent writes, and is not shared with another
 // in-memory store.
 func TestMemoryDB(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	st, err := OpenServerStore(MemoryDB)
 	if err != nil {
@@ -117,8 +118,9 @@ func TestMemoryDB(t *testing.T) {
 
 // TestSessionTokenNotStored checks only the token's hash is kept.
 func TestSessionTokenNotStored(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
-	st, err := OpenServerStore(filepath.Join(t.TempDir(), "fh.db"))
+	st, err := OpenMemoryStore("")
 	if err != nil {
 		t.Fatal(err)
 	}

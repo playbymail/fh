@@ -79,6 +79,7 @@ func newCreateCmd(rootFlags *ff.FlagSet) *ff.Command {
 		Flags:     createFlags,
 		Subcommands: []*ff.Command{
 			newCreateAccountCmd(createFlags),
+			newCreateDatabaseCmd(createFlags),
 			newCreateGameCmd(createFlags),
 			newCreateGalaxyCmd(createFlags),
 			newCreateTemplatesCmd(createFlags),

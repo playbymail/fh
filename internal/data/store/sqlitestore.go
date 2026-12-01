@@ -2,9 +2,7 @@ package store
 
 import (
 	"context"
-	"crypto/rand"
 	"errors"
-	"fmt"
 	"io"
 	"os"
 	"strconv"
@@ -348,15 +346,24 @@ CREATE INDEX IF NOT EXISTS idx_session_account ON session(account_id);
 // openPool opens a migration-managed connection pool and blocks until all
 // migrations have been applied, surfacing any migration error.
 func openPool(dbPath string, flags sqlite.OpenFlags) (*sqlitemigration.Pool, error) {
+	// When the database cannot be opened, sqlitemigration reports it to
+	// OnError and retries for as long as Take waits, so a failed open would
+	// hang. The first error ends the wait instead.
+	ctx, cancel := context.WithCancelCause(context.Background())
+	defer cancel(nil)
 	pool := sqlitemigration.NewPool(dbPath, appSchema, sqlitemigration.Options{
 		Flags:       flags,
 		PrepareConn: prepareConn,
+		OnError:     func(err error) { cancel(err) },
 	})
 
 	// Take a connection to force migrations to complete and surface any error.
-	conn, err := pool.Take(context.Background())
+	conn, err := pool.Take(ctx)
 	if err != nil {
 		pool.Close()
+		if cause := context.Cause(ctx); cause != nil {
+			return nil, cause
+		}
 		return nil, err
 	}
 	pool.Put(conn)
@@ -380,40 +387,6 @@ func OpenSQLiteStore(dbPath string) (*SQLiteStore, error) {
 	}
 
 	return &SQLiteStore{pool: pool}, nil
-}
-
-// MemoryDB is the path OpenServerStore takes for a database kept only in
-// memory, for testing and development: it starts empty and is gone when the
-// store closes.
-const MemoryDB = ":memory:"
-
-// OpenServerStore opens the one SQLite database fh serve keeps everything in
-// (#79), creating it if it does not exist. MemoryDB opens a new in-memory
-// database instead.
-func OpenServerStore(dbPath string) (*SQLiteStore, error) {
-	memory := false
-	if dbPath == MemoryDB {
-		// A plain ":memory:" gives every pooled connection its own empty
-		// database. A named shared-cache database is one database for the
-		// whole pool; a random name keeps two stores in one process apart.
-		b := make([]byte, 8)
-		if _, err := rand.Read(b); err != nil {
-			return nil, err
-		}
-		dbPath = fmt.Sprintf("file:fh-%x?mode=memory&cache=shared", b)
-		memory = true
-	}
-	pool, err := openPool(dbPath, sqlite.OpenReadWrite|sqlite.OpenCreate|sqlite.OpenWAL|sqlite.OpenURI)
-	if err != nil {
-		return nil, errors.Join(cerrs.ErrSchemaUpgradeFailed, err)
-	}
-	return &SQLiteStore{pool: pool, memory: memory}, nil
-}
-
-// InMemory reports whether the store was opened as MemoryDB, so nothing in it
-// outlives the process.
-func (s *SQLiteStore) InMemory() bool {
-	return s.memory
 }
 
 // NewSQLiteStore creates a new SQLite store.

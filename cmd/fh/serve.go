@@ -20,11 +20,12 @@ import (
 func newServeCmd(parent *ff.FlagSet) *ff.Command {
 	fs := ff.NewFlagSet("serve").SetParent(parent)
 	addr := fs.StringLong("addr", "localhost:8080", "Address to listen on")
-	db := fs.StringLong("db", "", "Path to the server's SQLite database (created if missing), or :memory: for one that is gone when the server stops")
+	db := fs.StringLong("db", "", "Path to the server's database, made by fh create database; or :memory: (or :memory:NAME) for one that is gone when the server stops")
 
 	return &ff.Command{
 		Name:      "serve",
 		Usage:     "fh serve --db PATH|:memory: [--addr HOST:PORT]",
+		LongHelp:  "Serves the web front end. A database file must already exist (fh create database); serve never creates one. Pending schema migrations are applied when it opens.",
 		ShortHelp: "Serve the web front end",
 		Flags:     fs,
 		Exec: func(ctx context.Context, args []string) error {
@@ -33,10 +34,10 @@ func newServeCmd(parent *ff.FlagSet) *ff.Command {
 			}
 			st, err := store.OpenServerStore(*db)
 			if err != nil {
-				return fmt.Errorf("open %s: %w", *db, err)
+				return err
 			}
 			defer st.Close()
-			if *db == store.MemoryDB {
+			if st.InMemory() {
 				fmt.Println("fh: the database is in memory; everything in it is lost when the server stops")
 			}
 			h, err := web.New(st)

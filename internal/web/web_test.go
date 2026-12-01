@@ -18,27 +18,27 @@ import (
 
 const testPassword = "correct horse battery staple"
 
-// newTestServer returns the handler web.New makes on a new database, and the
-// database.
+// newTestServer returns the handler web.New makes on a new private
+// in-memory database, and the database.
 func newTestServer(t *testing.T) (http.Handler, *store.SQLiteStore) {
 	t.Helper()
-	return newServerOn(t, t.TempDir()+"/fh.db")
-}
-
-// newServerOn returns the handler web.New makes on the database at path, and
-// the database.
-func newServerOn(t *testing.T, path string) (http.Handler, *store.SQLiteStore) {
-	t.Helper()
-	st, err := store.OpenServerStore(path)
+	st, err := store.OpenMemoryStore("")
 	if err != nil {
 		t.Fatal(err)
 	}
+	return newServerOn(t, st), st
+}
+
+// newServerOn returns the handler web.New makes on st, and closes st when
+// the test ends.
+func newServerOn(t *testing.T, st *store.SQLiteStore) http.Handler {
+	t.Helper()
 	t.Cleanup(func() { st.Close() })
 	h, err := New(st)
 	if err != nil {
 		t.Fatal(err)
 	}
-	return h, st
+	return h
 }
 
 // addAccount creates an account with testPassword.
@@ -105,6 +105,7 @@ func signIn(t *testing.T, h http.Handler, username string) *http.Cookie {
 // whole document normally and as title plus body to htmx, and that every
 // link on every page leads somewhere, for an account that may see them all.
 func TestPages(t *testing.T) {
+	t.Parallel()
 	h, st := newTestServer(t)
 	addAccount(t, st, store.Account{Username: "root", Administrator: true, Gamemaster: true})
 	c := signIn(t, h, "root")
@@ -154,6 +155,7 @@ func TestPages(t *testing.T) {
 // gamemaster, an administrator, and an account with both server roles, and
 // that the header links only to the workspaces each may open.
 func TestAccess(t *testing.T) {
+	t.Parallel()
 	h, st := newTestServer(t)
 	type viewer struct {
 		name       string
@@ -236,6 +238,7 @@ func TestAccess(t *testing.T) {
 // TestSignIn checks signing in and out, the session cookie, the failures that
 // must look alike, throttling, and refused sessions.
 func TestSignIn(t *testing.T) {
+	t.Parallel()
 	h, st := newTestServer(t)
 	ctx := context.Background()
 	orion := addAccount(t, st, store.Account{Username: "Orion", DisplayName: "Orion Collective"})
@@ -353,12 +356,17 @@ func TestSignIn(t *testing.T) {
 // database is in memory, and otherwise signing in by username or email,
 // creating the account with the roles asked for.
 func TestDevLogIn(t *testing.T) {
-	h, _ := newTestServer(t)
+	t.Parallel()
+	file, err := store.CreateServerStore(t.TempDir() + "/fh.db")
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := newServerOn(t, file)
 	if resp, _ := get(t, h, "/__dev/log-me-in/ada?returnTo=/admin", nil, false); resp.StatusCode != http.StatusNotFound || sessionCookieOf(resp) != nil {
 		t.Fatalf("file database: status %d, want 404 and no session", resp.StatusCode)
 	}
 
-	h, st := newServerOn(t, store.MemoryDB)
+	h, st := newTestServer(t)
 	ctx := context.Background()
 	addAccount(t, st, store.Account{Username: "plain"})
 
