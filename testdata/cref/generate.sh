@@ -143,6 +143,12 @@ phase turn1 finish finish.log
 "$FH" show galaxy > show_galaxy.log 2>&1
 cp galaxy.map show_galaxy.map
 "$FH" show help > show_help.log 2>&1
+# scan and scan-near: SP 1's scan of its home system, everything near it, and
+# the systems near it (a radius that leaves out the first star, which
+# scan-near --systems would read before the planets, Far-Horizons#23).
+"$FH" scan 1 22 25 25 > scan_sp1.log 2>&1
+"$FH" scan-near --x=22 --y=25 --z=25 --radius=17 > scan_near.log 2>&1
+"$FH" scan-near --x=22 --y=25 --z=25 --radius=10 --systems > scan_near_systems.log 2>&1
 # export the post-turn-1 state to JSON (galaxy.json, systems.json,
 # species.NNN.json). The idiomatic `fh` engine ingests these (plus sp0X.log
 # and locations.dat) to validate its report renderer against this stage.
@@ -319,6 +325,16 @@ run_scenario_multi combat-orders 4
 # field-distorted ships. Both raise tech levels in a setup.txt.
 run_scenario_multi combat-planets 5
 run_scenario_multi combat-units 5
+# list scanned, scan and scan-near over combat-units' end state. SP 2's ship
+# Ghost is field-distorted, and it is an odd-numbered ship with a destination,
+# which scan-near leaves out (Far-Horizons#22).
+(
+	cd "$HERE/combat-units"
+	"$FH" list scanned --species=2 > list_scanned_sp2.log 2>&1
+	"$FH" scan 2 20 24 26 > scan_sp2.log 2>&1
+	"$FH" scan-near --x=20 --y=24 --z=26 --radius=10 > scan_near.log 2>&1
+	"$FH" scan-near --x=20 --y=24 --z=26 --radius=10 --systems > scan_near_systems.log 2>&1
+)
 # combat-outcomes: surprise, a fleet reaching its WITHDRAW percentage, a ship
 # on a disbanded colony, strike battles with ENGAGE 1-3, and attacks on an
 # ally (betrayal and auto_enemy, #73).

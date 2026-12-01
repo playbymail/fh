@@ -70,11 +70,11 @@ func buildSubcommands(rootFlags *ff.FlagSet) []*ff.Command {
 		newExportCmd(rootFlags),
 		newImportCmd(rootFlags),
 		stub(rootFlags, "inspect", "fh inspect", "Inspect game state"),
-		stub(rootFlags, "list", "fh list", "List game elements"),
+		newListCmd(rootFlags),
 		newReplayCmd(rootFlags),
 		newRunCmd(rootFlags),
-		stub(rootFlags, "scan", "fh scan", "Display a species-specific scan for a location"),
-		stub(rootFlags, "scan-near", "fh scan-near", "Display all ships and colonies near a location"),
+		newScanCmd(rootFlags),
+		newScanNearCmd(rootFlags),
 		newShowCmd(rootFlags),
 		newStatsCmd(rootFlags),
 		newTurnCmd(rootFlags),
@@ -138,25 +138,5 @@ func newExportCmd(rootFlags *ff.FlagSet) *ff.Command {
 		ShortHelp:   "Export game data to JSON for testing",
 		Flags:       exportFlags,
 		Subcommands: []*ff.Command{snapshotCmd},
-	}
-}
-
-// newShowCmd builds the "show" command and its subcommands.
-func newShowCmd(rootFlags *ff.FlagSet) *ff.Command {
-	showFlags := ff.NewFlagSet("show").SetParent(rootFlags)
-
-	return &ff.Command{
-		Name:      "show",
-		Usage:     "fh show <subcommand>",
-		ShortHelp: "Show game information",
-		Flags:     showFlags,
-		Subcommands: []*ff.Command{
-			stub(showFlags, "d-num-species", "fh show d-num-species", "Show maximum number of species"),
-			stub(showFlags, "num-natural-wormholes", "fh show num-natural-wormholes", "Show number of natural wormholes in cluster"),
-			stub(showFlags, "num-planets", "fh show num-planets", "Show number of planets in cluster"),
-			stub(showFlags, "num-species", "fh show num-species", "Show number of species in cluster"),
-			stub(showFlags, "num-stars", "fh show num-stars", "Show number of stars in cluster"),
-			stub(showFlags, "radius", "fh show radius", "Show radius of cluster"),
-		},
 	}
 }

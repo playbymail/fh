@@ -134,6 +134,36 @@ fh diff --ref FHC_REPORTS_DIR [--reports DIR]
 It compares every `sp0X.rpt.tN` in `--reports` (default: the current folder) with the report of the same name in `--ref`, prints the first differing line of each report that differs, and fails if any differ.
 `fh diff` is removed when `fhc` is retired.
 
+## Looking at a Game
+
+These commands only read the game; each takes `--path` like the others.
+
+```bash
+# Every system and its planets; --planets=false lists only the systems,
+# --wormholes adds a list of the natural wormholes
+fh list galaxy [--planets=false] [--wormholes]
+
+# The systems species N has visited, with LSNs, colonies and ships
+fh list scanned --species N
+
+# Species N's scan of the system at X Y Z, as a SCAN order shows it
+fh scan N X Y Z
+
+# Every species' colonies and ships within R parsecs of X Y Z, or with
+# --systems, the star systems there, nearest first
+fh scan-near --x X --y Y --z Z --radius R [--systems]
+
+# Game values, printed on one line: d_num_species, num_natural_wormholes,
+# num_planets, num_species, num_stars, radius, turn_number
+fh show num_stars num_planets radius
+
+# A crude map of the galaxy, or (without --ascii) a printable map written
+# to galaxy.map in the game's folder
+fh show galaxy [--ascii]
+```
+
+They print what `fhc` prints, including its bugs, until upstream fixes them: `scan-near` leaves out odd-numbered ships that have a destination (Far-Horizons#22), `scan-near --systems` shows each system's planets one orbit late (Far-Horizons#23), and `scan` and `scan-near` warn about coordinates outside the galaxy but carry on (Far-Horizons#24).
+
 ## Create Galaxy
 
 The `fh create galaxy` command initializes a new game by populating the database tables for:
