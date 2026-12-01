@@ -521,10 +521,11 @@ define a new one; run turns against a scratch copy; export the read helpers.
 1. **Event log and transactions accumulate across turns.** fh never clears `Species.Log` or `World.Transactions` (C's
    `fhclean` deleted them). Reports therefore repeat earlier turns' events under "EVENT LOG FOR TURN N-1", and the
    finish phase re-reads old transactions. Bug or intended (with clearing left to a future server step)? If a bug,
-   fixing it is a rule change for the behaviour suite.
+   fixing it is a rule change for the behaviour suite. Filed as #78.
 2. **Do players see all star positions?** The C game sent players the full star list and map (`doc/gm_sequence`,
    `tools/create_map.py`); fh's visibility data (`VisitedBy`) covers only visited systems. The mockup's player map
-   shows a subset of stars.
+   shows a subset of stars. **Decided: players see all stars** (positions and star data; planets still need a
+   visit).
 3. **Display words the engine lacks:** planet "type" (Rocky/Temperate/Gas giant/Ice), ship "class" as role (Scout/
    Transport/Warship) rather than `ShipAbbr` codes, ship "Damaged" (fh has only `Age`, which combat raises). Derive
    (which rules?) or show engine values?
@@ -536,8 +537,9 @@ define a new one; run turns against a scratch copy; export the read helpers.
    fields must be checked" and leaves out both. Starting MI/MA are fixed at 10.
 7. **Engine binary / game storage settings:** with the engine in-process, "Engine binary" is not needed. Storage root
    plus game directory per game fits `store.Open(dir)`. Which backend should `fh serve` games use? The history tables
-   exist only in SQLite.
+   exist only in SQLite. **Decided: `fh serve` uses the SQLite store only.**
 8. **Turn labels:** fh's `TurnNumber` after processing is the *next* turn (report "START OF TURN 9" = mockup "released
-   turn 8"). Pick one convention for the UI.
+   turn 8"). **Decided: label turns the way the mockup does**, so the UI shows `TurnNumber − 1` as the released
+   turn and `TurnNumber` as the turn whose orders are due.
 9. **"Known planets" and "Unknown" per planet:** in fh a visit reveals every planet in the system. Partial knowledge
    of a system would be a new rule.
