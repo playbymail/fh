@@ -1,0 +1,17 @@
+{{define "title"}}Audit log{{end}}
+{{define "main"}}
+<div class="crumb">Administration / prototype</div>
+<h1>Audit log</h1>
+<p class="lead">Administrative and security actions.</p>
+<div id="toast" class="notice" hidden role="status"></div>
+<section class="panel">
+<h2>Events</h2>
+<div class="scroll">
+<table id="rows">
+<thead>
+<tr><th>Time</th><th>Actor</th><th>Action</th></tr></thead>
+<tbody>
+<tr><td>Dec 1 08:12</td><td>admin</td><td>Generated account invitation</td></tr>
+<tr><td>Nov 30 19:32</td><td>Morgan</td><td>Released Gamma turn 8</td></tr>
+<tr><td>Nov 29 10:10</td><td>admin</td><td>Granted GM role</td></tr></tbody></table></div></section>
+{{end}}

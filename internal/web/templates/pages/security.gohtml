@@ -1,0 +1,16 @@
+{{define "title"}}Security{{end}}
+{{define "main"}}
+<div class="crumb">Account / prototype</div>
+<h1>Security</h1>
+<p class="lead">Manage active sessions.</p>
+<div id="toast" class="notice" hidden role="status"></div>
+<section class="panel">
+<h2>Sessions</h2>
+<div class="scroll">
+<table id="rows">
+<thead>
+<tr><th>Device</th><th>Last activity</th><th>Action</th></tr></thead>
+<tbody>
+<tr><td>This browser</td><td>Now</td><td>Current</td></tr>
+<tr><td>Laptop</td><td>Yesterday</td><td><button class="" data-demo="Prototype only — Revoke was not executed.">Revoke</button></td></tr></tbody></table></div><button class="" data-demo="Prototype only — Sign out all other sessions was not executed.">Sign out all other sessions</button></section>
+{{end}}

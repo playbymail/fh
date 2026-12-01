@@ -1,0 +1,25 @@
+{{define "title"}}New Providence{{end}}
+{{define "main"}}
+<div class="crumb">Player / prototype</div>
+<h1>New Providence</h1>
+<p class="lead">Planet 2 · (14, 8, −3) · Owned colony.</p>
+<div id="toast" class="notice" hidden role="status"></div>
+<div class="grid">
+<section class="panel">
+<h2>Population units</h2><span class="metric">12</span><small>Sample</small></section>
+<section class="panel">
+<h2>Mining base</h2><span class="metric">25</span><small>Sample</small></section>
+<section class="panel">
+<h2>Manufacturing base</h2><span class="metric">20</span><small>Sample</small></section></div>
+<section class="panel">
+<h2>Inventory</h2>
+<div class="scroll">
+<table id="rows">
+<thead>
+<tr><th>Item</th><th>Quantity</th></tr></thead>
+<tbody>
+<tr><td>Colonist units</td><td>8</td></tr>
+<tr><td>Industrial units</td><td>4</td></tr>
+<tr><td>Raw materials</td><td>35</td></tr></tbody></table></div></section>
+<div class="toolbar"><a class="button " href="/player-planet">Inspect planet</a> <a class="button " href="/player-orders">Prepare orders</a></div>
+{{end}}

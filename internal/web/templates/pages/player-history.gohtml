@@ -1,0 +1,17 @@
+{{define "title"}}Turn history{{end}}
+{{define "main"}}
+<div class="crumb">Player / prototype</div>
+<h1>Turn history</h1>
+<p class="lead">Optional feature: browse immutable released reports.</p>
+<div id="toast" class="notice" hidden role="status"></div>
+<section class="panel">
+<h2>Released turns</h2>
+<div class="scroll">
+<table id="rows">
+<thead>
+<tr><th>Turn</th><th>Released</th><th>Action</th></tr></thead>
+<tbody>
+<tr><td>8</td><td>Nov 30</td><td><a class="button " href="/player-report">Read</a></td></tr>
+<tr><td>7</td><td>Nov 23</td><td><a class="button " href="/player-report">Read sample</a></td></tr>
+<tr><td>0</td><td>Oct 4</td><td><a class="button " href="/player-report">Read sample</a></td></tr></tbody></table></div></section>
+{{end}}

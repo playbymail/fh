@@ -1,0 +1,27 @@
+{{define "title"}}Administration{{end}}
+{{define "main"}}
+<div class="crumb">Administration / prototype</div>
+<h1>Administration</h1>
+<p class="lead">Server operations and access management.</p>
+<div id="toast" class="notice" hidden role="status"></div>
+<div class="grid">
+<section class="panel">
+<h2>Accounts</h2><span class="metric">42</span><small>3 pending invitations</small></section>
+<section class="panel">
+<h2>Games</h2><span class="metric">5</span><small>3 active</small></section>
+<section class="panel">
+<h2>Jobs</h2><span class="metric">0</span><small>No failed jobs</small></section></div>
+<div class="grid">
+<section class="panel">
+<h2>Accounts</h2>
+<p>Manage server access.</p><a class="button " href="/admin-accounts">Open</a></section>
+<section class="panel">
+<h2>Games</h2>
+<p>Inspect hosted games.</p><a class="button " href="/admin-games">Open</a></section>
+<section class="panel">
+<h2>Jobs</h2>
+<p>Review engine runs.</p><a class="button " href="/admin-jobs">Open</a></section>
+<section class="panel">
+<h2>Backups</h2>
+<p>Recovery checkpoints.</p><a class="button " href="/admin-backups">Open</a></section></div>
+{{end}}

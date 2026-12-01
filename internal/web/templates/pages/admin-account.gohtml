@@ -1,0 +1,23 @@
+{{define "title"}}Account · orion{{end}}
+{{define "main"}}
+<div class="crumb">Administration / prototype</div>
+<h1>Account · orion</h1>
+<p class="lead">Account details and permissions.</p>
+<div id="toast" class="notice" hidden role="status"></div>
+<section class="panel">
+<h2>Identity</h2>
+<form>
+<label>Username</label><input value="orion">
+<label>Display name</label><input value="Orion">
+<label>Email</label><input value="Not provided"></form>
+<div class="toolbar"><button class="" data-demo="Prototype only — Save was not executed.">Save</button> <a class="button " href="/admin-reset">Initiate password reset</a> <button class="danger" data-demo="Prototype only — Disable account was not executed.">Disable account</button></div></section>
+<section class="panel">
+<h2>Memberships</h2>
+<div class="scroll">
+<table id="rows">
+<thead>
+<tr><th>Game</th><th>Role</th></tr></thead>
+<tbody>
+<tr><td>Gamma</td><td>Player</td></tr>
+<tr><td>Delta</td><td>Invited</td></tr></tbody></table></div></section>
+{{end}}

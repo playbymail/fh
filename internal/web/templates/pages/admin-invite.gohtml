@@ -1,0 +1,16 @@
+{{define "title"}}Invite account{{end}}
+{{define "main"}}
+<div class="crumb">Administration / prototype</div>
+<h1>Invite account</h1>
+<p class="lead">Email is optional. Copy the invitation into a private Discord message.</p>
+<div id="toast" class="notice" hidden role="status"></div>
+<section class="panel">
+<h2>Invitation</h2>
+<form>
+<label>Suggested username</label><input value="nova">
+<label>Email (optional)</label><input value="">
+<label>Expires in days</label><input value="7"></form>
+<label><input type="checkbox"> Grant gamemaster privileges</label>
+<div class="toolbar"><button class="" data-demo="Prototype only — Generate invitation was not executed.">Generate invitation</button> <button class="secondary" data-demo="Prototype only — Send via Mailgun was not executed.">Send via Mailgun</button></div>
+<label>Sample generated link</label><input id="invite" readonly value="https://fh.example.invalid/invite/DEMO-TOKEN"><button data-copy="#invite">Copy link</button> <a href="/accept-invite">Preview recipient page</a></section>
+{{end}}

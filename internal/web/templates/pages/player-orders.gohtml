@@ -1,0 +1,32 @@
+{{define "title"}}Orders · Turn 9{{end}}
+{{define "main"}}
+<div class="crumb">Player / prototype</div>
+<h1>Orders · Turn 9</h1>
+<p class="lead">Draft and submit before December 13.</p>
+<div id="toast" class="notice" hidden role="status"></div>
+<section class="panel">
+<h2>Order editor</h2>
+<textarea id="orders" spellcheck="false">START COMBAT
+END
+
+START PRE-DEPARTURE
+END
+
+START JUMPS
+END
+
+START PRODUCTION
+END</textarea>
+<label>Upload order file</label><input type="file" accept=".txt,.ord">
+<div class="toolbar"><button class="" data-demo="Prototype only — Save draft was not executed.">Save draft</button> <button class="" data-demo="Prototype only — Validate was not executed.">Validate</button> <button data-copy="#orders">Copy orders</button> <button class="" data-demo="Prototype only — Submit orders was not executed.">Submit orders</button></div>
+<p class="muted">Sample syntax only; no engine validation.</p></section>
+<section class="panel">
+<h2>Submission history</h2>
+<div class="scroll">
+<table id="rows">
+<thead>
+<tr><th>Revision</th><th>Status</th></tr></thead>
+<tbody>
+<tr><td>Draft</td><td><span class="pill warn">Not submitted</span></td></tr>
+<tr><td>Previous</td><td>Withdrawn</td></tr></tbody></table></div><button class="" data-demo="Prototype only — Withdraw submission was not executed.">Withdraw submission</button></section>
+{{end}}

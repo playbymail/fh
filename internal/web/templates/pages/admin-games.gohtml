@@ -1,0 +1,17 @@
+{{define "title"}}Hosted games{{end}}
+{{define "main"}}
+<div class="crumb">Administration / prototype</div>
+<h1>Hosted games</h1>
+<p class="lead">Operational metadata, not private gameplay information.</p>
+<div id="toast" class="notice" hidden role="status"></div>
+<section class="panel">
+<h2>Games</h2>
+<div class="scroll">
+<table id="rows">
+<thead>
+<tr><th>Game</th><th>GM</th><th>State</th><th>Turn</th></tr></thead>
+<tbody>
+<tr><td>Gamma</td><td>Morgan</td><td><span class="pill ">Active</span></td><td>8</td></tr>
+<tr><td>Delta</td><td>Morgan</td><td><span class="pill warn">Setup</span></td><td>0</td></tr>
+<tr><td>Epsilon</td><td>Alex</td><td><span class="pill ">Ended</span></td><td>24</td></tr></tbody></table></div><a class="button " href="/admin-gms">Manage GM assignments</a></section>
+{{end}}

@@ -1,0 +1,17 @@
+{{define "title"}}Backups{{end}}
+{{define "main"}}
+<div class="crumb">Administration / prototype</div>
+<h1>Backups</h1>
+<p class="lead">Check recovery readiness.</p>
+<div id="toast" class="notice" hidden role="status"></div>
+<section class="panel">
+<h2>Snapshots</h2>
+<div class="scroll">
+<table id="rows">
+<thead>
+<tr><th>Snapshot</th><th>Created</th><th>Status</th></tr></thead>
+<tbody>
+<tr><td>Server metadata</td><td>Dec 1 02:00</td><td><span class="pill ">Verified</span></td></tr>
+<tr><td>Gamma turn 8</td><td>Nov 30</td><td><span class="pill ">Verified</span></td></tr></tbody></table></div>
+<div class="toolbar"><button class="" data-demo="Prototype only — Create backup was not executed.">Create backup</button> <button class="" data-demo="Prototype only — Download manifest was not executed.">Download manifest</button></div></section>
+{{end}}

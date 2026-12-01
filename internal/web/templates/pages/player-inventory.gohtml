@@ -1,0 +1,17 @@
+{{define "title"}}Inventory{{end}}
+{{define "main"}}
+<div class="crumb">Player / prototype</div>
+<h1>Inventory</h1>
+<p class="lead">Find items across your owned assets.</p>
+<div id="toast" class="notice" hidden role="status"></div>
+<section class="panel">
+<h2>Items</h2><input placeholder="Filter this table…" data-filter="#rows" aria-label="Filter table">
+<div class="scroll">
+<table id="rows">
+<thead>
+<tr><th>Item</th><th>Quantity</th><th>Location</th></tr></thead>
+<tbody>
+<tr><td>Colonist units</td><td>8</td><td><a href="/player-colony">New Providence</a></td></tr>
+<tr><td>Industrial units</td><td>4</td><td><a href="/player-colony">New Providence</a></td></tr>
+<tr><td>Raw materials</td><td>35</td><td><a href="/player-colony">New Providence</a></td></tr></tbody></table></div></section>
+{{end}}

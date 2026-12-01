@@ -1,0 +1,18 @@
+{{define "title"}}Gamemasters{{end}}
+{{define "main"}}
+<div class="crumb">Administration / prototype</div>
+<h1>Gamemasters</h1>
+<p class="lead">Grant or revoke server-wide game creation privileges.</p>
+<div id="toast" class="notice" hidden role="status"></div>
+<section class="panel">
+<h2>Gamemasters</h2>
+<div class="scroll">
+<table id="rows">
+<thead>
+<tr><th>Account</th><th>Games managed</th><th>Action</th></tr></thead>
+<tbody>
+<tr><td>Morgan</td><td>2</td><td><button class="" data-demo="Prototype only — Revoke was not executed.">Revoke</button></td></tr>
+<tr><td>Alex</td><td>1</td><td><button class="" data-demo="Prototype only — Revoke was not executed.">Revoke</button></td></tr></tbody></table></div>
+<form>
+<label>Account to promote</label><input value=""></form><button class="" data-demo="Prototype only — Grant privileges was not executed.">Grant privileges</button><button class="" data-demo="Prototype only — Transfer game ownership was not executed.">Transfer game ownership</button></section>
+{{end}}

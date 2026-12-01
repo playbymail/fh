@@ -1,0 +1,11 @@
+{{define "title"}}Password recovery · orion{{end}}
+{{define "main"}}
+<div class="crumb">Administration / prototype</div>
+<h1>Password recovery · orion</h1>
+<p class="lead">Verify the recipient outside the application before sharing the link.</p>
+<div id="toast" class="notice" hidden role="status"></div>
+<section class="panel">
+<h2>Reset link</h2>
+<p>No email is registered. Deliver the link privately via Discord.</p><button class="" data-demo="Prototype only — Generate single-use reset was not executed.">Generate single-use reset</button>
+<label>Sample reset link</label><input id="resetlink" readonly value="https://fh.example.invalid/reset/DEMO-TOKEN"><button data-copy="#resetlink">Copy link</button> <a href="/reset">Preview reset page</a></section>
+{{end}}

@@ -45,6 +45,9 @@ internal/
   model/           # the domain model (World, Species, ...)
   config/          # species configuration (.cfg text or JSON)
   cerrs/           # error helpers
+  web/             # fh serve's pages: html/template + htmx, one template per page
+docs/
+  mockups/         # the static web prototype (design reference; fh mockup serves it)
 testdata/
   scenarios/       # hand-written-order scenarios the behaviour suite plays
   behaviour/       # species.cfg every behaviour game is set up from

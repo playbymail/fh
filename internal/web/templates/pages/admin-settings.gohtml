@@ -1,0 +1,15 @@
+{{define "title"}}Server settings{{end}}
+{{define "main"}}
+<div class="crumb">Administration / prototype</div>
+<h1>Server settings</h1>
+<p class="lead">Operational configuration; secrets are never displayed.</p>
+<div id="toast" class="notice" hidden role="status"></div>
+<section class="panel">
+<h2>Mailgun and storage</h2>
+<form>
+<label>Mailgun domain</label><input value="mg.example.invalid">
+<label>Sender</label><input value="Far Horizons">
+<label>Game storage</label><input value="/srv/fh/games">
+<label>Engine binary</label><input value="/usr/local/bin/fh"></form>
+<div class="toolbar"><button class="" data-demo="Prototype only — Save settings was not executed.">Save settings</button> <button class="" data-demo="Prototype only — Test Mailgun was not executed.">Test Mailgun</button></div></section>
+{{end}}

@@ -1,0 +1,16 @@
+{{define "title"}}Account invitations{{end}}
+{{define "main"}}
+<div class="crumb">Administration / prototype</div>
+<h1>Account invitations</h1>
+<p class="lead">Review outstanding and redeemed tokens.</p>
+<div id="toast" class="notice" hidden role="status"></div>
+<section class="panel">
+<h2>Invitations</h2>
+<div class="scroll">
+<table id="rows">
+<thead>
+<tr><th>Recipient</th><th>Expires</th><th>Status</th><th>Action</th></tr></thead>
+<tbody>
+<tr><td>nova</td><td>Dec 8</td><td><span class="pill warn">Pending</span></td><td><button class="" data-demo="Prototype only — Revoke was not executed.">Revoke</button></td></tr>
+<tr><td>orion</td><td>Nov 20</td><td><span class="pill ">Redeemed</span></td><td>—</td></tr></tbody></table></div><a class="button " href="/admin-invite">New invitation</a></section>
+{{end}}

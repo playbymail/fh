@@ -1,0 +1,36 @@
+{{/* layout wraps every page template. A page defines "title" and "main". */}}
+{{define "document"}}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{template "title" .}} · Far Horizons</title>
+<link rel="stylesheet" href="/static/style.css">
+<script src="/static/htmx.min.js" defer></script>
+<script src="/static/app.js" defer></script>
+</head>
+<body hx-boost="true">
+{{template "body" .}}
+</body>
+</html>
+{{end}}
+
+{{/* boosted is the response to an htmx request: htmx takes the title and swaps the body. */}}
+{{define "boosted"}}<title>{{template "title" .}} · Far Horizons</title>
+{{template "body" .}}
+{{end}}
+
+{{define "body"}}<header><a href="/"><strong>◈ FAR HORIZONS</strong></a><nav><a href="/dashboard">Account</a><a href="/admin">Admin</a><a href="/gm">GM</a><a href="/player">Player</a></nav></header>
+<div class="shell">
+<aside>
+<h4>{{.Workspace.Name}}</h4>
+{{- range .Workspace.Nav}}
+<a{{if eq .Page $.Page}} class="active"{{end}} href="{{.Href}}">{{.Label}}</a>
+{{- end}}
+</aside>
+<main>
+{{template "main" .}}
+<div class="footer">FAR HORIZONS · STATIC DESIGN PROTOTYPE · Fictional game data; no live engine or authentication.</div>
+</main>
+</div>
+{{end}}

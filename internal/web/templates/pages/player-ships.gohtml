@@ -1,0 +1,17 @@
+{{define "title"}}Starship registry{{end}}
+{{define "main"}}
+<div class="crumb">Player / prototype</div>
+<h1>Starship registry</h1>
+<p class="lead">Search and examine owned ships.</p>
+<div id="toast" class="notice" hidden role="status"></div>
+<section class="panel">
+<h2>Fleet</h2><input placeholder="Filter this table…" data-filter="#rows" aria-label="Filter table">
+<div class="scroll">
+<table id="rows">
+<thead>
+<tr><th>Ship</th><th>Class</th><th>Location</th><th>Status</th></tr></thead>
+<tbody>
+<tr><td><a href="/player-ship">Pathfinder</a></td><td>Scout</td><td>14, 8, −3</td><td><span class="pill ">Ready</span></td></tr>
+<tr><td><a href="/player-ship">Pioneer</a></td><td>Transport</td><td>4, 2, 7</td><td><span class="pill ">Ready</span></td></tr>
+<tr><td><a href="/player-ship">Vanguard</a></td><td>Warship</td><td>14, 8, −3</td><td><span class="pill warn">Damaged</span></td></tr></tbody></table></div></section>
+{{end}}

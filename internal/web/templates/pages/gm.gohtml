@@ -1,0 +1,36 @@
+{{define "title"}}Gamma · Game dashboard{{end}}
+{{define "main"}}
+<div class="crumb">Gamemaster / prototype</div>
+<h1>Gamma · Game dashboard</h1>
+<p class="lead">Released turn 8 · Collecting orders for turn 9.</p>
+<div id="toast" class="notice" hidden role="status"></div>
+<div class="grid">
+<section class="panel">
+<h2>Active species</h2><span class="metric">18</span><small>2 inactive</small></section>
+<section class="panel">
+<h2>Orders received</h2><span class="metric">15/18</span><small>3 outstanding</small></section>
+<section class="panel">
+<h2>Validation errors</h2><span class="metric">2</span><small>Needs review</small></section></div>
+<section class="panel">
+<h2>Turn readiness</h2>
+<div class="bar"><span style="width:83%"></span></div>
+<div class="scroll">
+<table id="rows">
+<thead>
+<tr><th>Species</th><th>Orders</th><th>Validation</th></tr></thead>
+<tbody>
+<tr><td><a href="/gm-species">Orion Collective</a></td><td><span class="pill ">Received</span></td><td>Valid</td></tr>
+<tr><td>Hegemony</td><td><span class="pill ">Received</span></td><td>2 errors</td></tr>
+<tr><td>Nexus</td><td><span class="pill warn">Missing</span></td><td>—</td></tr></tbody></table></div>
+<div class="toolbar"><a class="button " href="/gm-orders">Review orders</a> <a class="button " href="/gm-process">Lock and process</a></div></section>
+<div class="grid">
+<section class="panel">
+<h2>Galaxy</h2>
+<p>Inspect the complete map.</p><a class="button " href="/gm-galaxy">Open</a></section>
+<section class="panel">
+<h2>Players</h2>
+<p>Manage participation.</p><a class="button " href="/gm-players">Open</a></section>
+<section class="panel">
+<h2>History</h2>
+<p>Review releases.</p><a class="button " href="/gm-history">Open</a></section></div>
+{{end}}

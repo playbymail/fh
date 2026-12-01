@@ -1,0 +1,17 @@
+{{define "title"}}Known star systems{{end}}
+{{define "main"}}
+<div class="crumb">Player / prototype</div>
+<h1>Known star systems</h1>
+<p class="lead">Search your catalog of known space.</p>
+<div id="toast" class="notice" hidden role="status"></div>
+<section class="panel">
+<h2>Systems</h2><input placeholder="Filter this table…" data-filter="#rows" aria-label="Filter table">
+<div class="scroll">
+<table id="rows">
+<thead>
+<tr><th>Coordinates</th><th>Star</th><th>Last observed</th><th>Known planets</th></tr></thead>
+<tbody>
+<tr><td><a href="/player-system">14, 8, −3</a></td><td>G</td><td>8</td><td>5</td></tr>
+<tr><td><a href="/player-system">4, 2, 7</a></td><td>K</td><td>8</td><td>4</td></tr>
+<tr><td><a href="/player-system">11, −4, 8</a></td><td>M</td><td>5</td><td>2</td></tr></tbody></table></div></section>
+{{end}}

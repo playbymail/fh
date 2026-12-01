@@ -1,0 +1,20 @@
+{{define "title"}}Diplomacy{{end}}
+{{define "main"}}
+<div class="crumb">Player / prototype</div>
+<h1>Diplomacy</h1>
+<p class="lead">Known contacts and received messages.</p>
+<div id="toast" class="notice" hidden role="status"></div>
+<section class="panel">
+<h2>Relations</h2>
+<div class="scroll">
+<table id="rows">
+<thead>
+<tr><th>Species</th><th>Status</th><th>Last contact</th></tr></thead>
+<tbody>
+<tr><td>Hegemony</td><td>Neutral</td><td>Turn 8</td></tr>
+<tr><td>Nexus</td><td>Unknown</td><td>Turn 4</td></tr></tbody></table></div></section>
+<section class="panel">
+<h2>Messages</h2>
+<p>Turn 8 · Hegemony: Greetings from our delegation.</p>
+<p class="muted">Send diplomatic orders through the order editor.</p><a class="button " href="/player-orders">Prepare orders</a></section>
+{{end}}

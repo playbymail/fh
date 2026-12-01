@@ -1,0 +1,18 @@
+{{define "title"}}Accounts{{end}}
+{{define "main"}}
+<div class="crumb">Administration / prototype</div>
+<h1>Accounts</h1>
+<p class="lead">Search and manage account holders.</p>
+<div id="toast" class="notice" hidden role="status"></div>
+<div class="toolbar"><a class="button " href="/admin-invite">Invite account</a></div>
+<section class="panel">
+<h2>Account registry</h2><input placeholder="Filter this table…" data-filter="#rows" aria-label="Filter table">
+<div class="scroll">
+<table id="rows">
+<thead>
+<tr><th>Username</th><th>Role</th><th>Status</th><th>Games</th></tr></thead>
+<tbody>
+<tr><td><a href="/admin-account">orion</a></td><td>Player</td><td><span class="pill ">Active</span></td><td>2</td></tr>
+<tr><td><a href="/admin-account">morgan</a></td><td>Gamemaster</td><td><span class="pill ">Active</span></td><td>3</td></tr>
+<tr><td><a href="/admin-account">nova</a></td><td>Account</td><td><span class="pill warn">Disabled</span></td><td>0</td></tr></tbody></table></div></section>
+{{end}}

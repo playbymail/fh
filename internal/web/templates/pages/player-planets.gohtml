@@ -1,0 +1,17 @@
+{{define "title"}}Surveyed planets{{end}}
+{{define "main"}}
+<div class="crumb">Player / prototype</div>
+<h1>Surveyed planets</h1>
+<p class="lead">Compare the planets your species knows about.</p>
+<div id="toast" class="notice" hidden role="status"></div>
+<section class="panel">
+<h2>Planet catalog</h2><input placeholder="Filter this table…" data-filter="#rows" aria-label="Filter table">
+<div class="scroll">
+<table id="rows">
+<thead>
+<tr><th>Location</th><th>Planet</th><th>LSN (sample)</th><th>Knowledge</th></tr></thead>
+<tbody>
+<tr><td><a href="/player-system">14, 8, −3</a></td><td><a href="/player-planet">2</a></td><td>3</td><td>Owned</td></tr>
+<tr><td>4, 2, 7</td><td><a href="/player-planet">1</a></td><td>8</td><td>Surveyed</td></tr>
+<tr><td>11, −4, 8</td><td><a href="/player-planet">3</a></td><td>12</td><td>Surveyed</td></tr></tbody></table></div></section>
+{{end}}

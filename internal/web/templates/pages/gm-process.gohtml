@@ -1,0 +1,28 @@
+{{define "title"}}Process turn 9{{end}}
+{{define "main"}}
+<div class="crumb">Gamemaster / prototype</div>
+<h1>Process turn 9</h1>
+<p class="lead">An isolated candidate run; released turn 8 remains visible to players.</p>
+<div id="toast" class="notice" hidden role="status"></div>
+<section class="panel">
+<h2>Run #003</h2>
+<div class="scroll">
+<table id="rows">
+<thead>
+<tr><th>Phase</th><th>Status</th></tr></thead>
+<tbody>
+<tr><td>Checkpoint</td><td><span class="pill ">Complete</span></td></tr>
+<tr><td>Lock orders</td><td><span class="pill ">Complete</span></td></tr>
+<tr><td>Combat</td><td><span class="pill ">Complete</span></td></tr>
+<tr><td>Pre-departure</td><td><span class="pill ">Complete</span></td></tr>
+<tr><td>Jump</td><td><span class="pill ">Complete</span></td></tr>
+<tr><td>Production</td><td><span class="pill warn">Pending</span></td></tr>
+<tr><td>Post-arrival</td><td><span class="pill warn">Pending</span></td></tr>
+<tr><td>Finish</td><td><span class="pill warn">Pending</span></td></tr>
+<tr><td>Reports</td><td><span class="pill warn">Pending</span></td></tr>
+<tr><td>Web projections</td><td><span class="pill warn">Pending</span></td></tr></tbody></table></div>
+<pre>[OK] Working directory initialized
+[OK] Input hashes recorded
+[OK] Jump phase completed</pre>
+<div class="toolbar"><a class="button " href="/gm-review">Review candidate</a> <button class="danger" data-demo="Prototype only — Cancel run was not executed.">Cancel run</button></div></section>
+{{end}}

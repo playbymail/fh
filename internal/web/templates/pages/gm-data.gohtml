@@ -1,0 +1,19 @@
+{{define "title"}}Game data{{end}}
+{{define "main"}}
+<div class="crumb">Gamemaster / prototype</div>
+<h1>Game data</h1>
+<p class="lead">Export, checkpoints and recovery.</p>
+<div id="toast" class="notice" hidden role="status"></div>
+<section class="panel">
+<h2>Artifacts</h2>
+<div class="scroll">
+<table id="rows">
+<thead>
+<tr><th>Artifact</th><th>Availability</th></tr></thead>
+<tbody>
+<tr><td>Released state</td><td><button class="" data-demo="Prototype only — Export was not executed.">Export</button></td></tr>
+<tr><td>Orders archive</td><td><button class="" data-demo="Prototype only — Export was not executed.">Export</button></td></tr>
+<tr><td>Processing log</td><td><button class="" data-demo="Prototype only — Export was not executed.">Export</button></td></tr>
+<tr><td>Galaxy JSON</td><td><button class="" data-demo="Prototype only — Export was not executed.">Export</button></td></tr></tbody></table></div>
+<div class="toolbar"><button class="" data-demo="Prototype only — Create checkpoint was not executed.">Create checkpoint</button> <button class="" data-demo="Prototype only — Import state was not executed.">Import state</button> <button class="danger" data-demo="Prototype only — Restore checkpoint was not executed.">Restore checkpoint</button></div></section>
+{{end}}

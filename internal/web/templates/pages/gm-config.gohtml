@@ -1,0 +1,16 @@
+{{define "title"}}Delta · Configuration{{end}}
+{{define "main"}}
+<div class="crumb">Gamemaster / prototype</div>
+<h1>Delta · Configuration</h1>
+<p class="lead">Turn 0 · Configure before launch.</p>
+<div id="toast" class="notice" hidden role="status"></div>
+<section class="panel">
+<h2>Parameters</h2>
+<form>
+<label>Game name</label><input value="Delta">
+<label>Species capacity</label><input value="20">
+<label>Galaxy radius</label><input value="30">
+<label>Number of stars</label><input value="240">
+<label>Turn schedule</label><input value="Weekly"></form>
+<div class="toolbar"><button class="" data-demo="Prototype only — Save was not executed.">Save</button> <a class="button " href="/gm-generate">Generate galaxy</a></div></section>
+{{end}}
