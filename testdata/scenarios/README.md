@@ -43,6 +43,7 @@ Keep it that way when you edit them; `TestOrdersNoNewlineScenarioMatchesC` fails
    It runs the scenario through both engines under `tmp/scenarios/<name>/`, lists the files that differ, and prints the coverage the scenario gives each order command.
 2. Read the reports in `tmp/scenarios/<name>/c/` to check that each order did what you meant.
 3. Add a `run_scenario_multi` line to `testdata/cref/generate.sh`, a test to `internal/game/scenario_test.go`, an entry to `scenarios` in `internal/engine/phase_snapshots_test.go`, and a row to the table above.
+   The behaviour suite (`internal/engine/behaviour`) plays every scenario here by itself; add a rule to `rules` in its `expect_test.go` for each order or outcome the scenario is the first to cover.
 4. Run `make golden-ref`, then the checks in `WORKFLOW.md`.
 5. Run `tools/order-coverage.sh` and update the figures below.
 

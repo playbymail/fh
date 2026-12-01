@@ -1,0 +1,9 @@
+{
+	"version":	1,
+	"galaxy":	{
+		"turn_number":	0,
+		"num_species":	4,
+		"d_num_species":	9,
+		"radius":	17
+	}
+}

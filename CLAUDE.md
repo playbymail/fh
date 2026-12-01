@@ -195,6 +195,18 @@ gone and `fh` is free to change.
 
 Behind the `Store` interface.
 
+- **Behaviour suite (#60)** — `internal/engine/behaviour` defines "plays very
+  closely to the original" on game state, not report bytes, so it survives
+  deliberate rule changes and replaces the parity gates at cutover. It plays
+  the four default-orders turns and every scenario in `testdata/scenarios`
+  through `fh` from committed inputs in `testdata/behaviour` (refresh them
+  with `tools/behaviour-fixtures.sh` after `make golden-ref`), so it needs
+  neither the C engine nor `testdata/cref`. It checks game invariants after
+  every phase, exact dice-free rules from the table in `expect_test.go`
+  (every order command and phase needs one), and outcome rates of random rules
+  over many seeds against the C engine's. A deliberate rule change means
+  editing that table. A new scenario joins the suite by itself; give it rules
+  for anything new it covers. Run it with `make test-behaviour`.
 - **Validation = report parity with `fhc`.** Drive `fh` and `fhc` from the same
   seed and orders and compare their `sp0X.rpt.tN` reports byte-for-byte; they
   must match. This is the contract, not the on-disk format — `fh` keeps state in

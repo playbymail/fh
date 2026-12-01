@@ -1,0 +1,23 @@
+START PRE-DEPARTURE
+; Place pre-departure orders here.
+
+END
+
+START JUMPS
+; Place jump orders here.
+
+END
+
+START PRODUCTION
+    PRODUCTION PL The Nest
+    ; Place production orders here for planet The Nest.
+
+END
+
+START POST-ARRIVAL
+; Place post-arrival orders here.
+
+	Auto
+
+END
+

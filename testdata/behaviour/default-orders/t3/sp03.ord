@@ -1,0 +1,23 @@
+START PRE-DEPARTURE
+; Place pre-departure orders here.
+
+END
+
+START JUMPS
+; Place jump orders here.
+
+END
+
+START PRODUCTION
+    PRODUCTION PL Nexus Eleven
+    ; Place production orders here for planet Nexus Eleven.
+
+END
+
+START POST-ARRIVAL
+; Place post-arrival orders here.
+
+	Auto
+
+END
+

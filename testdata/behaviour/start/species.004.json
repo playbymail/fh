@@ -1,0 +1,104 @@
+{
+	"version":	1,
+	"species":	{
+		"id":	4,
+		"name":	"Doop'ov-aci",
+		"government":	{
+			"name":	"Token Holder",
+			"type":	"Bilateral Anarchy"
+		},
+		"home_world":	{
+			"x":	14,
+			"y":	11,
+			"z":	9,
+			"orbit":	3
+		},
+		"atmosphere":	{
+			"required":	{
+				"code":	7,
+				"min_pct":	11,
+				"max_pct":	44
+			},
+			"neutral":	[2, 3, 5, 8, 10, 11],
+			"poison":	[1, 4, 6, 9, 12, 13]
+		},
+		"auto_orders":	false,
+		"tech":	{
+			"MI":	{
+				"level":	10,
+				"knowledge":	10,
+				"xp":	0,
+				"init_level":	10
+			},
+			"MA":	{
+				"level":	10,
+				"knowledge":	10,
+				"xp":	0,
+				"init_level":	10
+			},
+			"ML":	{
+				"level":	1,
+				"knowledge":	1,
+				"xp":	0,
+				"init_level":	1
+			},
+			"GV":	{
+				"level":	1,
+				"knowledge":	1,
+				"xp":	0,
+				"init_level":	1
+			},
+			"LS":	{
+				"level":	12,
+				"knowledge":	12,
+				"xp":	0,
+				"init_level":	12
+			},
+			"BI":	{
+				"level":	1,
+				"knowledge":	1,
+				"xp":	0,
+				"init_level":	1
+			}
+		},
+		"hp_original_base":	0,
+		"econ_units":	0,
+		"fleet_cost":	0,
+		"fleet_percent_cost":	0,
+		"contacts":	[],
+		"allies":	[],
+		"enemies":	[]
+	},
+	"named_planets":	[{
+			"name":	"Baar'u'bomba",
+			"location":	{
+				"x":	14,
+				"y":	11,
+				"z":	9,
+				"orbit":	3
+			},
+			"status":	9,
+			"hiding":	0,
+			"hidden":	0,
+			"siege_eff":	0,
+			"shipyards":	1,
+			"ius":	{
+				"needed":	0,
+				"auto":	0,
+				"install":	0
+			},
+			"aus":	{
+				"needed":	0,
+				"auto":	0,
+				"install":	0
+			},
+			"mi_base":	1106,
+			"ma_base":	527,
+			"pop_units":	1500,
+			"items":	[],
+			"use_on_ambush":	0,
+			"message":	0,
+			"special":	0
+		}],
+	"ships":	[]
+}

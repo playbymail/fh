@@ -10,7 +10,7 @@
 #   fhc — byte-faithful C-port runner (internal/game CommandRunner)
 
 
-.PHONY: all build build-fh build-fhc version test test-golden golden-ref tidy clean golden-rng help
+.PHONY: all build build-fh build-fhc version test test-golden test-behaviour golden-ref tidy clean golden-rng help
 
 all: build
 
@@ -37,6 +37,12 @@ test:
 test-golden:
 	go test ./internal/game/ -run MatchesC -v
 
+# Run the behaviour suite (#60): game invariants, dice-free rules and the
+# rates of random rules, on fh alone. It needs neither the C engine nor
+# testdata/cref; with them, it also checks its inputs and rates against them.
+test-behaviour:
+	go test ./internal/engine/behaviour/ -v
+
 # Regenerate the C-engine reference data the golden tests compare against.
 # Requires the C engine built at ../Far-Horizons/build/fh.
 golden-ref:
@@ -59,6 +65,7 @@ help:
 	@echo "  version           Run version command"
 	@echo "  test              Run all tests"
 	@echo "  test-golden       Run the C-parity golden tests (setup, turns 1-4, scenarios)"
+	@echo "  test-behaviour    Run fh's behaviour suite (invariants, rules, dice rates)"
 	@echo "  golden-ref        Regenerate C reference data (needs C engine)"
 	@echo "  tidy              Run 'go mod tidy'"
 	@echo "  golden-rng        Rebuild golden RNG test files"
