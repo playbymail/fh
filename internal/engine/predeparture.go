@@ -208,10 +208,14 @@ func matchRef(ref orders.NameRef, kind orders.AbbrKind, n int, nameOf func(int) 
 // start.
 // fhc: get_ship.
 func (p *orderPhase) findShipRef(ref orders.NameRef, start int) (*model.Ship, int) {
+	return p.findShipIn(p.sp.Ships, ref, start)
+}
+
+// findShipIn is findShipRef over ships, which may be another species'.
+func (p *orderPhase) findShipIn(ships []*model.Ship, ref orders.NameRef, start int) (*model.Ship, int) {
 	if ref.Abbr.Kind == orders.AbbrPlanet {
 		return nil, start
 	}
-	ships := p.sp.Ships
 	i, end := matchRef(ref, orders.AbbrShip, len(ships), func(i int) (string, bool) {
 		return ships[i].Name, ships[i].PN != 99
 	}, &p.exactShip)

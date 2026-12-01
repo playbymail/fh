@@ -557,3 +557,21 @@ func TestParseJump(t *testing.T) {
 		}
 	}
 }
+
+// TestLastLine checks the line Parse reports as the last one read: the END
+// line when the section has one, and otherwise the file's last line, comments
+// and blank lines included, ending in a newline.
+func TestLastLine(t *testing.T) {
+	g := orders.GrammarFor(orders.SectionJump)
+	tests := []struct{ src, want string }{
+		{"START JUMPS\nVisited 1 2 3\nEND\nSTART PRODUCTION\n", "END\n"},
+		{"START PRODUCTION\nEND\n; a comment", "; a comment\n"},
+		{"START JUMPS\nVisited 1 2 3\n\n", "\n"},
+		{"\n\n", ""}, // Blank lines before the first command are skipped.
+	}
+	for _, tt := range tests {
+		if got := orders.Parse([]byte(tt.src), g).LastLine; got != tt.want {
+			t.Errorf("%q: LastLine = %q; want %q", tt.src, got, tt.want)
+		}
+	}
+}

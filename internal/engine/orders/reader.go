@@ -66,6 +66,9 @@ type reader struct {
 	lines      []string
 	next       int  // index of the next line to read
 	justOpened bool // no command line read yet: skip a mail header
+	// last is the quoted copy of the last line command read, blank lines
+	// and comments included (fhc's original_line).
+	last string
 }
 
 func newReader(src []byte) *reader {
@@ -111,6 +114,7 @@ again:
 			goto again
 		}
 	}
+	r.last = quotedLine(line)
 
 	p := 0
 skip:

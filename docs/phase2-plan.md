@@ -291,6 +291,13 @@ The plan's work items as GitHub issues (all part of epic #1). Labels: `phase-2`,
   gate, `TestPhasesMatchFhcState` checks its species, colony, ship and system
   state, its transactions and its message texts against `fhc`.
 - Jump: #19 / #20 / #21 — gate: `jump` scenario + coverage; mishap RNG must match.
+  **Done**: the parsers are in `internal/engine/orders/jump.go` (JUMP, PJUMP,
+  MOVE and WORMHOLE share `ShipOrder`), the phase in `internal/engine/jump.go`,
+  registered in `DefaultPhases`, so the report gate runs it on every run.
+  `TestPhasesMatchFhcState` checks its ship and system state and its mishap
+  and jump-portal transactions against `fhc`. Like the C engine, it does not
+  keep the ship changes of a species whose orders file has no jump section,
+  unless a withdrawal is still waiting at the end.
 - Production: #22 / #23 / #24 — gate: `build` scenario + coverage + defaults.
 - Post-arrival: #25 / #26 / #27 — gate: coverage + defaults.
 - Finish: #28, then #29 — full-pipeline re-verify; **completes Stage 1**.

@@ -148,6 +148,12 @@ type Orders struct {
 	// Entries are the section's commands in file order. The END line, and
 	// the end of the file, close the section and are not included.
 	Entries []Entry
+	// LastLine is the last line the C engine read from the file when it
+	// stopped reading the section: the END line, or the file's last line
+	// when there is no END or no section; empty if it read none. It keeps
+	// it in a global (original_line), and the jump phase quotes it when it
+	// refuses a combat withdrawal that runs after the orders.
+	LastLine string
 }
 
 // Parse reads the section of order text src that g describes. It finds the
@@ -155,9 +161,10 @@ type Orders struct {
 // end of the file. A command the section does not accept, or whose command
 // word is not recognized, gets an *IgnoredError with the reason the C
 // engine logs.
-func Parse(src []byte, g Grammar) Orders {
-	out := Orders{Section: g.Section}
+func Parse(src []byte, g Grammar) (out Orders) {
+	out = Orders{Section: g.Section}
 	r := newReader(src)
+	defer func() { out.LastLine = r.last }()
 	if !r.findSection(g.Section) {
 		return out
 	}

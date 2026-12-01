@@ -19,6 +19,7 @@ const (
 	IU  = 5  // Colonial Mining Units.
 	AU  = 6  // Colonial Manufacturing Units.
 	FS  = 7  // Fail-Safe Jump Units.
+	JP  = 8  // Jump Portal Units.
 	FM  = 9  // Forced Misjump Units.
 	FJ  = 10 // Forced Jump Units.
 	FD  = 12 // Field Distortion Units.
@@ -81,6 +82,8 @@ const (
 	MessageToSpecies     = 2  // A message one species sends another.
 	BesiegePlanet        = 3  // A siege of a colony: who besieges whom, and with which ship.
 	DetectionDuringSiege = 6  // A besieger detects a landing or transfer at a besieged colony.
+	ShipMishap           = 7  // A jump went wrong: a fail-safe unit was used, or the ship mis-jumped or self-destructed.
+	AlienJumpPortalUsage = 11 // A ship jumped through another species' jump portal.
 	LandingRequest       = 13 // A ship asks to land on another species' colony.
 	LootingEUTransfer    = 14 // Economic units looted from a colony wiped out by germ warfare.
 )

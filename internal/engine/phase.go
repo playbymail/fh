@@ -71,6 +71,7 @@ func DefaultPhases() PhaseRegistry {
 		PhaseLocations:    runLocations,
 		PhaseCombat:       runCombat,
 		PhasePreDeparture: runPreDeparture,
+		PhaseJump:         runJump,
 		PhaseStrikeLocs:   runLocations,
 		PhaseStrike:       runStrike,
 	}
