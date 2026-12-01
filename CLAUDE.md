@@ -103,8 +103,8 @@ The server's database is `internal/data/serverdb`, with its own schema; the driv
 ```sh
 go run ./cmd/fh <command> ...          # the engine
 go run ./cmd/fh serve --memory         # the web server on an empty in-memory database
-go run ./cmd/fh create database --path tmp  # tmp/farhorizons.db, a persistent server database
-go run ./cmd/fh serve --path tmp       # the web server on it
+go run ./cmd/fh create database --db-path tmp  # tmp/farhorizons.db, a persistent server database
+go run ./cmd/fh serve --db-path tmp    # the web server on it
 go build -o dist/local/fh ./cmd/fh     # or: make build
 go test ./...                          # all tests
 make test-behaviour                    # the behaviour suite, verbose
@@ -112,7 +112,7 @@ go fmt ./...                           # format
 ```
 
 **Environment variables.**
-Every flag can be set from an environment variable named for it with the `FH` prefix: `FH_PATH` for `--path`, `FH_STORE_TYPE` for `--store-type`.
+Every flag can be set from an environment variable named for it with the `FH` prefix: `FH_DB_PATH` for `--db-path`, `FH_PATH` for `--path`, `FH_STORE_TYPE` for `--store-type`.
 A flag on the command line wins over the environment.
 `fh` first loads `.env` files from the working directory with `github.com/maloquacious/dotenv`, for the environment `FH_ENV` names (`development`, `test`, `production` or `agent`; `development` when unset).
 The process environment wins over the files.
@@ -126,7 +126,7 @@ With any other database the route is 404.
 In an orb, `.amp/services.yaml` runs this server and its portal link signs you in.
 
 **The server database.**
-It is always `farhorizons.db` in the directory `--path` names, which must exist and be writable; nothing creates the directory.
+It is always `farhorizons.db` in the directory `--db-path` names, which must exist and be writable; nothing creates the directory.
 `fh serve` never creates the database: make it with `fh create database` (in `tmp/`, never the repository root).
 Opening it applies pending migrations, and refuses a file without fh's application ID (`FHDB`).
 Tests use private in-memory databases (`serverdb.OpenMemory("")`) so they can run in parallel.
@@ -139,7 +139,7 @@ It holds accounts, sessions and, as #62 lands, every game.
 **They are different database models with separate schemas.**
 A server schema change is a migration appended to `serverdb`'s own schema and never touches `internal/data/store` or its migrations; the CLI store stays as it is until #102.
 Only `farhorizons.db` carries the application ID `FHDB`, and each store refuses the other's file.
-Never point `fh serve --path` at a game directory, and never copy one file to the other's name.
+Never point `fh serve --db-path` at a game directory, and never copy one file to the other's name.
 
 ## Tooling
 

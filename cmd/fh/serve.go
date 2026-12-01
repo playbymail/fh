@@ -20,13 +20,13 @@ import (
 func newServeCmd(parent *ff.FlagSet) *ff.Command {
 	fs := ff.NewFlagSet("serve").SetParent(parent)
 	addr := fs.StringLong("addr", "localhost:8080", "Address to listen on")
-	path := fs.StringLong("path", "", "Directory holding the server's database, made by fh create database")
-	memory := fs.BoolLong("memory", "Use a new in-memory database, gone when the server stops, instead of --path")
+	path := fs.StringLong("db-path", "", "Directory holding the server's database, made by fh create database")
+	memory := fs.BoolLong("memory", "Use a new in-memory database, gone when the server stops, instead of --db-path")
 
 	return &ff.Command{
 		Name:      "serve",
-		Usage:     "fh serve --path DIR | --memory [--addr HOST:PORT]",
-		LongHelp:  "Serves the web front end. With --path, the database " + serverdb.DatabaseName + " must already exist in DIR (fh create database); serve never creates one. Pending schema migrations are applied when it opens.",
+		Usage:     "fh serve --db-path DIR | --memory [--addr HOST:PORT]",
+		LongHelp:  "Serves the web front end. With --db-path, the database " + serverdb.DatabaseName + " must already exist in DIR (fh create database); serve never creates one. Pending schema migrations are applied when it opens.",
 		ShortHelp: "Serve the web front end",
 		Flags:     fs,
 		Exec: func(ctx context.Context, args []string) error {
@@ -34,13 +34,13 @@ func newServeCmd(parent *ff.FlagSet) *ff.Command {
 			var err error
 			switch {
 			case *memory && *path != "":
-				return errors.New("use either --path or --memory, not both")
+				return errors.New("use either --db-path or --memory, not both")
 			case *memory:
 				st, err = serverdb.OpenMemory("")
 			case *path != "":
 				st, err = serverdb.Open(*path)
 			default:
-				return errors.New("--path or --memory is required")
+				return errors.New("--db-path or --memory is required")
 			}
 			if err != nil {
 				return err

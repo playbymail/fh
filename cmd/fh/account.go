@@ -20,14 +20,14 @@ import (
 // in an existing, writable directory. fh never creates the directory.
 func newCreateDatabaseCmd(parent *ff.FlagSet) *ff.Command {
 	fs := ff.NewFlagSet("database").SetParent(parent)
-	path := fs.StringLong("path", "", "Existing, writable directory to create "+serverdb.DatabaseName+" in")
+	path := fs.StringLong("db-path", "", "Existing, writable directory to create "+serverdb.DatabaseName+" in")
 	return &ff.Command{
 		Name:      "database",
-		Usage:     "fh create database --path DIR",
+		Usage:     "fh create database --db-path DIR",
 		ShortHelp: "Create the fh serve database",
 		Flags:     fs,
 		Exec: func(ctx context.Context, args []string) error {
-			if err := requireFlags(fs, "path"); err != nil {
+			if err := requireFlags(fs, "db-path"); err != nil {
 				return err
 			}
 			st, err := serverdb.Create(*path)
@@ -50,7 +50,7 @@ func newCreateDatabaseCmd(parent *ff.FlagSet) *ff.Command {
 // read from the terminal, or from the first line of stdin, never from a flag.
 func newCreateAccountCmd(parent *ff.FlagSet) *ff.Command {
 	fs := ff.NewFlagSet("account").SetParent(parent)
-	path := fs.StringLong("path", "", "Directory holding the server's database, made by fh create database")
+	path := fs.StringLong("db-path", "", "Directory holding the server's database, made by fh create database")
 	username := fs.StringLong("username", "", "Username the account signs in with")
 	displayName := fs.StringLong("display-name", "", "Display name (default: the username)")
 	email := fs.StringLong("email", "", "Optional email address")
@@ -58,11 +58,11 @@ func newCreateAccountCmd(parent *ff.FlagSet) *ff.Command {
 	gm := fs.BoolLong("gamemaster", "Give the account the gamemaster role")
 	return &ff.Command{
 		Name:      "account",
-		Usage:     "fh create account --path DIR --username NAME [--admin] [--gamemaster] < password",
+		Usage:     "fh create account --db-path DIR --username NAME [--admin] [--gamemaster] < password",
 		ShortHelp: "Create an fh serve account, such as the first administrator",
 		Flags:     fs,
 		Exec: func(ctx context.Context, args []string) error {
-			if err := requireFlags(fs, "path", "username"); err != nil {
+			if err := requireFlags(fs, "db-path", "username"); err != nil {
 				return err
 			}
 			password, err := readPassword(os.Stdin, os.Stderr)
