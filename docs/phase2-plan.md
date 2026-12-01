@@ -355,8 +355,8 @@ Every phase gate (#15 #18 #21 #24 #27 #29) depends on #59.
   cutover).
 - #33 — CI/CD, perf, release artifacts (`fh` only).
 - #34 — pluggable stores — done.
-- #32 — additional report formats — closed, superseded by the front end's JSON
-  API (#62).
+- #32 — additional report formats — closed, superseded by the web front end
+  (#62), which shows structured game state as server-rendered pages.
 
 **Group J — Cutover (Stage 2)** — see §7.
 - #60 — behaviour test suite to replace the byte-parity gates.
@@ -399,9 +399,16 @@ behaviour suite becomes the CI gate. `CLAUDE.md`, `README.md`,
 `docs/GM_MANUAL.md` and the Ultron docs are updated to describe one engine.
 
 ### Player web front end (#62)
-Laid out like `../oline`: `web/` (React, Vite, TypeScript, Tailwind CSS v4,
-Catalyst) embedded into the `fh` binary, and an `fh serve` subcommand with a
-stdlib `net/http` JSON API and cookie-session auth over `fh`'s SQLite store.
+Rendered on the server: an `fh serve` subcommand with stdlib `net/http`,
+cookie-session auth over `fh`'s SQLite store, and `internal/web`'s
+`html/template` pages, embedded into the `fh` binary with htmx (vendored) for
+navigation and partial updates. A little plain JavaScript covers browser-only
+behaviour; Alpine.js may be vendored where a page needs local state. There is
+no front-end build step and no JSON API. The first plan, a React, Vite,
+TypeScript, Tailwind CSS v4 and Catalyst app under `web/` laid out like
+`../oline`, was dropped after the mockups (`docs/mockups`) turned out to be
+tables, forms, reports and an SVG map, which need none of it; #62 has the
+reasoning.
 Players submit orders (checked by the order parser, #10) and read reports; the
 GM creates games, runs turns and opens the next turn. Auth, game management,
 order submission and report viewing can start during Stage 1; running turns
