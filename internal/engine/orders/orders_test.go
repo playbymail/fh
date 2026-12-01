@@ -513,3 +513,47 @@ func TestLastValue(t *testing.T) {
 		}
 	}
 }
+
+// TestParseJump checks the jump section's parsers: the orders that start with
+// a ship keep both readings of its name and where to read again, and VISITED
+// takes only coordinates.
+func TestParseJump(t *testing.T) {
+	for _, v := range []string{"Jump", "Pjump", "Move", "Wormhole"} {
+		e := parseOne(t, orders.SectionJump, v+" TR1 Seeker 3, 1 2 3")
+		o, ok := e.Order.(orders.ShipOrder)
+		if !ok || e.Err != nil || o.Kind.String() != v || o.Ship.Name != "Seeker 3" || o.Ship.Bare != "TR1 Seeker 3" || o.Fix != len(v) {
+			t.Errorf("%s: order = %#v, err %v", v, e.Order, e.Err)
+		}
+	}
+	tests := []struct {
+		line   string
+		want   orders.Order
+		reason string
+	}{
+		{"Visited 1 2 3", orders.VisitedOrder{Location: orders.LocationRef{Coords: true, X: 1, Y: 2, Z: 3, N: 3}}, ""},
+		// The phase checks that planet 4 exists at the star.
+		{"Visited 1, 2, 3, 4", orders.VisitedOrder{Location: orders.LocationRef{Coords: true, X: 1, Y: 2, Z: 3, PN: 4, N: 4}}, ""},
+		{"Visited 1 2", orders.VisitedOrder{Location: orders.LocationRef{Coords: true, X: 1, Y: 2, N: 2}}, "Invalid coordinates in VISITED command."},
+		{"Visited PL Home", orders.VisitedOrder{Location: orders.LocationRef{Name: orders.NameRef{
+			Abbr: orders.Abbr{Kind: orders.AbbrPlanet}, Name: "Home", NameEnd: 16, Bare: "PL Home", BareEnd: 16}}}, "Invalid coordinates in VISITED command."},
+	}
+	for _, tt := range tests {
+		e := parseOne(t, orders.SectionJump, tt.line)
+		if !reflect.DeepEqual(e.Order, tt.want) {
+			t.Errorf("%q: order = %#v\nwant %#v", tt.line, e.Order, tt.want)
+		}
+		reason := ""
+		if ig, ok := errors.AsType[*orders.IgnoredError](e.Err); ok {
+			reason = ig.Reason
+		}
+		if reason != tt.reason {
+			t.Errorf("%q: refused %q; want %q", tt.line, reason, tt.reason)
+		}
+	}
+	// Every jump verb has a parser.
+	for v, syn := range orders.GrammarFor(orders.SectionJump).Verbs {
+		if syn.Parse == nil {
+			t.Errorf("%s has no parser", v)
+		}
+	}
+}

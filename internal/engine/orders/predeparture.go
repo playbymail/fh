@@ -82,8 +82,10 @@ func lastOf(v ...int) (int, bool) {
 }
 
 // ShipOrder is an order that names one of the species' ships and nothing
-// else the parser can read: DEEP, DESTROY, SCAN and UNLOAD, and LAND and
-// ORBIT, whose planet the phase reads after resolving the ship.
+// else the parser can read: DEEP, DESTROY, SCAN and UNLOAD; LAND and ORBIT,
+// whose planet the phase reads after resolving the ship; and the jump
+// section's JUMP, PJUMP, MOVE and WORMHOLE, whose destination (and for
+// PJUMP, starbase) the phase reads after it.
 //
 //	DEEP ship
 //	DESTROY ship
@@ -91,11 +93,15 @@ func lastOf(v ...int) (int, bool) {
 //	ORBIT ship [planet]
 //	SCAN ship
 //	UNLOAD ship
+//	JUMP ship, x y z [planet]    or    JUMP ship, PL name
+//	PJUMP ship, x y z [planet], BA starbase    (or PL name)
+//	MOVE ship, x y z
+//	WORMHOLE ship [, PL name]
 type ShipOrder struct {
 	Kind Verb
 	Ship NameRef
-	// Fix is where the order is read again after FixSeparator, for DEEP,
-	// LAND and ORBIT, when the ship is not found.
+	// Fix is where the order is read again after FixSeparator, for every
+	// verb but DESTROY, SCAN and UNLOAD, when the ship is not found.
 	Fix int
 }
 
