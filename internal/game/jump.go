@@ -289,6 +289,7 @@ start_pass:
 			ship = ship_base[ship_index]
 			if ship.status == FORCED_JUMP || ship.status == JUMPED_IN_COMBAT {
 				do_JUMP_command(TRUE, FALSE)
+				data_modified[species_number-1] = TRUE
 			}
 		}
 
@@ -350,9 +351,9 @@ start_pass:
 				}
 			}
 
-			data_modified[species_number-1] = log_file_open
-
 			if log_file_open != FALSE {
+				/* Keep the flag set by the main loop if this loop jumped no ships. */
+				data_modified[species_number-1] = TRUE
 				log_file.Close()
 				log_file_open = FALSE
 			}

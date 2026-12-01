@@ -12,9 +12,15 @@ engine. The C-faithful `fhc` engine matches it exactly and is now the finished,
 trusted reference; the idiomatic `fh` engine is validated against `fhc`'s output
 (see Strategy below).
 
-**Target version: Far Horizons `v7.5.16`.** The golden reference data
+**Target version: Far Horizons `v7.5.17`.** The golden reference data
 (`testdata/cref/`) and every parity test are generated from that tag, so keep
-the `../Far-Horizons/` clone on `v7.5.16`. This release ends the copy of an
+the `../Far-Horizons/` clone on `v7.5.17`. This release saves the species data
+of a species whose ships withdrew from combat or were forced to jump when its
+orders file has no `START JUMPS` section: `jumpCommand` in `jump.c` now sets
+`data_modified` after each such jump in its main loop, and its fallback loop
+only sets the flag instead of assigning `log_file_open` (#76). Before, those
+jumps were logged but the ships stayed at the battle. The printed version
+string is `7.5.17`. v7.5.16 ends the copy of an
 order line that `skip_junk` keeps for messages (`input_line`/`original_line`)
 with a newline when the line has none — the last line of a file, or one cut at
 255 bytes, where the newline replaces the last byte — so the message after a
@@ -22,8 +28,7 @@ quoted order starts on its own line (#74); the parse buffer and `MESSAGE`
 bodies are unchanged. v7.5.15 stopped `combat()` writing the "Enmity has been
 automatically declared" warning to the `summary_file` that `do_battle` had
 closed (it cleared `log_summary` first), which doubled the warning in C (#72);
-`fhc` already wrote it once. Both are mirrored in the Go port, and the printed
-version string is `7.5.16`. v7.5.14 stopped four order-line
+`fhc` already wrote it once. All three are mirrored in the Go port. v7.5.14 stopped four order-line
 scans in `command.c` (`get_name`, `get_command`, and both loops in
 `fix_separator`) on NUL, so a line with no trailing newline — the last line of
 an orders file, or one longer than `readln`'s buffer — is no longer read past
@@ -57,7 +62,7 @@ in the same change.
    ported and validated against the C engine (`make test-golden`) on every path
    the tests exercise. Every order command that can run is covered by a
    C-reference scenario (#59; `testdata/scenarios/README.md` has the figures and
-   the gaps); combat is covered far less (#67). Keep it on `v7.5.16` and keep it byte-faithful — it is
+   the gaps); combat is covered far less (#67). Keep it on `v7.5.17` and keep it byte-faithful — it is
    the oracle the Go port is measured against. Where it differs from C it is
    fixed to match C; otherwise it changes only by mirroring an upstream
    release, never Go-only. A bug in the C engine is reported upstream, not

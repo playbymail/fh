@@ -136,7 +136,6 @@ Things no scenario can cover:
 
 Quirks of the C engine that the scenarios pin, the same in `fhc`:
 
-- A ship that withdrew from combat is jumped to its haven at the end of its species' jump orders. If the orders file has no JUMPS section, the jump is logged but not saved (`orders-jump`, turn 4).
 - A message line that reads `start production` makes the production phase start there, because its search for the section does not skip message text (`orders-postarrival`, turn 2).
 - A refused `PRODUCTION` order leaves the engine in production on whichever planet its name search stopped at (`orders-production`, turns 1 and 3).
 - DEEP's refusal for an unknown ship says "Invalid ship name in ORBIT command."

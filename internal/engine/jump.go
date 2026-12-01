@@ -41,22 +41,11 @@ type jumpPhase struct {
 // under a heading of their own. A species whose orders file has no jump
 // section gets both, as in the C engine: its combat jumps are made and logged
 // after its (absent) orders, and any ship still waiting to jump (one refused
-// because it was already at its destination) is tried again at the end. If
-// none is, the C engine does not save the species, so its ships are put back
-// as they were; the log, the transactions and the systems it visited stay.
+// because it was already at its destination) is tried again at the end.
 func runJump(_ context.Context, st *PhaseState) error {
 	j := &jumpPhase{orderPhase: orderPhase{w: st.World, rand: st.Rand}}
 	g := orders.GrammarFor(orders.SectionJump)
 	all := speciesInOrder(j.w)
-
-	before := map[int][]model.Ship{}
-	for _, sp := range all {
-		ships := make([]model.Ship, len(sp.Ships))
-		for i, sh := range sp.Ships {
-			ships[i] = *sh
-		}
-		before[sp.ID] = ships
-	}
 
 	jumped := map[int]bool{}
 	for _, sp := range all {
@@ -98,12 +87,6 @@ func runJump(_ context.Context, st *PhaseState) error {
 				j.str("\nWithdrawals and forced jumps during combat:\n")
 			}
 			j.combatJump(sh)
-		}
-		if !logged {
-			// The C engine does not save the species.
-			for i, sh := range sp.Ships {
-				*sh = before[sp.ID][i]
-			}
 		}
 	}
 	return nil

@@ -6,7 +6,7 @@
 set -euo pipefail
 
 # Far Horizons C release the goldens are generated from (see CLAUDE.md).
-FH_C_TAG=v7.5.16
+FH_C_TAG=v7.5.17
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 c_root="$(dirname "$repo_root")/Far-Horizons"
