@@ -42,17 +42,8 @@ func ReadWorld(dir string) (*model.World, error) {
 			model.SetSpeciesBit(&s.VisitedBy, n)
 		}
 		for i, jp := range js.Planets {
-			p := &model.Planet{
-				System: s, Orbit: i + 1,
-				TemperatureClass: jp.TemperatureClass, PressureClass: jp.PressureClass, Special: jp.Special,
-				Diameter: jp.Diameter, Gravity: jp.Gravity,
-				MiningDifficulty: jp.MiningDifficulty.Base, MdIncrease: jp.MiningDifficulty.Increase,
-				EconEfficiency: jp.EconEfficiency, Message: jp.Message,
-			}
-			for g := 0; g < 4 && g < len(jp.Atmosphere); g++ {
-				p.Gas[g] = jp.Atmosphere[g].Code
-				p.GasPercent[g] = jp.Atmosphere[g].Percent
-			}
+			p := planetFromJSON(jp, i+1)
+			p.System = s
 			s.Planets = append(s.Planets, p)
 		}
 		w.Systems = append(w.Systems, s)
@@ -94,9 +85,29 @@ func ReadWorld(dir string) (*model.World, error) {
 	if w.Messages, err = ReadMessages(dir); err != nil {
 		return nil, err
 	}
+	if w.HomeSystemTemplates, err = ReadTemplates(dir); err != nil {
+		return nil, err
+	}
 
 	w.Resolve()
 	return w, nil
+}
+
+// planetFromJSON converts a planet's systems.json form into the planet in
+// the given orbit.
+func planetFromJSON(jp planetJSON, orbit int) *model.Planet {
+	p := &model.Planet{
+		Orbit:            orbit,
+		TemperatureClass: jp.TemperatureClass, PressureClass: jp.PressureClass, Special: jp.Special,
+		Diameter: jp.Diameter, Gravity: jp.Gravity,
+		MiningDifficulty: jp.MiningDifficulty.Base, MdIncrease: jp.MiningDifficulty.Increase,
+		EconEfficiency: jp.EconEfficiency, Message: jp.Message,
+	}
+	for g := 0; g < 4 && g < len(jp.Atmosphere); g++ {
+		p.Gas[g] = jp.Atmosphere[g].Code
+		p.GasPercent[g] = jp.Atmosphere[g].Percent
+	}
+	return p
 }
 
 // buildSpecies converts a parsed species file into the domain model.

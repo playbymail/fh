@@ -56,11 +56,12 @@ func newUpdateCmd(parent *ff.FlagSet) *ff.Command {
 		Subcommands: []*ff.Command{updateGoldenRngCmd},
 	}
 
+	updateFlags := ff.NewFlagSet("update").SetParent(parent)
 	return &ff.Command{
 		Name:        "update",
 		Usage:       "fh update <subcommand>",
 		ShortHelp:   "Update various things",
-		Flags:       ff.NewFlagSet("update").SetParent(parent),
-		Subcommands: []*ff.Command{updateGoldenCmd},
+		Flags:       updateFlags,
+		Subcommands: []*ff.Command{updateGoldenCmd, newUpdateSpeciesCmd(updateFlags)},
 	}
 }

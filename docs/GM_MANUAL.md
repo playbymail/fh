@@ -37,26 +37,24 @@ To create a new galaxy, follow these steps:
 
 ```bash
 # Create a roomy galaxy with 18 potential homeworlds
-fh create galaxy --less-crowded --species=18
-
-# Show galaxy information
-fh show galaxy
+fh create galaxy --path GAMEDIR --less-crowded --species=18
 
 # Create home system templates
-fh create home-system-templates
+fh create home-system-templates --path GAMEDIR
 
-# Create species from configuration
-fh create species --config=species.json
+# Create species from configuration (.cfg text or .json)
+fh create species --path GAMEDIR --config=species.cfg --radius=6
 
-# Finish initial setup
-fh run finish
-
-# Generate initial ("Turn 0") reports
-fh create turn-reports
-
-# Display statistics
-fh show stats
+# Display statistics and the turn number
+fh stats --path GAMEDIR
+fh turn --path GAMEDIR
 ```
+
+Each setup command takes `--seed` (default: the C engine's historical seed);
+with the same seed `fh` creates the same galaxy and species as `fhc` with
+`FH_SEED`. `fh update species --path GAMEDIR N ma 50 eu 1000` changes a
+species' tech levels (`mi ma ml gv ls bi`), banked economic units (`eu`),
+home planet base (`hp`) or government type (`govt-type`).
 
 Notes:
 1. You are not allowed to create multiple galaxies in the same game database.
@@ -68,7 +66,12 @@ To process a complete game turn:
 
 ```bash
 # Display current turn number
-fh show turn
+fh turn
+
+# Write default orders for every species without an sp0X.ord file; the
+# note in --message (default: noorders.txt in the game's folder) is added
+# to their logs. (On turn 1, run it after the first `fh run locations`.)
+fh create orders
 
 # Update locations and economic efficiency
 fh run locations
@@ -101,7 +104,7 @@ fh run finish
 fh create reports
 
 # Display updated statistics
-fh show stats
+fh stats
 ```
 
 Notes:

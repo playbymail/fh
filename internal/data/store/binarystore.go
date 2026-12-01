@@ -94,6 +94,9 @@ func (b *BinaryStore) IngestWorld(_ context.Context, _ string, w *model.World) e
 	if err := b.writeLocations(w.Locations); err != nil {
 		return err
 	}
+	if err := b.writeTemplates(w.HomeSystemTemplates); err != nil {
+		return err
+	}
 	if err := fhjson.WriteTransactions(b.dir, w.Transactions); err != nil {
 		return err
 	}
@@ -207,6 +210,9 @@ func (b *BinaryStore) LoadWorld(_ context.Context, _ string) (*model.World, erro
 	if w.Messages, err = fhjson.ReadMessages(b.dir); err != nil {
 		return nil, err
 	}
+	if w.HomeSystemTemplates, err = b.readTemplates(); err != nil {
+		return nil, err
+	}
 
 	w.Resolve()
 	return w, nil
@@ -223,6 +229,61 @@ func (b *BinaryStore) writeLocations(locs []model.Location) error {
 		buf = append(buf, byte(l.S), byte(l.X), byte(l.Y), byte(l.Z))
 	}
 	return os.WriteFile(path, buf, 0o644)
+}
+
+// Home system templates have 3 to 9 planets; fhc keeps each in a
+// homesystem<N>.dat file laid out like planets.dat.
+const minTemplatePlanets, maxTemplatePlanets = 3, 9
+
+func templateName(n int) string { return fmt.Sprintf("homesystem%d.dat", n) }
+
+// writeTemplates writes one homesystem<N>.dat per template and removes the
+// files of templates the world does not have.
+func (b *BinaryStore) writeTemplates(templates map[int][]*model.Planet) error {
+	for n := minTemplatePlanets; n <= maxTemplatePlanets; n++ {
+		planets, ok := templates[n]
+		if !ok {
+			if err := os.Remove(b.path(templateName(n))); err != nil && !os.IsNotExist(err) {
+				return err
+			}
+			continue
+		}
+		buf := make([]byte, 4+len(planets)*binPlanetSize)
+		binary.LittleEndian.PutUint32(buf[0:], uint32(int32(len(planets))))
+		for i, p := range planets {
+			encodePlanet(buf[4+i*binPlanetSize:], p)
+		}
+		if err := os.WriteFile(b.path(templateName(n)), buf, 0o644); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// readTemplates reads the homesystem<N>.dat files that exist.
+func (b *BinaryStore) readTemplates() (map[int][]*model.Planet, error) {
+	var templates map[int][]*model.Planet
+	for n := minTemplatePlanets; n <= maxTemplatePlanets; n++ {
+		data, err := os.ReadFile(b.path(templateName(n)))
+		if os.IsNotExist(err) {
+			continue
+		} else if err != nil {
+			return nil, err
+		}
+		count, err := recordCount(templateName(n), data, binPlanetSize)
+		if err != nil {
+			return nil, err
+		}
+		if templates == nil {
+			templates = map[int][]*model.Planet{}
+		}
+		for i := 0; i < count; i++ {
+			p := decodePlanet(data[4+i*binPlanetSize:])
+			p.Orbit = i + 1
+			templates[n] = append(templates[n], p)
+		}
+	}
+	return templates, nil
 }
 
 func (b *BinaryStore) path(name string) string { return filepath.Join(b.dir, name) }

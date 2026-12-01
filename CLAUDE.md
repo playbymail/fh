@@ -198,10 +198,12 @@ Behind the `Store` interface.
 - **Behaviour suite (#60)** — `internal/engine/behaviour` defines "plays very
   closely to the original" on game state, not report bytes, so it survives
   deliberate rule changes and replaces the parity gates at cutover. It plays
-  the four default-orders turns and every scenario in `testdata/scenarios`
-  through `fh` from committed inputs in `testdata/behaviour` (refresh them
-  with `tools/behaviour-fixtures.sh` after `make golden-ref`), so it needs
-  neither the C engine nor `testdata/cref`. It checks game invariants after
+  four turns of `fh`'s default orders and every scenario in
+  `testdata/scenarios` through `fh` alone: it sets each game up with `fh`'s
+  `create galaxy`/`home-system-templates`/`species` from
+  `testdata/behaviour/species.cfg` and applies a scenario's `setup.txt`
+  through `fh update species` (#77), so it needs neither the C engine nor
+  `testdata/cref`. It checks game invariants after
   every phase, exact dice-free rules from the table in `expect_test.go`
   (every order command and phase needs one), and outcome rates of random rules
   over many seeds against the C engine's. A deliberate rule change means

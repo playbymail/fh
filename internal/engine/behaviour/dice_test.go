@@ -108,16 +108,17 @@ func diceSeed(i int) uint64 {
 func startOf(t *testing.T, g game, turn int, phase string) (*model.World, engine.Orders) {
 	t.Helper()
 	var pre *model.World
+	var orders engine.Orders
 	g.turns = g.turns[:turn]
 	play(t, g, func(s step) {
 		if s.turn == turn && pre == nil && slices.Index(engine.PhaseNames(), s.phase)+1 == slices.Index(engine.PhaseNames(), phase) {
-			pre = s.after
+			pre, orders = s.after, s.orders
 		}
 	})
 	if pre == nil {
 		t.Fatalf("%s has no %s phase on turn %d", g.name, phase, turn)
 	}
-	return pre, g.turns[turn-1]
+	return pre, orders
 }
 
 // rates runs the check from pre under diceSeeds seeds through fh and returns

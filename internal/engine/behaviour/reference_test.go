@@ -34,41 +34,32 @@ func crefRun(g string, k int) string {
 	return filepath.Join(crefPhases, g, fmt.Sprintf("t%d", k))
 }
 
-// TestFixturesMatchReference checks that testdata/behaviour holds what
-// tools/behaviour-fixtures.sh would copy from the reference data now.
-func TestFixturesMatchReference(t *testing.T) {
+// TestStartMatchesReference checks that the game fh sets up is the one
+// generate.sh sets up with the C engine, species logs included.
+func TestStartMatchesReference(t *testing.T) {
 	requireCref(t)
-	entries, err := os.ReadDir(startDir)
+	got := startWorld(t, loadGame(t, defaultGame))
+	want, err := engine.LoadWorldFromDir(filepath.Join(crefPhases, "turn1", "pre-locations"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, e := range entries {
-		sameFile(t, filepath.Join(startDir, e.Name()), filepath.Join(crefPhases, "turn1", "pre-locations", e.Name()))
+	if d := worldDiff(got, want); d != "" {
+		t.Errorf("fh's start state differs from the C engine's: %s", d)
 	}
-	for k := 1; k <= 4; k++ {
-		for n := 1; n <= 4; n++ {
-			name := fmt.Sprintf("sp%02d.ord", n)
-			sameFile(t, filepath.Join(defaultOrders, fmt.Sprintf("t%d", k), name), filepath.Join(crefRun(defaultGame, k), "pre-combat", name))
+	for i, sp := range got.Species {
+		if !bytes.Equal(sp.Log, want.Species[i].Log) {
+			t.Errorf("SP %s: log differs from the C engine's", sp.Name)
 		}
 	}
 }
 
-// sameFile fails the test when the two files differ.
-func sameFile(t *testing.T, got, want string) {
-	t.Helper()
-	a, errA := os.ReadFile(got)
-	b, errB := os.ReadFile(want)
-	if errA != nil || errB != nil || !bytes.Equal(a, b) {
-		t.Errorf("%s differs from %s; run tools/behaviour-fixtures.sh", got, want)
-	}
-}
-
 // TestGamesMatchReference checks that the games the suite plays are the
-// games fhc played: from the committed start state, with each scenario's
-// setup applied by applyUpdate, fh's state after every phase of every turn
-// matches fhc's snapshot of it. The species logs are left out, as fhc's
-// `create orders` adds to them between phases; reports are the parity gates'
-// business.
+// games fhc played: from the start state fh sets up, with each scenario's
+// setup applied by `fh update species` and fh's own default orders, fh's
+// state after every phase of every turn matches fhc's snapshot of it. The
+// species logs are left out, as fh's `create orders` adds its note at the
+// start of the turn and fhc's after the first locations; reports are the
+// parity gates' business.
 func TestGamesMatchReference(t *testing.T) {
 	requireCref(t)
 	for _, g := range allGames(t) {

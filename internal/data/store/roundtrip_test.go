@@ -74,8 +74,8 @@ func dump(t *testing.T, w *model.World) string {
 }
 
 // buildWorld returns a small but fully-populated World exercising every model
-// field that the stores persist. Star Type/Color use values whose char
-// encodings are unique (the JSON store encodes them as single chars), and all
+// field that the stores persist. The JSON store encodes star Type and Color
+// as single chars, so star types are those a galaxy has, and all
 // scalars stay within the binary record field widths.
 func buildWorld() *model.World {
 	w := &model.World{
@@ -97,8 +97,10 @@ func buildWorld() *model.World {
 			Diameter: 9, Gravity: 50, MiningDifficulty: 220, MdIncrease: 0, EconEfficiency: 0, Message: 7},
 	}
 
+	// A main sequence star, whose type shares its JSON character with type
+	// 0, which no galaxy has.
 	sys2 := &model.System{
-		X: 8, Y: 9, Z: 10, Type: 1, Color: 5, Size: 3,
+		X: 8, Y: 9, Z: 10, Type: model.MainSequence, Color: 5, Size: 3,
 		WormHere: true, WormX: 5, WormY: 6, WormZ: 7, Message: 0,
 	}
 	sys2.Planets = []*model.Planet{
@@ -171,6 +173,19 @@ func buildWorld() *model.World {
 	// A message is kept byte for byte, including one whose last line has no
 	// newline, and an empty one.
 	w.Messages = map[int]string{120437: "Hello,\n  world.\nno newline", 109247: ""}
+
+	// Two home system templates, with every planet field set.
+	w.HomeSystemTemplates = map[int][]*model.Planet{}
+	for _, n := range []int{3, 9} {
+		for orbit := 1; orbit <= n; orbit++ {
+			w.HomeSystemTemplates[n] = append(w.HomeSystemTemplates[n], &model.Planet{
+				Orbit: orbit, TemperatureClass: 10 + orbit, PressureClass: n, Special: orbit % 2,
+				Gas: [4]int{model.N2, model.O2, model.CO2, 0}, GasPercent: [4]int{70, 20, 10, 0},
+				Diameter: 12 + orbit, Gravity: 98, MiningDifficulty: 210 + n, MdIncrease: 3,
+				EconEfficiency: 100, Message: orbit,
+			})
+		}
+	}
 
 	w.Resolve()
 	return w

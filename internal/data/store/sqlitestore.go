@@ -291,6 +291,27 @@ CREATE TABLE IF NOT EXISTS fh_message (
   FOREIGN KEY (game_id) REFERENCES game(id) ON DELETE CASCADE
 );
 `,
+		`
+-- home system templates, keyed by their number of planets (#77)
+CREATE TABLE IF NOT EXISTS fh_template_planet (
+  game_id           TEXT NOT NULL,
+  num_planets       INTEGER NOT NULL,
+  orbit             INTEGER NOT NULL,
+  temperature_class INTEGER NOT NULL,
+  pressure_class    INTEGER NOT NULL,
+  special           INTEGER NOT NULL,
+  gas               TEXT NOT NULL,
+  gas_percent       TEXT NOT NULL,
+  diameter          INTEGER NOT NULL,
+  gravity           INTEGER NOT NULL,
+  mining_difficulty INTEGER NOT NULL,
+  md_increase       INTEGER NOT NULL,
+  econ_efficiency   INTEGER NOT NULL,
+  message           INTEGER NOT NULL,
+  PRIMARY KEY (game_id, num_planets, orbit),
+  FOREIGN KEY (game_id) REFERENCES game(id) ON DELETE CASCADE
+);
+`,
 	},
 }
 

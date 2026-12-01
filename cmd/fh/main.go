@@ -76,8 +76,8 @@ func buildSubcommands(rootFlags *ff.FlagSet) []*ff.Command {
 		stub(rootFlags, "scan", "fh scan", "Display a species-specific scan for a location"),
 		stub(rootFlags, "scan-near", "fh scan-near", "Display all ships and colonies near a location"),
 		newShowCmd(rootFlags),
-		stub(rootFlags, "stats", "fh stats", "Show statistics"),
-		stub(rootFlags, "turn", "fh turn", "Show the current turn number"),
+		newStatsCmd(rootFlags),
+		newTurnCmd(rootFlags),
 		newUpdateCmd(rootFlags),
 		newVersionCmd(rootFlags),
 	}
@@ -87,36 +87,6 @@ func buildSubcommands(rootFlags *ff.FlagSet) []*ff.Command {
 func newCreateCmd(rootFlags *ff.FlagSet) *ff.Command {
 	createFlags := ff.NewFlagSet("create").SetParent(rootFlags)
 
-	galaxyFlags := ff.NewFlagSet("galaxy").SetParent(createFlags)
-	_ = galaxyFlags.IntLong("species", 0, "Number of species")
-	_ = galaxyFlags.IntLong("stars", 0, "Number of stars")
-	_ = galaxyFlags.IntLong("radius", 0, "Galactic radius in parsecs")
-	_ = galaxyFlags.BoolLong("suggest-values", "Suggest appropriate values")
-	_ = galaxyFlags.BoolLong("less-crowded", "Create a less crowded galaxy")
-	galaxyCmd := &ff.Command{
-		Name:      "galaxy",
-		Usage:     "fh create galaxy [flags]",
-		ShortHelp: "Create a new galaxy",
-		Flags:     galaxyFlags,
-		Exec:      notImpl,
-	}
-
-	speciesFlags := ff.NewFlagSet("species").SetParent(createFlags)
-	_ = speciesFlags.StringLong("config", "", "Configuration file")
-	_ = speciesFlags.IntLong("radius", 10, "Radius")
-	speciesCmd := &ff.Command{
-		Name:      "species",
-		Usage:     "fh create species --config FILE [flags]",
-		ShortHelp: "Create species",
-		Flags:     speciesFlags,
-		Exec: func(ctx context.Context, args []string) error {
-			if err := requireFlags(speciesFlags, "config"); err != nil {
-				return err
-			}
-			return cerrs.ErrNotImplemented
-		},
-	}
-
 	return &ff.Command{
 		Name:      "create",
 		Usage:     "fh create <subcommand>",
@@ -124,11 +94,12 @@ func newCreateCmd(rootFlags *ff.FlagSet) *ff.Command {
 		Flags:     createFlags,
 		Subcommands: []*ff.Command{
 			newCreateGameCmd(createFlags),
-			galaxyCmd,
-			stub(createFlags, "home-system-templates", "fh create home-system-templates", "Create home system templates"),
+			newCreateGalaxyCmd(createFlags),
+			newCreateTemplatesCmd(createFlags),
 			stub(createFlags, "locations", "fh create locations", "Create locations data file and update economic efficiency in planets data file"),
+			newCreateOrdersCmd(createFlags),
 			newCreateReportsCmd(createFlags),
-			speciesCmd,
+			newCreateSpeciesCmd(createFlags),
 		},
 	}
 }

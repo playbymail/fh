@@ -38,18 +38,7 @@ func WriteWorld(dir string, w *model.World) error {
 			Message:   s.Message,
 		}
 		for _, p := range s.Planets {
-			pj := planetJSON{
-				TemperatureClass: p.TemperatureClass, PressureClass: p.PressureClass, Special: p.Special,
-				Diameter: p.Diameter, Gravity: p.Gravity,
-				EconEfficiency: p.EconEfficiency, Message: p.Message,
-			}
-			pj.MiningDifficulty.Base = p.MiningDifficulty
-			pj.MiningDifficulty.Increase = p.MdIncrease
-			pj.Atmosphere = make([]gasJSON, 4)
-			for g := 0; g < 4; g++ {
-				pj.Atmosphere[g] = gasJSON{Code: p.Gas[g], Percent: p.GasPercent[g]}
-			}
-			js.Planets = append(js.Planets, pj)
+			js.Planets = append(js.Planets, planetToJSON(p))
 		}
 		sys.Systems = append(sys.Systems, js)
 	}
@@ -79,7 +68,26 @@ func WriteWorld(dir string, w *model.World) error {
 	if err := WriteTransactions(dir, w.Transactions); err != nil {
 		return err
 	}
+	if err := WriteTemplates(dir, w.HomeSystemTemplates); err != nil {
+		return err
+	}
 	return WriteMessages(dir, w.Messages)
+}
+
+// planetToJSON converts a planet into its systems.json form.
+func planetToJSON(p *model.Planet) planetJSON {
+	pj := planetJSON{
+		TemperatureClass: p.TemperatureClass, PressureClass: p.PressureClass, Special: p.Special,
+		Diameter: p.Diameter, Gravity: p.Gravity,
+		EconEfficiency: p.EconEfficiency, Message: p.Message,
+	}
+	pj.MiningDifficulty.Base = p.MiningDifficulty
+	pj.MiningDifficulty.Increase = p.MdIncrease
+	pj.Atmosphere = make([]gasJSON, 4)
+	for g := 0; g < 4; g++ {
+		pj.Atmosphere[g] = gasJSON{Code: p.Gas[g], Percent: p.GasPercent[g]}
+	}
+	return pj
 }
 
 // buildSpeciesFile converts a domain species into its JSON form.

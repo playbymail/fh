@@ -166,6 +166,11 @@ type World struct {
 	// m<number>.msg files, which it never deletes). A new message must not
 	// reuse a number.
 	Messages map[int]string
+	// HomeSystemTemplates holds the planets a new species' home system gets,
+	// keyed by the number of planets in the system (3 to 9): fhc's
+	// homesystem<N>.dat files. Each planet's Orbit is set and its System is
+	// nil. Setup uses them; turns do not.
+	HomeSystemTemplates map[int][]*Planet
 }
 
 // Resolve links cross-references that are derived rather than stored: each

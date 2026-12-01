@@ -15,11 +15,7 @@ cref/*
 # turn 1) and the scenario README.
 !scenarios/**/setup.txt
 !scenarios/README.md
-# ...and the behaviour suite's committed inputs (#60): the post-setup state
-# and the default orders, copied from cref by tools/behaviour-fixtures.sh so
-# the suite runs without the C engine.
+# ...and the behaviour suite's species configuration (#60, #77), a copy of
+# the C engine's examples/species.cfg that fh sets up every game from.
 !behaviour/
-!behaviour/**/
-!behaviour/start/*.json
-!behaviour/start/*.log
-!behaviour/default-orders/**/*.ord
+!behaviour/species.cfg

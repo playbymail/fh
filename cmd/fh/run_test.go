@@ -99,3 +99,54 @@ func TestRunTurn(t *testing.T) {
 		})
 	}
 }
+
+// TestGameWithFhAlone plays the default-orders game the way a gamemaster
+// would with fh alone, in the order generate.sh runs fhc: setup, then four
+// turns of default orders. It checks every report against the C engine's.
+// It skips when testdata/cref has not been generated.
+func TestGameWithFhAlone(t *testing.T) {
+	cref, err := filepath.Abs("../../testdata/cref")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(cref, "turn4")); err != nil {
+		t.Skipf("reference data not available: %v (run make golden-ref)", err)
+	}
+	game, out := filepath.Join(t.TempDir(), "game"), t.TempDir()
+	runFH(t, "create", "game", "--path", game, "--id", "default", "--store-type", "sqlite")
+	runFH(t, "create", "galaxy", "--path", game, "--species", "9")
+	runFH(t, "create", "home-system-templates", "--path", game)
+	runFH(t, "create", "species", "--path", game, "--config", "../../testdata/behaviour/species.cfg", "--radius", "6")
+
+	phases := [][]string{
+		{"combat"}, {"pre-departure"}, {"jump"}, {"production"},
+		{"post-arrival"}, {"locations"}, {"combat", "--strike"}, {"finish"},
+	}
+	createOrders := []string{"create", "orders", "--path", game, "--message", "../../tools/noorders.txt"}
+	for turn := 1; turn <= 4; turn++ {
+		// Turn 1 makes its orders after locations, later turns before.
+		if turn == 1 {
+			runFH(t, "run", "locations", "--path", game)
+			runFH(t, createOrders...)
+		} else {
+			for sp := 1; sp <= 4; sp++ {
+				if err := os.Remove(filepath.Join(game, fmt.Sprintf("sp%02d.ord", sp))); err != nil {
+					t.Fatal(err)
+				}
+			}
+			runFH(t, createOrders...)
+			runFH(t, "run", "locations", "--path", game)
+		}
+		for _, phase := range phases {
+			runFH(t, append(append([]string{"run"}, phase...), "--path", game)...)
+		}
+		runFH(t, "create", "reports", "--path", game, "--out", out)
+		runFH(t, "diff", "--reports", out, "--ref", filepath.Join(cref, fmt.Sprintf("turn%d", turn)))
+		if err := os.RemoveAll(out); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Mkdir(out, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+}

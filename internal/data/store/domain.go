@@ -26,7 +26,7 @@ func (s *SQLiteStore) IngestWorld(ctx context.Context, gameID string, w *model.W
 	for _, tbl := range []string{
 		"fh_galaxy", "fh_system", "fh_planet",
 		"fh_species", "fh_nampla", "fh_ship", "fh_location",
-		"fh_transaction", "fh_message",
+		"fh_transaction", "fh_message", "fh_template_planet",
 	} {
 		if err = sqlitex.Execute(conn, "DELETE FROM "+tbl+" WHERE game_id = ?",
 			&sqlitex.ExecOptions{Args: []any{gameID}}); err != nil {
@@ -154,6 +154,24 @@ func (s *SQLiteStore) IngestWorld(ctx context.Context, gameID string, w *model.W
 			INSERT INTO fh_message (game_id, number, text) VALUES (?, ?, ?)`,
 			&sqlitex.ExecOptions{Args: []any{gameID, n, text}}); err != nil {
 			return err
+		}
+	}
+
+	for n, planets := range w.HomeSystemTemplates {
+		for _, p := range planets {
+			if err = sqlitex.Execute(conn, `
+				INSERT INTO fh_template_planet
+				  (game_id, num_planets, orbit, temperature_class, pressure_class,
+				   special, gas, gas_percent, diameter, gravity, mining_difficulty,
+				   md_increase, econ_efficiency, message)
+				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+				&sqlitex.ExecOptions{Args: []any{
+					gameID, n, p.Orbit, p.TemperatureClass, p.PressureClass,
+					p.Special, jsonInts(p.Gas[:]), jsonInts(p.GasPercent[:]), p.Diameter, p.Gravity,
+					p.MiningDifficulty, p.MdIncrease, p.EconEfficiency, p.Message,
+				}}); err != nil {
+				return err
+			}
 		}
 	}
 
@@ -373,6 +391,32 @@ func (s *SQLiteStore) LoadWorld(ctx context.Context, gameID string) (*model.Worl
 					w.Messages = map[int]string{}
 				}
 				w.Messages[stmt.ColumnInt(0)] = stmt.ColumnText(1)
+				return nil
+			},
+		}); err != nil {
+		return nil, err
+	}
+
+	if err := sqlitex.Execute(conn, `
+		SELECT num_planets, orbit, temperature_class, pressure_class, special,
+		       gas, gas_percent, diameter, gravity, mining_difficulty, md_increase, econ_efficiency, message
+		FROM fh_template_planet WHERE game_id = ? ORDER BY num_planets, orbit`,
+		&sqlitex.ExecOptions{
+			Args: []any{gameID},
+			ResultFunc: func(stmt *sqlite.Stmt) error {
+				if w.HomeSystemTemplates == nil {
+					w.HomeSystemTemplates = map[int][]*model.Planet{}
+				}
+				p := &model.Planet{
+					Orbit:            stmt.ColumnInt(1),
+					TemperatureClass: stmt.ColumnInt(2), PressureClass: stmt.ColumnInt(3), Special: stmt.ColumnInt(4),
+					Diameter: stmt.ColumnInt(7), Gravity: stmt.ColumnInt(8), MiningDifficulty: stmt.ColumnInt(9),
+					MdIncrease: stmt.ColumnInt(10), EconEfficiency: stmt.ColumnInt(11), Message: stmt.ColumnInt(12),
+				}
+				readInts(stmt.ColumnText(5), p.Gas[:])
+				readInts(stmt.ColumnText(6), p.GasPercent[:])
+				n := stmt.ColumnInt(0)
+				w.HomeSystemTemplates[n] = append(w.HomeSystemTemplates[n], p)
 				return nil
 			},
 		}); err != nil {

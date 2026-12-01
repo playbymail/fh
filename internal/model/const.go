@@ -94,6 +94,34 @@ const (
 	LootingEUTransfer        = 14 // Economic units looted from a colony wiped out by germ warfare.
 )
 
+// Gas codes (mirrors const.h); GasString holds their symbols.
+const (
+	H2  = 1
+	CH4 = 2
+	HE  = 3
+	NH3 = 4
+	N2  = 5
+	CO2 = 6
+	O2  = 7
+	HCl = 8
+	Cl2 = 9
+	F2  = 10
+	H2O = 11
+	SO2 = 12
+	H2S = 13
+)
+
+// Star types and the reddest star color (mirrors const.h).
+const (
+	MainSequence = 3
+	Giant        = 4
+	Red          = 7
+)
+
+// HomePlanetPopulation is the population of a new species' home planet
+// (const.h's HP_AVAILABLE_POP).
+const HomePlanetPopulation = 1500
+
 // MaxSpecies and the derived contact-bitfield word count mirror const.h.
 const (
 	MaxSpecies      = 100

@@ -188,10 +188,9 @@ var techKeyByIndex = [6]string{
 }
 
 // Star type/color characters, mirroring internal/game's type_char and
-// color_char tables (tables.go). type_char has a duplicate space at indices 0
-// and 3, so the char encoding is not perfectly invertible for star type 3;
-// type and color are informational for the renderer, so this does not affect
-// report output.
+// color_char tables (tables.go). type_char has a space at index 0 and at
+// index 3 (main sequence). A galaxy never has a star of type 0, so
+// charToType reads a space as a main sequence star.
 var typeChars = []byte(" dD g")     // index 0..4
 var colorChars = []byte(" OBAFGKM") // index 0..7
 
@@ -209,7 +208,12 @@ func colorToChar(c int) string {
 	return "?"
 }
 
-func charToType(s string) int  { return charIndex(typeChars, s) }
+func charToType(s string) int {
+	if s == " " {
+		return model.MainSequence
+	}
+	return charIndex(typeChars, s)
+}
 func charToColor(s string) int { return charIndex(colorChars, s) }
 
 func charIndex(table []byte, s string) int {
