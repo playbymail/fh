@@ -67,7 +67,7 @@ If a check was skipped or failed, say so.
 - **Every commit that changes Go code (including `go.mod` and `go.sum`) must bump the version in `version.go`.**
   Documentation-only commits are encouraged to bump it but are not required to.
 - Choose the bump by the change: patch for fixes, minor for new features, major for any breaking change.
-- Keep the `alpha` pre-release tag; don't change or drop it unless the user asks.
+- Releases carry no pre-release label; don't add one unless the user asks.
 
 ### Tags
 

@@ -1,4 +1,4 @@
-# Far Horizons — Makefile (v0.1-alpha)
+# Far Horizons — Makefile
 # Simple, portable targets with sensible defaults.
 # Usage examples:
 #   make build
