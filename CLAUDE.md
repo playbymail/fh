@@ -111,6 +111,13 @@ make test-behaviour                    # the behaviour suite, verbose
 go fmt ./...                           # format
 ```
 
+**Environment variables.**
+Every flag can be set from an environment variable named for it with the `FH` prefix: `FH_PATH` for `--path`, `FH_STORE_TYPE` for `--store-type`.
+A flag on the command line wins over the environment.
+`fh` first loads `.env` files from the working directory with `github.com/maloquacious/dotenv`, for the environment `FH_ENV` names (`development`, `test`, `production` or `agent`; `development` when unset).
+The process environment wins over the files.
+Commit `.env` and `.env.{env}` without secrets; `.env.local` and `.env.*.local` are git-ignored and may hold them.
+
 **Signing in during development.**
 With `--memory`, `fh serve` adds `GET /__dev/log-me-in/<username or email>?returnTo=/path`.
 It signs the browser in as that account, creating it if missing, with both server roles (or only those named, as in `?admin=1` or `?gm=1`).

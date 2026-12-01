@@ -76,3 +76,38 @@ func TestGameWithFhAlone(t *testing.T) {
 		}
 	}
 }
+
+// TestRunReadsDotEnv checks that fh takes a flag from an FH_-prefixed variable
+// in the working directory's .env file, and that the command line wins over it.
+func TestRunReadsDotEnv(t *testing.T) {
+	t.Chdir(t.TempDir())
+	// Unset FH_ENV and FH_PATH for the test, restoring them afterwards.
+	for _, key := range []string{"FH_ENV", "FH_PATH"} {
+		t.Setenv(key, "")
+		os.Unsetenv(key)
+	}
+	for _, dir := range []string{"from-dotenv", "from-flag"} {
+		if err := os.Mkdir(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.WriteFile(".env.development", []byte("FH_PATH=from-dotenv\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	newRoot := func() *ff.Command {
+		rootFlags := ff.NewFlagSet("fh")
+		return &ff.Command{Name: "fh", Flags: rootFlags, Subcommands: buildSubcommands(rootFlags)}
+	}
+	if err := run(t.Context(), newRoot(), []string{"create", "database"}); err != nil {
+		t.Fatalf("fh create database: %v", err)
+	}
+	if err := run(t.Context(), newRoot(), []string{"create", "database", "--path", "from-flag"}); err != nil {
+		t.Fatalf("fh create database --path from-flag: %v", err)
+	}
+	for _, dir := range []string{"from-dotenv", "from-flag"} {
+		if _, err := os.Stat(filepath.Join(dir, "farhorizons.db")); err != nil {
+			t.Errorf("%s: %v", dir, err)
+		}
+	}
+}

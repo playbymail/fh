@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 
+	"github.com/maloquacious/dotenv"
 	"github.com/peterbourgon/ff/v4"
 	"github.com/peterbourgon/ff/v4/ffhelp"
 	"github.com/playbymail/fh/internal/cerrs"
@@ -25,7 +26,7 @@ func main() {
 		Subcommands: buildSubcommands(rootFlags),
 	}
 
-	if err := rootCmd.ParseAndRun(context.Background(), os.Args[1:]); err != nil {
+	if err := run(context.Background(), rootCmd, os.Args[1:]); err != nil {
 		if errors.Is(err, ff.ErrHelp) || errors.Is(err, ff.ErrNoExec) {
 			fmt.Fprintf(os.Stderr, "%s\n", ffhelp.Command(rootCmd))
 			os.Exit(0)
@@ -33,6 +34,23 @@ func main() {
 		fmt.Fprintf(os.Stderr, "error: %v\n", err)
 		os.Exit(1)
 	}
+}
+
+// run loads the .env files for the environment FH_ENV names (development when
+// it is unset), then parses args and runs the command. Every flag can also be
+// set from an environment variable named for it with the FH prefix, such as
+// FH_PATH for --path or FH_STORE_TYPE for --store-type; a flag on the command
+// line wins over the environment, and the process environment wins over the
+// .env files.
+func run(ctx context.Context, cmd *ff.Command, args []string) error {
+	env := os.Getenv("FH_ENV")
+	if env == "" {
+		env = "development"
+	}
+	if err := dotenv.Load(env); err != nil && !errors.Is(err, dotenv.ErrClosedDirectory) {
+		return fmt.Errorf("FH_ENV %s: %w", env, err)
+	}
+	return cmd.ParseAndRun(ctx, args, ff.WithEnvVarPrefix("FH"))
 }
 
 // requireFlags returns an error if any of the named flags were not set.
