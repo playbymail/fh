@@ -139,6 +139,16 @@ applies pending migrations, and refuses a file without fh's application ID
 (`FHDB`). Tests use private in-memory databases
 (`store.OpenMemoryStore("")`) so they can run in parallel.
 
+**Do not confuse `game.db` and `farhorizons.db`.** `game.db` is the command
+line's database: one per game directory, made by `fh create game` with the
+SQLite store and opened through `store.Open`/`OpenSQLiteStore`. It holds a
+single game and is retired with the game-running commands (#102).
+`farhorizons.db` is the server's database: one per server, made by
+`fh create database` and opened through `OpenServerStore`. It holds accounts,
+sessions and, as #62 lands, every game. Both share one schema and application
+ID, so SQLite cannot tell them apart; never point `fh serve --path` at a game
+directory, and never copy one file to the other's name.
+
 ## Tooling
 
 - @WORKFLOW.md — priorities, checks, versioning, and the commit-to-`main` Git
