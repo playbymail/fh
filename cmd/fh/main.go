@@ -54,6 +54,7 @@ func buildSubcommands(rootFlags *ff.FlagSet) []*ff.Command {
 		newImportCmd(rootFlags),
 		newInspectCmd(rootFlags),
 		newListCmd(rootFlags),
+		newMockupCmd(rootFlags),
 		newReplayCmd(rootFlags),
 		newRunCmd(rootFlags),
 		newScanCmd(rootFlags),
