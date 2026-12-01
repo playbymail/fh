@@ -66,7 +66,8 @@ Grounded in the code:
 - **CLI — stubs.** In `cmd/fh/main.go`, `fh run combat|finish|jump|post-arrival|
   pre-departure|production` all return `cerrs.ErrNotImplemented`. `create reports`,
   `import json`, store creation work. `inspect`, `list`, `scan`, `stats`, `turn`,
-  `export snapshot` are stubs.
+  `export snapshot` are stubs. (Since #30, `fh run <phase>` runs each phase
+  against the game's store; see `cmd/fh/run.go`.)
 - **Model — read-shaped.** `internal/model/types.go` (`World`, `Galaxy`, `System`,
   `Planet`, `Nampla`, `Ship`, `Species`, `Location`) carries the fields the renderer
   needs. It is not yet proven sufficient for *mutation* by every phase (e.g.

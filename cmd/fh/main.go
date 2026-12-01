@@ -168,41 +168,6 @@ func newExportCmd(rootFlags *ff.FlagSet) *ff.Command {
 	}
 }
 
-// newRunCmd builds the "run" command and its subcommands.
-func newRunCmd(rootFlags *ff.FlagSet) *ff.Command {
-	runFlags := ff.NewFlagSet("run").SetParent(rootFlags)
-
-	combatFlags := ff.NewFlagSet("combat").SetParent(runFlags)
-	_ = combatFlags.BoolShort('s', "Set summary mode for battle reports")
-	_ = combatFlags.BoolShort('p', "Prompt GM before saving results")
-	_ = combatFlags.BoolShort('t', "Enable test mode")
-	_ = combatFlags.BoolShort('v', "Enable verbose mode")
-	_ = combatFlags.BoolLong("combat", "Run normal combat (default)")
-	_ = combatFlags.BoolLong("strike", "Run strike combat")
-	combatCmd := &ff.Command{
-		Name:      "combat",
-		Usage:     "fh run combat [flags]",
-		ShortHelp: "Run combat phase",
-		Flags:     combatFlags,
-		Exec:      notImpl,
-	}
-
-	return &ff.Command{
-		Name:      "run",
-		Usage:     "fh run <subcommand>",
-		ShortHelp: "Run a game phase",
-		Flags:     runFlags,
-		Subcommands: []*ff.Command{
-			combatCmd,
-			stub(runFlags, "finish", "fh run finish", "Run end of turn phase"),
-			stub(runFlags, "jump", "fh run jump", "Run jump phase"),
-			stub(runFlags, "post-arrival", "fh run post-arrival", "Run post-arrival phase"),
-			stub(runFlags, "pre-departure", "fh run pre-departure", "Run pre-departure phase"),
-			stub(runFlags, "production", "fh run production", "Run production phase"),
-		},
-	}
-}
-
 // newShowCmd builds the "show" command and its subcommands.
 func newShowCmd(rootFlags *ff.FlagSet) *ff.Command {
 	showFlags := ff.NewFlagSet("show").SetParent(rootFlags)
