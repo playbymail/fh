@@ -142,8 +142,9 @@ computation. The harness this phase needs:
 4. **Commit `fh`-side scenario fixtures — done (#8).** `scenario_test.go`:
    `TestTurnsThroughFh` runs every scenario turn (and every default-orders
    turn) through all phases on one store, with scenario turns reading the
-   committed `testdata/scenarios` fixtures; `fhc`'s post-phase state stands
-   in for phases not yet ported, and the stand-ins are logged.
+   committed `testdata/scenarios` fixtures. Until every phase was ported,
+   `fhc`'s post-phase state stood in for the missing ones; since #29 there are
+   no stand-ins, and a phase missing from `DefaultPhases` fails the gate.
    `TestScenarioFixturesMatchReference` catches stale reference data.
 5. **Multi-turn accumulation — done (#9).** `TestMultiTurnThroughFh` runs the
    four default-orders turns, and each multi-turn scenario, back to back on one
@@ -333,6 +334,12 @@ The plan's work items as GitHub issues (all part of epic #1). Labels: `phase-2`,
   the tech-transfer results, as nothing records a tech transfer while TECH is
   disabled, and the planet messages `check_population` logs, which `fh` does
   not model (every planet's message is 0).
+  **Done (#29)**: `TestTurnsThroughFh` and `TestMultiTurnThroughFh` run every
+  default-orders turn and every scenario turn (including the #59 and #67
+  coverage scenarios) entirely through `fh`'s own phases, with no `fhc`
+  stand-ins, and match `fhc`'s reports after every phase of every turn.
+  `TestPhaseParity` no longer skips unregistered phases. **Stage 1 is
+  complete**; next are the behaviour suite (#60) and cutover (#61).
 
 Every phase gate (#15 #18 #21 #24 #27 #29) depends on #59.
 

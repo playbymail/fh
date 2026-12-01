@@ -195,17 +195,13 @@ func (h *harness) checkChain(phases []string) []reportDiff {
 // checkTurns runs consecutive turns of one game through fh on this harness's
 // Engine and store: it ingests fhc's state before the first turn's locations
 // phase, then runs every phase of every turn on the state fh produced,
-// comparing reports after every phase. phasesFor gives the phases to run each
-// turn with (see withStandIns).
-func (h *harness) checkTurns(runs []phaseRun, phasesFor func(phaseRun) engine.PhaseRegistry) []reportDiff {
+// comparing reports after every phase.
+func (h *harness) checkTurns(runs []phaseRun) []reportDiff {
 	h.t.Helper()
 	var diffs []reportDiff
 	prev := ""
 	for i, run := range runs {
 		h.run = run
-		for name, fn := range phasesFor(run) {
-			h.eng.WithPhase(name, fn)
-		}
 		if i == 0 {
 			h.ingestPre(engine.PhaseLocations)
 		}
@@ -431,16 +427,11 @@ func TestRunPhasePersists(t *testing.T) {
 
 // TestPhaseParity is the parity gate for fh's phases: every phase in
 // DefaultPhases, run from fhc's pre-phase state of every run, must produce
-// reports byte-identical to fhc's. A phase is under the gate as soon as it is
-// registered; phases fh does not implement yet are skipped.
+// reports byte-identical to fhc's. A phase missing from DefaultPhases fails.
 func TestPhaseParity(t *testing.T) {
 	phasesRoot(t)
-	implemented := engine.DefaultPhases()
 	for _, phase := range engine.PhaseNames() {
 		t.Run(phase, func(t *testing.T) {
-			if implemented[phase] == nil {
-				t.Skipf("fh does not implement the %s phase yet", phase)
-			}
 			for _, run := range phaseRuns() {
 				reportDiffs(t, newHarness(t, run, nil).checkPhase(phase))
 			}
