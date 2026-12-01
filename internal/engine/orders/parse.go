@@ -106,6 +106,22 @@ func parserFor(s Section, v Verb) ParseFunc {
 		return parseHideShip
 	case Ambush, Intercept:
 		return parseSpend(v)
+	case Deep, Destroy, Land, Orbit, Scan, Unload:
+		return parseShipOrder(v)
+	case Repair:
+		return parseRepair
+	case Base:
+		return parseBase
+	case Transfer:
+		return parseTransfer
+	case Install:
+		return parseInstall
+	case Send:
+		return parseSend
+	case Disband:
+		return parseDisband
+	case Name:
+		return parseName
 	}
 	return nil
 }

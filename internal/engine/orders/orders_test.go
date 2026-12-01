@@ -2,6 +2,7 @@ package orders_test
 
 import (
 	"errors"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -170,13 +171,15 @@ func TestParseSection(t *testing.T) {
 			t.Errorf("entry %d (%q): err %v", i, e[i].Line, e[i].Err)
 		}
 	}
-	// TRANSFER is accepted but has no parser yet: the entry carries only its
-	// command, with the arguments ready to scan.
-	if e[7].Order != nil || e[7].Err != nil {
-		t.Errorf("TRANSFER entry: order %v, err %v", e[7].Order, e[7].Err)
+	// The phase reads a TRANSFER's source and destination from Rest.
+	tr, ok := e[7].Order.(orders.TransferOrder)
+	if !ok || e[7].Err != nil || tr.Count != 10 || tr.Item != 5 {
+		t.Fatalf("TRANSFER entry: order %#v, err %v", e[7].Order, e[7].Err)
 	}
-	if v, ok := e[7].Scanner().Value(); !ok || v != 10 {
-		t.Errorf("TRANSFER arguments: Value = %d, %v", v, ok)
+	sc := e[7].Scanner()
+	sc.SetPos(tr.Rest)
+	if l := sc.Location(); l.Coords || l.Name.Name != "Alpha" {
+		t.Errorf("TRANSFER source = %+v", l)
 	}
 }
 
@@ -407,5 +410,106 @@ func TestCombatHideShip(t *testing.T) {
 	h, ok := e.Order.(orders.HideShipOrder)
 	if !ok || e.Err != nil || h.Ship.Abbr.Kind != orders.AbbrShip || h.Ship.Name != "Seeker" || h.Ship.Bare != "TR1 Seeker" {
 		t.Errorf("HIDE order = %#v, err %v", e.Order, e.Err)
+	}
+}
+
+// parsePD parses a single pre-departure command line.
+func parsePD(t *testing.T, line string) orders.Entry {
+	t.Helper()
+	return parseOne(t, orders.SectionPreDeparture, line)
+}
+
+func TestParsePreDeparture(t *testing.T) {
+	tests := []struct {
+		line   string
+		want   orders.Order
+		reason string // the IgnoredError reason, if refused
+	}{
+		// A planet number, or a missing coordinate, as the C engine reads
+		// it: get_value stops at the first non-number.
+		{"Disband 1 2 3 4", orders.DisbandOrder{Planet: orders.LocationRef{Coords: true, X: 1, Y: 2, Z: 3, PN: 4, N: 4}}, ""},
+		{"Disband 1 2", orders.DisbandOrder{Planet: orders.LocationRef{Coords: true, X: 1, Y: 2, N: 2}}, ""},
+		// The pool form of REPAIR keeps the previous number for a missing
+		// y or z, as the C engine's global does.
+		{"Repair 5 6", orders.RepairOrder{Pool: true, X: 5, Y: 6, Z: 6}, ""},
+		{"Repair 5 6 7 2", orders.RepairOrder{Pool: true, X: 5, Y: 6, Z: 7, Age: 2, HasAge: true}, ""},
+		// MI and MA are taken for IU and AU.
+		{"Transfer 3 MI PL A, TR1 B", orders.TransferOrder{Count: 3, Item: 5, Rest: 13}, ""},
+		{"Transfer 3 MA PL A, TR1 B", orders.TransferOrder{Count: 3, Item: 6, Rest: 13}, ""},
+		{"Transfer x CU PL A", nil, "Invalid item count in TRANSFER command."},
+		{"Transfer -1 CU PL A", orders.TransferOrder{Count: -1}, "Invalid item count in TRANSFER command."},
+		{"Transfer 1 PL A", orders.TransferOrder{Count: 1}, "Invalid item class!"},
+		// Without a count, INSTALL installs IUs and then AUs.
+		{"Install PL Home", orders.InstallOrder{All: true, Item: 5, Planet: orders.LocationRef{Name: orders.NameRef{
+			Abbr: orders.Abbr{Kind: orders.AbbrPlanet}, Name: "Home", NameEnd: 16, Bare: "PL Home", BareEnd: 16}}}, ""},
+		{"Install 2 RM PL Home", orders.InstallOrder{Count: 2}, "Invalid item class!"},
+		{"Base PL Home, BA Hub", orders.BaseOrder{Rest: 5}, ""},
+		{"Base -2 PL Home", orders.BaseOrder{Count: -2, HasCount: true, Rest: 7}, "Invalid SU count in BASE command."},
+		{"Send -2 SP Foo", orders.SendOrder{Count: -2}, "Invalid item count in SEND command."},
+		// A misspelled PL is dropped; a word starting with P is the name.
+		{"Name 1 2 3 4 PT Nova", orders.NameOrder{Location: orders.LocationRef{Coords: true, X: 1, Y: 2, Z: 3, PN: 4, N: 4}, Name: "Nova"}, ""},
+		{"Name 1 2 3 4 Pluto", orders.NameOrder{Location: orders.LocationRef{Coords: true, X: 1, Y: 2, Z: 3, PN: 4, N: 4}, Name: "Pluto"}, ""},
+		{"Name 1 2 3 PL Nova", orders.NameOrder{Location: orders.LocationRef{Coords: true, X: 1, Y: 2, Z: 3, N: 3}}, "Invalid coordinates in NAME command."},
+	}
+	for _, tt := range tests {
+		e := parsePD(t, tt.line)
+		if !reflect.DeepEqual(e.Order, tt.want) {
+			t.Errorf("%q: order = %#v\nwant %#v", tt.line, e.Order, tt.want)
+		}
+		reason := ""
+		if ig, ok := errors.AsType[*orders.IgnoredError](e.Err); ok {
+			reason = ig.Reason
+		}
+		if reason != tt.reason {
+			t.Errorf("%q: refused %q; want %q", tt.line, reason, tt.reason)
+		}
+	}
+}
+
+// TestParseShipOrders checks that the orders naming a ship keep both
+// readings of its name, for the phase to resolve, and where to read again.
+func TestParseShipOrders(t *testing.T) {
+	for _, v := range []string{"Deep", "Destroy", "Land", "Orbit", "Scan", "Unload"} {
+		e := parsePD(t, v+" TR1 Seeker 3")
+		o, ok := e.Order.(orders.ShipOrder)
+		if !ok || o.Kind.String() != v || o.Ship.Name != "Seeker 3" || o.Ship.Bare != "TR1 Seeker 3" || o.Fix != len(v) {
+			t.Errorf("%s: order = %#v", v, e.Order)
+		}
+	}
+	e := parsePD(t, "Repair  Seeker, 4")
+	o, ok := e.Order.(orders.RepairOrder)
+	if !ok || o.Pool || o.Ship.Bare != "Seeker" || o.Fix != 8 {
+		t.Errorf("REPAIR ship: order = %#v", e.Order)
+	}
+}
+
+// TestLastValue checks the number each order leaves as the last one read.
+func TestLastValue(t *testing.T) {
+	tests := []struct {
+		line string
+		want int
+		ok   bool
+	}{
+		{"Enemy 7", 7, true},
+		{"Enemy SP Foo", 0, false},
+		{"Base PL A, BA B", 0, true}, // A missing count is 0.
+		{"Install PL A", 0, false},
+		{"Install 5 IU PL A", 5, true},
+		{"Install 5 IU 1 2 3 4", 4, true},
+		{"Repair 5 6", 6, true},
+		{"Repair TR1 A 3", 0, false}, // The phase reads the count.
+		{"Transfer -1 CU", -1, true},
+		{"Name 1 2", 2, true},
+	}
+	for _, tt := range tests {
+		vr, isReader := parsePD(t, tt.line).Order.(orders.ValueReader)
+		var v int
+		var ok bool
+		if isReader {
+			v, ok = vr.LastValue()
+		}
+		if v != tt.want || ok != tt.ok {
+			t.Errorf("%q: LastValue = %d, %v; want %d, %v", tt.line, v, ok, tt.want, tt.ok)
+		}
 	}
 }
