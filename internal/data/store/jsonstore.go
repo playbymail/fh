@@ -9,7 +9,8 @@ import (
 
 // JSONStore persists a game as the Far Horizons JSON export files in a
 // directory: galaxy.json, systems.json, species.%03d.json, the sp%02d.log
-// event-log sidecars, and the locations.dat index. The encoding is shared with
+// event-log sidecars, the locations.dat index, and fhc's interspecies.dat and
+// m<number>.msg files. The encoding is shared with
 // the engine's fhc-import path (internal/data/fhjson).
 //
 // The store is bound to a single game directory; the gameID arguments on the

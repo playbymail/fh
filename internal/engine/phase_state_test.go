@@ -1,16 +1,11 @@
 package engine_test
 
 import (
-	"bytes"
-	"encoding/binary"
 	"fmt"
-	"os"
-	"path/filepath"
 	"reflect"
 	"testing"
 
 	"github.com/playbymail/fh/internal/engine"
-	"github.com/playbymail/fh/internal/engine/rng"
 	"github.com/playbymail/fh/internal/model"
 )
 
@@ -18,7 +13,8 @@ import (
 // after fh runs a phase from fhc's pre-phase snapshot, every species, colony
 // and ship equals fhc's post-phase snapshot. Later phases read state the
 // reports do not show, such as where a withdrawing ship jumps to, which
-// colonies are besieged, and where a transport loaded its colonists.
+// colonies are besieged, and where a transport loaded its colonists; and the
+// interspecies transactions and message texts, which later phases act on.
 func TestPhasesMatchFhcState(t *testing.T) {
 	phasesRoot(t)
 	for _, run := range phaseRuns() {
@@ -35,6 +31,12 @@ func TestPhasesMatchFhcState(t *testing.T) {
 				t.Fatal(err)
 			}
 			label := run.dir + " " + phase
+			if !reflect.DeepEqual(got.Transactions, want.Transactions) {
+				t.Errorf("%s: transactions differ:\ngot  %+v\nwant %+v", label, got.Transactions, want.Transactions)
+			}
+			if !reflect.DeepEqual(got.Messages, want.Messages) {
+				t.Errorf("%s: messages differ:\ngot  %v\nwant %v", label, got.Messages, want.Messages)
+			}
 			if d := systemsDiff(got.Systems, want.Systems); d != "" {
 				t.Errorf("%s: %s", label, d)
 			}
@@ -97,78 +99,4 @@ func systemsDiff(got, want []*model.System) string {
 		}
 	}
 	return ""
-}
-
-// TestPreDepartureTransactions checks the interspecies transactions the
-// pre-departure phase records (economic units sent, messages, landing
-// requests) against the ones fhc saves in interspecies.dat. The stores keep
-// neither transactions nor messages yet, so the phase runs on a World loaded
-// from fhc's pre-phase snapshot with that snapshot's transactions and the
-// numbers of the messages fhc has stored (m<number>.msg), which a new
-// message must not reuse.
-func TestPreDepartureTransactions(t *testing.T) {
-	root := phasesRoot(t)
-	run := engine.DefaultPhases()[engine.PhasePreDeparture]
-	recorded := 0
-	for _, r := range phaseRuns() {
-		h := &harness{t: t, root: root, run: r}
-		pre, post := h.snapshot("pre", engine.PhasePreDeparture), h.snapshot("post", engine.PhasePreDeparture)
-		w, err := engine.LoadWorldFromDir(pre)
-		if err != nil {
-			t.Fatal(err)
-		}
-		w.Transactions = readTransactions(t, pre)
-		msgs, err := filepath.Glob(filepath.Join(pre, "m*.msg"))
-		if err != nil {
-			t.Fatal(err)
-		}
-		w.Messages = map[int][]string{}
-		for _, m := range msgs {
-			var n int
-			if _, err := fmt.Sscanf(filepath.Base(m), "m%d.msg", &n); err != nil {
-				t.Fatal(err)
-			}
-			w.Messages[n] = nil
-		}
-		st := &engine.PhaseState{World: w, Orders: h.orders(engine.PhasePreDeparture), Rand: rng.NewAlgorithmM(engine.DefaultSeed)}
-		if err := run(t.Context(), st); err != nil {
-			t.Fatalf("%s: %v", r.dir, err)
-		}
-		want := readTransactions(t, post)
-		if !reflect.DeepEqual(w.Transactions, want) {
-			t.Errorf("%s: transactions differ:\ngot  %+v\nwant %+v", r.dir, w.Transactions, want)
-		}
-		recorded += len(want) - len(readTransactions(t, pre))
-	}
-	if recorded == 0 {
-		t.Error("no run records a transaction in pre-departure")
-	}
-}
-
-// readTransactions decodes fhc's interspecies.dat in dir: 148-byte records
-// of type, donor, recipient, value, x y z pn, and three number and name
-// pairs.
-// fhc: get_transaction_data.
-func readTransactions(t *testing.T, dir string) []model.Transaction {
-	t.Helper()
-	b, err := os.ReadFile(filepath.Join(dir, "interspecies.dat"))
-	if os.IsNotExist(err) {
-		return nil
-	}
-	if err != nil {
-		t.Fatal(err)
-	}
-	i32 := func(r []byte) int { return int(int32(binary.LittleEndian.Uint32(r))) }
-	i16 := func(r []byte) int { return int(int16(binary.LittleEndian.Uint16(r))) }
-	str := func(r []byte) string { return string(r[:bytes.IndexByte(append(r[:40:40], 0), 0)]) }
-	var out []model.Transaction
-	for ; len(b) >= 148; b = b[148:] {
-		out = append(out, model.Transaction{
-			Type: i32(b[0:]), Donor: i16(b[4:]), Recipient: i16(b[6:]), Value: i32(b[8:]),
-			X: int(b[12]), Y: int(b[13]), Z: int(b[14]), PN: int(b[15]),
-			Number1: i32(b[16:]), Name1: str(b[20:]), Number2: i32(b[60:]), Name2: str(b[64:]),
-			Number3: i32(b[104:]), Name3: str(b[108:]),
-		})
-	}
-	return out
 }

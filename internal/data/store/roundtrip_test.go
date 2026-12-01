@@ -161,6 +161,17 @@ func buildWorld() *model.World {
 		{S: 2, X: 8, Y: 9, Z: 10},
 	}
 
+	// Every field set, with a negative value and names that fit the 39
+	// bytes of interspecies.dat.
+	w.Transactions = []model.Transaction{
+		{Type: model.BesiegePlanet, Donor: 1, Recipient: 2, Value: -3, X: 5, Y: 6, Z: 7, PN: 4,
+			Number1: 1, Name1: "PL Home", Number2: 2, Name2: "Earthlings", Number3: 300, Name3: "BAS Gate"},
+		{Type: model.MessageToSpecies, Value: 120437, Number1: 2, Name1: "Earthlings", Number2: 1, Name2: "Martians"},
+	}
+	// A message is kept byte for byte, including one whose last line has no
+	// newline, and an empty one.
+	w.Messages = map[int]string{120437: "Hello,\n  world.\nno newline", 109247: ""}
+
 	w.Resolve()
 	return w
 }

@@ -427,9 +427,9 @@ func (p *orderPhase) message(e orders.Entry) {
 		}
 	}
 	if p.w.Messages == nil {
-		p.w.Messages = map[int][]string{}
+		p.w.Messages = map[int]string{}
 	}
-	p.w.Messages[number] = o.Body
+	p.w.Messages[number] = strings.Join(o.Body, "")
 	p.str("    A message was sent to SP " + to.Name + ".\n")
 	if o.Unterminated {
 		p.str("  ! WARNING: Message was not properly terminated with ZZZ!" +

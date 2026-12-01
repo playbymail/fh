@@ -77,13 +77,21 @@ func ReadWorld(dir string) (*model.World, error) {
 
 	// Locations index (4-byte records: species, x, y, z). Absent for setup
 	// states; produces an empty "Aliens at" section, which is correct then.
-	if locs, err := os.ReadFile(filepath.Join(dir, "locations.dat")); err == nil {
+	locs, err := os.ReadFile(filepath.Join(dir, "locations.dat"))
+	if err == nil {
 		for i := 0; i+4 <= len(locs); i += 4 {
 			w.Locations = append(w.Locations, model.Location{
 				S: int(locs[i]), X: int(locs[i+1]), Y: int(locs[i+2]), Z: int(locs[i+3]),
 			})
 		}
 	} else if !os.IsNotExist(err) {
+		return nil, err
+	}
+
+	if w.Transactions, err = ReadTransactions(dir); err != nil {
+		return nil, err
+	}
+	if w.Messages, err = ReadMessages(dir); err != nil {
 		return nil, err
 	}
 

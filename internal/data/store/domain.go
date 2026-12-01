@@ -26,6 +26,7 @@ func (s *SQLiteStore) IngestWorld(ctx context.Context, gameID string, w *model.W
 	for _, tbl := range []string{
 		"fh_galaxy", "fh_system", "fh_planet",
 		"fh_species", "fh_nampla", "fh_ship", "fh_location",
+		"fh_transaction", "fh_message",
 	} {
 		if err = sqlitex.Execute(conn, "DELETE FROM "+tbl+" WHERE game_id = ?",
 			&sqlitex.ExecOptions{Args: []any{gameID}}); err != nil {
@@ -130,6 +131,28 @@ func (s *SQLiteStore) IngestWorld(ctx context.Context, gameID string, w *model.W
 		if err = sqlitex.Execute(conn, `
 			INSERT INTO fh_location (game_id, seq, s, x, y, z) VALUES (?, ?, ?, ?, ?, ?)`,
 			&sqlitex.ExecOptions{Args: []any{gameID, i, loc.S, loc.X, loc.Y, loc.Z}}); err != nil {
+			return err
+		}
+	}
+
+	for i, t := range w.Transactions {
+		if err = sqlitex.Execute(conn, `
+			INSERT INTO fh_transaction
+			  (game_id, seq, type, donor, recipient, value, x, y, z, pn,
+			   number1, name1, number2, name2, number3, name3)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			&sqlitex.ExecOptions{Args: []any{
+				gameID, i, t.Type, t.Donor, t.Recipient, t.Value, t.X, t.Y, t.Z, t.PN,
+				t.Number1, t.Name1, t.Number2, t.Name2, t.Number3, t.Name3,
+			}}); err != nil {
+			return err
+		}
+	}
+
+	for n, text := range w.Messages {
+		if err = sqlitex.Execute(conn, `
+			INSERT INTO fh_message (game_id, number, text) VALUES (?, ?, ?)`,
+			&sqlitex.ExecOptions{Args: []any{gameID, n, text}}); err != nil {
 			return err
 		}
 	}
@@ -316,6 +339,40 @@ func (s *SQLiteStore) LoadWorld(ctx context.Context, gameID string) (*model.Worl
 				w.Locations = append(w.Locations, model.Location{
 					S: stmt.ColumnInt(0), X: stmt.ColumnInt(1), Y: stmt.ColumnInt(2), Z: stmt.ColumnInt(3),
 				})
+				return nil
+			},
+		}); err != nil {
+		return nil, err
+	}
+
+	if err := sqlitex.Execute(conn, `
+		SELECT type, donor, recipient, value, x, y, z, pn, number1, name1, number2, name2, number3, name3
+		FROM fh_transaction WHERE game_id = ? ORDER BY seq`,
+		&sqlitex.ExecOptions{
+			Args: []any{gameID},
+			ResultFunc: func(stmt *sqlite.Stmt) error {
+				w.Transactions = append(w.Transactions, model.Transaction{
+					Type: stmt.ColumnInt(0), Donor: stmt.ColumnInt(1), Recipient: stmt.ColumnInt(2), Value: stmt.ColumnInt(3),
+					X: stmt.ColumnInt(4), Y: stmt.ColumnInt(5), Z: stmt.ColumnInt(6), PN: stmt.ColumnInt(7),
+					Number1: stmt.ColumnInt(8), Name1: stmt.ColumnText(9),
+					Number2: stmt.ColumnInt(10), Name2: stmt.ColumnText(11),
+					Number3: stmt.ColumnInt(12), Name3: stmt.ColumnText(13),
+				})
+				return nil
+			},
+		}); err != nil {
+		return nil, err
+	}
+
+	if err := sqlitex.Execute(conn, `
+		SELECT number, text FROM fh_message WHERE game_id = ?`,
+		&sqlitex.ExecOptions{
+			Args: []any{gameID},
+			ResultFunc: func(stmt *sqlite.Stmt) error {
+				if w.Messages == nil {
+					w.Messages = map[int]string{}
+				}
+				w.Messages[stmt.ColumnInt(0)] = stmt.ColumnText(1)
 				return nil
 			},
 		}); err != nil {

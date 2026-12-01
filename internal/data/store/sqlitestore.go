@@ -260,6 +260,37 @@ CREATE TABLE IF NOT EXISTS fh_location (
   FOREIGN KEY (game_id) REFERENCES game(id) ON DELETE CASCADE
 );
 `,
+		`
+-- interspecies transactions and message texts (#75)
+CREATE TABLE IF NOT EXISTS fh_transaction (
+  game_id   TEXT NOT NULL,
+  seq       INTEGER NOT NULL,
+  type      INTEGER NOT NULL,
+  donor     INTEGER NOT NULL,
+  recipient INTEGER NOT NULL,
+  value     INTEGER NOT NULL,
+  x         INTEGER NOT NULL,
+  y         INTEGER NOT NULL,
+  z         INTEGER NOT NULL,
+  pn        INTEGER NOT NULL,
+  number1   INTEGER NOT NULL,
+  name1     TEXT NOT NULL,
+  number2   INTEGER NOT NULL,
+  name2     TEXT NOT NULL,
+  number3   INTEGER NOT NULL,
+  name3     TEXT NOT NULL,
+  PRIMARY KEY (game_id, seq),
+  FOREIGN KEY (game_id) REFERENCES game(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS fh_message (
+  game_id TEXT NOT NULL,
+  number  INTEGER NOT NULL,
+  text    TEXT NOT NULL,
+  PRIMARY KEY (game_id, number),
+  FOREIGN KEY (game_id) REFERENCES game(id) ON DELETE CASCADE
+);
+`,
 	},
 }
 

@@ -73,7 +73,13 @@ func WriteWorld(dir string, w *model.World) error {
 		}
 	}
 
-	return writeLocations(filepath.Join(dir, "locations.dat"), w.Locations)
+	if err := writeLocations(filepath.Join(dir, "locations.dat"), w.Locations); err != nil {
+		return err
+	}
+	if err := WriteTransactions(dir, w.Transactions); err != nil {
+		return err
+	}
+	return WriteMessages(dir, w.Messages)
 }
 
 // buildSpeciesFile converts a domain species into its JSON form.

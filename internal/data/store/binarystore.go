@@ -7,14 +7,16 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/playbymail/fh/internal/data/fhjson"
 	"github.com/playbymail/fh/internal/model"
 )
 
 // BinaryStore persists a game as the classic Far Horizons binary .dat files in
 // a directory: galaxy.dat, stars.dat, planets.dat, one sp%02d.dat per species
 // (a species record followed by its nampla and ship records), and
-// locations.dat. Per-species event logs ride alongside as sp%02d.log sidecars,
-// matching fhc (the binary species record does not carry the log).
+// locations.dat, and interspecies.dat. Per-species event logs ride alongside
+// as sp%02d.log sidecars and message texts as m<number>.msg files, matching
+// fhc (the binary records do not carry them).
 //
 // The store is bound to a single game directory; the gameID arguments on the
 // Store interface are accepted for compatibility and otherwise unused.
@@ -89,7 +91,13 @@ func (b *BinaryStore) IngestWorld(_ context.Context, _ string, w *model.World) e
 		}
 	}
 
-	return b.writeLocations(w.Locations)
+	if err := b.writeLocations(w.Locations); err != nil {
+		return err
+	}
+	if err := fhjson.WriteTransactions(b.dir, w.Transactions); err != nil {
+		return err
+	}
+	return fhjson.WriteMessages(b.dir, w.Messages)
 }
 
 // LoadWorld reads the binary .dat files back into a model.World.
@@ -191,6 +199,12 @@ func (b *BinaryStore) LoadWorld(_ context.Context, _ string) (*model.World, erro
 			})
 		}
 	} else if !os.IsNotExist(err) {
+		return nil, err
+	}
+	if w.Transactions, err = fhjson.ReadTransactions(b.dir); err != nil {
+		return nil, err
+	}
+	if w.Messages, err = fhjson.ReadMessages(b.dir); err != nil {
 		return nil, err
 	}
 
