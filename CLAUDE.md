@@ -58,8 +58,10 @@ in the same change.
    the tests exercise. Every order command that can run is covered by a
    C-reference scenario (#59; `testdata/scenarios/README.md` has the figures and
    the gaps); combat is covered far less (#67). Keep it on `v7.5.16` and keep it byte-faithful — it is
-   the oracle the Go port is measured against. Fixes flow C-first (fix/mirror
-   upstream), never Go-only. **`fhc` is temporary:** it is retired at cutover (#61).
+   the oracle the Go port is measured against. Where it differs from C it is
+   fixed to match C; otherwise it changes only by mirroring an upstream
+   release, never Go-only. A bug in the C engine is reported upstream, not
+   fixed here (see WORKFLOW.md). **`fhc` is temporary:** it is retired at cutover (#61).
 
 2. **Idiomatic Go port (`cmd/fh` + clean `internal/...` packages) — active work.**
    A clean rewrite that stores game state in a **SQLite datastore (ZombieZen)**

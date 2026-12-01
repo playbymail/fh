@@ -46,7 +46,8 @@ Keep it that way when you edit them; `TestOrdersNoNewlineScenarioMatchesC` fails
 4. Run `make golden-ref`, then the checks in `WORKFLOW.md`.
 5. Run `tools/order-coverage.sh` and update the figures below.
 
-If the two engines differ, the scenario has found a bug: fix `fhc` to match C, or report the C bug.
+If the two engines differ, the scenario has found a bug: fix `fhc` to match C.
+If C itself is wrong, open an upstream issue as `WORKFLOW.md` describes and keep matching C until a release fixes it.
 Do not edit the orders to hide it unless the C result cannot be pinned.
 
 Results depend on the random sequence, which depends on the order of orders within a turn.

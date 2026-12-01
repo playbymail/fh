@@ -42,11 +42,22 @@ A skip is not a pass: if the commit touches `internal/game`, `cmd/fhc`, report o
 ## Engine boundaries
 
 - Never change how `fhc` works (`internal/game`, `cmd/fhc`) until cutover (#61).
-  Fixes to it flow C-first: fix or mirror upstream, never Go-only.
+  Where it differs from C, fix it to match C. Any other change to what it does comes from an upstream release that it mirrors, never a Go-only fix.
 - `fh` must match `fhc` on the `sp0X.rpt.tN` reports for the same seed and orders.
   Any difference is an `fh` bug.
 
 CLAUDE.md has the full strategy.
+
+## Bugs in the upstream C engine
+
+We do not fix bugs in the upstream C engine (`../Far-Horizons/`, `playbymail/Far-Horizons`).
+When you find one:
+
+1. Open an issue in `playbymail/Far-Horizons`, labelled `bug` and assigned to `mdhender`.
+   Give the version, the files and lines, a reproduction (or say it is read from the source), and a possible fix.
+2. Wait for the maintainer to address it in an upstream release.
+   Do not edit the C source, and do not work around the bug in `fhc` or `fh`: both keep matching the current C behaviour.
+3. When a release fixes it, adopt that release as CLAUDE.md describes, and mirror the fix in `fhc` and `fh`.
 
 ## Verification
 
