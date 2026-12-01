@@ -85,7 +85,8 @@ func lastOf(v ...int) (int, bool) {
 // else the parser can read: DEEP, DESTROY, SCAN and UNLOAD; LAND and ORBIT,
 // whose planet the phase reads after resolving the ship; and the jump
 // section's JUMP, PJUMP, MOVE and WORMHOLE, whose destination (and for
-// PJUMP, starbase) the phase reads after it.
+// PJUMP, starbase) the phase reads after it; and the production section's
+// UPGRADE, whose amount the phase reads after it.
 //
 //	DEEP ship
 //	DESTROY ship
@@ -97,6 +98,7 @@ func lastOf(v ...int) (int, bool) {
 //	PJUMP ship, x y z [planet], BA starbase    (or PL name)
 //	MOVE ship, x y z
 //	WORMHOLE ship [, PL name]
+//	UPGRADE ship [, amount]
 type ShipOrder struct {
 	Kind Verb
 	Ship NameRef

@@ -385,7 +385,8 @@ func TestCombatOrders(t *testing.T) {
 		{orders.SectionProduction, "HIDE", orders.HideColonyOrder{}, ""},
 		{orders.SectionProduction, "AMBUSH 0", orders.SpendOrder{Kind: orders.Ambush}, ""},
 		{orders.SectionProduction, "INTERCEPT 250", orders.SpendOrder{Kind: orders.Intercept, Amount: 250}, ""},
-		{orders.SectionProduction, "AMBUSH -5", nil, "Invalid or missing amount."},
+		// A negative amount is kept as the last number read.
+		{orders.SectionProduction, "AMBUSH -5", orders.SpendOrder{Kind: orders.Ambush, Amount: -5}, "Invalid or missing amount."},
 		{orders.SectionProduction, "INTERCEPT all", nil, "Invalid or missing amount."},
 	}
 	for _, tt := range tests {
@@ -572,6 +573,110 @@ func TestLastLine(t *testing.T) {
 	for _, tt := range tests {
 		if got := orders.Parse([]byte(tt.src), g).LastLine; got != tt.want {
 			t.Errorf("%q: LastLine = %q; want %q", tt.src, got, tt.want)
+		}
+	}
+}
+
+// TestParseProduction checks the production section's parsers: what each
+// reads from the line, the refusals the C engine makes on the text alone,
+// and the number it leaves as the last one read.
+func TestParseProduction(t *testing.T) {
+	tr2 := orders.Abbr{Kind: orders.AbbrShip, Index: 17, Tonnage: 2}
+	tests := []struct {
+		line   string
+		want   orders.Order
+		reason string
+	}{
+		{"Production PL The Nest", orders.ProductionOrder{Planet: "The Nest"}, ""},
+		// The PL is required, and the planet is matched exactly by the phase.
+		{"Production Alpha", orders.ProductionOrder{}, "Invalid planet name in PRODUCTION command."},
+		{"Build 4 PD PL Optimus", orders.BuildOrder{Kind: orders.Build, Args: orders.BuildArgs{Items: true, Count: 4, Item: 1, Rest: 10}}, ""},
+		// MI and MA stand for IU and AU; RM cannot be built.
+		{"Build 10 MI", orders.BuildOrder{Kind: orders.Build, Args: orders.BuildArgs{Items: true, Count: 10, Item: 5, Rest: 11}}, ""},
+		{"Build 10 MA", orders.BuildOrder{Kind: orders.Build, Args: orders.BuildArgs{Items: true, Count: 10, Item: 6, Rest: 11}}, ""},
+		{"Build 5 RM", orders.BuildOrder{Kind: orders.Build, Args: orders.BuildArgs{Items: true, Count: 5}}, "Invalid item class."},
+		// A negative count is refused by the phase, after the tech check.
+		{"Build -3 PD", orders.BuildOrder{Kind: orders.Build, Args: orders.BuildArgs{Items: true, Count: -3, Item: 1, Rest: 11}}, ""},
+		{"Build TR2S Mule, 50", orders.BuildOrder{Kind: orders.Build, Args: orders.BuildArgs{Rest: 6, Ship: orders.ShipSpec{
+			Class: orders.Abbr{Kind: orders.AbbrShip, Index: 17, Tonnage: 2, SubLight: true}, Name: "Mule", Cost: 50, HasCost: true}}}, ""},
+		{"Build TR0 Foo", orders.BuildOrder{Kind: orders.Build, Args: orders.BuildArgs{Rest: 6, Ship: orders.ShipSpec{
+			Class: orders.Abbr{Kind: orders.AbbrShip, Index: 17}}}}, "Invalid ship class."},
+		{"Build ES", orders.BuildOrder{Kind: orders.Build, Args: orders.BuildArgs{Rest: 6, Ship: orders.ShipSpec{
+			Class: orders.Abbr{Kind: orders.AbbrShip, Index: 2, Tonnage: 5}}}}, "Invalid ship name."},
+		// CONTINUE looks its ship up in the phase; only items are read.
+		{"Continue TR2 Mule", orders.BuildOrder{Kind: orders.Continue, Args: orders.BuildArgs{Rest: 9}}, ""},
+		{"Continue 5 IU", orders.BuildOrder{Kind: orders.Continue, Args: orders.BuildArgs{Items: true, Count: 5, Item: 5, Rest: 13}}, ""},
+		// IBUILD reads its arguments after resolving the species.
+		{"Ibuild SP Alderaan 5 IU", orders.BuildOrder{Kind: orders.Ibuild, Fix: 6, Species: orders.NameRef{
+			Abbr: orders.Abbr{Kind: orders.AbbrSpecies}, Name: "Alderaan 5 IU", NameEnd: 24, Bare: "SP Alderaan 5 IU", BareEnd: 24}}, ""},
+		{"Develop", orders.DevelopOrder{Rest: 7}, ""},
+		{"Develop 30 PL Outpost TR2 Mule", orders.DevelopOrder{Limit: 30, HasLimit: true, More: true, Rest: 10}, ""},
+		// A comma is an argument.
+		{"Develop 10,", orders.DevelopOrder{Limit: 10, HasLimit: true, More: true, Rest: 10}, ""},
+		{"Develop 10 ; note", orders.DevelopOrder{Limit: 10, HasLimit: true, Rest: 10}, ""},
+		{"Develop -5", orders.DevelopOrder{Limit: -5, HasLimit: true}, "Invalid spending limit."},
+		{"Recycle 0 IU", orders.RecycleOrder{Items: true, Item: 5}, ""},
+		{"Recycle 5 ZZ", orders.RecycleOrder{Items: true, Count: 5}, "Invalid item class in RECYCLE command."},
+		{"Recycle -1 AU", orders.RecycleOrder{Items: true, Count: -1, Item: 6}, "Invalid item count in RECYCLE command."},
+		// MI is not an item here.
+		{"Recycle 5 MI", orders.RecycleOrder{Items: true, Count: 5}, "Invalid item class in RECYCLE command."},
+		{"Recycle TR2 Mule", orders.RecycleOrder{Ship: orders.NameRef{Abbr: tr2, Name: "Mule", NameEnd: 17, Bare: "TR2 Mule", BareEnd: 17}}, ""},
+		{"Research 50 GV", orders.ResearchOrder{Tech: 3, Amount: 50, HasAmount: true}, ""},
+		// Players sometimes reverse the arguments.
+		{"Research BI 30", orders.ResearchOrder{Tech: 5, Amount: 30, HasAmount: true, Reversed: true}, ""},
+		// The phase refuses a missing amount, after checking the tech level.
+		{"Research GV", orders.ResearchOrder{Tech: 3, Reversed: true}, ""},
+		{"Research -5 ML", orders.ResearchOrder{Tech: 2, Amount: -5, HasAmount: true}, ""},
+		{"Research 10 XX", orders.ResearchOrder{Amount: 10, HasAmount: true}, "Invalid or missing technology."},
+		{"Shipyard", orders.ShipyardOrder{}, ""},
+		{"Estimate SP Bantustan", orders.EstimateOrder{Species: orders.NameRef{
+			Abbr: orders.Abbr{Kind: orders.AbbrSpecies}, Name: "Bantustan", NameEnd: 22, Bare: "SP Bantustan", BareEnd: 22}}, ""},
+		{"Upgrade TR2 Mule", orders.ShipOrder{Kind: orders.Upgrade, Fix: 7, Ship: orders.NameRef{
+			Abbr: tr2, Name: "Mule", NameEnd: 17, Bare: "TR2 Mule", BareEnd: 17}}, ""},
+	}
+	for _, tt := range tests {
+		e := parseOne(t, orders.SectionProduction, tt.line)
+		if !reflect.DeepEqual(e.Order, tt.want) {
+			t.Errorf("%q: order = %#v\nwant %#v", tt.line, e.Order, tt.want)
+		}
+		reason := ""
+		if ig, ok := errors.AsType[*orders.IgnoredError](e.Err); ok {
+			reason = ig.Reason
+		} else if e.Err != nil {
+			t.Errorf("%q: err %v; want an *IgnoredError", tt.line, e.Err)
+		}
+		if reason != tt.reason {
+			t.Errorf("%q: refused %q; want %q", tt.line, reason, tt.reason)
+		}
+	}
+	values := []struct {
+		line string
+		want int
+		ok   bool
+	}{
+		{"Build 4 PD", 4, true},
+		{"Build CT Small, -5", -5, true},
+		{"Build CT Small", 0, false},
+		{"Continue TR2 Mule, 30", 0, false}, // The phase reads the amount.
+		{"Recycle -1 AU", -1, true},
+		{"Research GV 20", 20, true},
+		{"Ambush -1", -1, true},
+	}
+	for _, tt := range values {
+		vr, isReader := parseOne(t, orders.SectionProduction, tt.line).Order.(orders.ValueReader)
+		var v int
+		var ok bool
+		if isReader {
+			v, ok = vr.LastValue()
+		}
+		if v != tt.want || ok != tt.ok {
+			t.Errorf("%q: LastValue = %d, %v; want %d, %v", tt.line, v, ok, tt.want, tt.ok)
+		}
+	}
+	// Every production verb has a parser.
+	for v, syn := range orders.GrammarFor(orders.SectionProduction).Verbs {
+		if syn.Parse == nil {
+			t.Errorf("%s has no parser", v)
 		}
 	}
 }

@@ -299,6 +299,10 @@ The plan's work items as GitHub issues (all part of epic #1). Labels: `phase-2`,
   keep the ship changes of a species whose orders file has no jump section,
   unless a withdrawal is still waiting at the end.
 - Production: #22 / #23 / #24 — gate: `build` scenario + coverage + defaults.
+  **Parsers done (#22)**: `internal/engine/orders/production.go` (PRODUCTION,
+  the four BUILD verbs, DEVELOP, ESTIMATE, RECYCLE, RESEARCH, SHIPYARD; UPGRADE
+  shares `ShipOrder`). IBUILD and ICONTINUE are read past their species by the
+  phase with `ReadBuildArgs`, and CONTINUE's ship is looked up by the phase.
 - Post-arrival: #25 / #26 / #27 — gate: coverage + defaults.
 - Finish: #28, then #29 — full-pipeline re-verify; **completes Stage 1**.
 

@@ -304,14 +304,20 @@ type SpendOrder struct {
 // Verb returns the order's verb.
 func (o SpendOrder) Verb() Verb { return o.Kind }
 
+// LastValue returns the amount.
+func (o SpendOrder) LastValue() (int, bool) { return o.Amount, true }
+
 // parseSpend returns the parser for an AMBUSH or INTERCEPT order. The
 // production phase checks for a preceding PRODUCTION order first.
 // fhc: do_AMBUSH_command, do_INTERCEPT_command.
 func parseSpend(v Verb) ParseFunc {
 	return func(c Command) (Order, error) {
 		n, ok := c.Scanner().Value()
-		if !ok || n < 0 {
+		if !ok {
 			return nil, ignored(c, "Invalid or missing amount.")
+		}
+		if n < 0 {
+			return SpendOrder{Kind: v, Amount: n}, ignored(c, "Invalid or missing amount.")
 		}
 		return SpendOrder{Kind: v, Amount: n}, nil
 	}
