@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/playbymail/fh/internal/engine/orders"
+	"github.com/playbymail/fh/internal/model"
 )
 
 func TestScannerTokens(t *testing.T) {
@@ -677,6 +678,74 @@ func TestParseProduction(t *testing.T) {
 	for v, syn := range orders.GrammarFor(orders.SectionProduction).Verbs {
 		if syn.Parse == nil {
 			t.Errorf("%s has no parser", v)
+		}
+	}
+}
+
+// TestParsePostArrival checks the post-arrival section's own parsers: TEACH
+// with its arguments either way round, TERRAFORM with and without a count,
+// TELESCOPE, the number each leaves as the last one read, and that TECH,
+// which the C engine refuses unread, has no parser.
+func TestParsePostArrival(t *testing.T) {
+	sp := orders.Abbr{Kind: orders.AbbrSpecies}
+	pl := orders.Abbr{Kind: orders.AbbrPlanet}
+	tests := []struct {
+		line   string
+		want   orders.Order
+		reason string
+	}{
+		{"Teach GV SP Vogons", orders.TeachOrder{Tech: 3, Species: orders.NameRef{Abbr: sp, Name: "Vogons", NameEnd: 19, Bare: "SP Vogons", BareEnd: 19}}, ""},
+		{"Teach BI 12 SP Vogons", orders.TeachOrder{Tech: 5, Level: 12, HasLevel: true, Species: orders.NameRef{Abbr: sp, Name: "Vogons", NameEnd: 22, Bare: "SP Vogons", BareEnd: 22}}, ""},
+		// Players sometimes reverse the arguments.
+		{"Teach 12 BI SP Vogons", orders.TeachOrder{Tech: 5, Reversed: true, Level: 12, HasLevel: true, Species: orders.NameRef{Abbr: sp, Name: "Vogons", NameEnd: 22, Bare: "SP Vogons", BareEnd: 22}}, ""},
+		{"Teach 12 SP Vogons", orders.TeachOrder{Reversed: true, Level: 12, HasLevel: true}, "Invalid or missing technology!"},
+		{"Terraform PL Mars", orders.TerraformOrder{Planet: orders.LocationRef{Name: orders.NameRef{Abbr: pl, Name: "Mars", NameEnd: 18, Bare: "PL Mars", BareEnd: 18}}}, ""},
+		{"Terraform 6 PL Mars", orders.TerraformOrder{Count: 6, HasCount: true, Planet: orders.LocationRef{Name: orders.NameRef{Abbr: pl, Name: "Mars", NameEnd: 20, Bare: "PL Mars", BareEnd: 20}}}, ""},
+		// Coordinates name no colony; the phase refuses them.
+		{"Terraform 6 1 2 3 4", orders.TerraformOrder{Count: 6, HasCount: true, Planet: orders.LocationRef{Coords: true, X: 1, Y: 2, Z: 3, PN: 4, N: 4}}, ""},
+		{"Telescope BAS Eye", orders.ShipOrder{Kind: orders.Telescope, Fix: 9, Ship: orders.NameRef{
+			Abbr: orders.Abbr{Kind: orders.AbbrShip, Index: model.BA, Tonnage: model.ShipTonnage[model.BA], SubLight: true}, Name: "Eye", NameEnd: 18, Bare: "BAS Eye", BareEnd: 18}}, ""},
+	}
+	for _, tt := range tests {
+		e := parseOne(t, orders.SectionPostArrival, tt.line)
+		if !reflect.DeepEqual(e.Order, tt.want) {
+			t.Errorf("%q: order = %#v\nwant %#v", tt.line, e.Order, tt.want)
+		}
+		reason := ""
+		if ig, ok := errors.AsType[*orders.IgnoredError](e.Err); ok {
+			reason = ig.Reason
+		} else if e.Err != nil {
+			t.Errorf("%q: err %v; want an *IgnoredError", tt.line, e.Err)
+		}
+		if reason != tt.reason {
+			t.Errorf("%q: refused %q; want %q", tt.line, reason, tt.reason)
+		}
+	}
+	values := []struct {
+		line string
+		want int
+		ok   bool
+	}{
+		{"Teach 12 SP Vogons", 12, true}, // Refused, but the level was read.
+		{"Teach GV SP Vogons", 0, false},
+		{"Terraform 6 PL Mars", 6, true},
+		{"Terraform 6 1 2 3", 3, true},
+		{"Terraform PL Mars", 0, false},
+	}
+	for _, tt := range values {
+		vr, isReader := parseOne(t, orders.SectionPostArrival, tt.line).Order.(orders.ValueReader)
+		var v int
+		var ok bool
+		if isReader {
+			v, ok = vr.LastValue()
+		}
+		if v != tt.want || ok != tt.ok {
+			t.Errorf("%q: LastValue = %d, %v; want %d, %v", tt.line, v, ok, tt.want, tt.ok)
+		}
+	}
+	for v, syn := range orders.GrammarFor(orders.SectionPostArrival).Verbs {
+		if (syn.Parse == nil) != (v == orders.Tech || v == orders.Auto) {
+			t.Errorf("%s: has parser %v", v, syn.Parse != nil)
 		}
 	}
 }
