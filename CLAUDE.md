@@ -114,15 +114,16 @@ Behind the `Store` interface.
 
 ```sh
 go run ./cmd/fh <command> ...          # the engine
-go run ./cmd/fh serve --db :memory:    # the web server on an empty in-memory database
-go run ./cmd/fh create database --db tmp/fh.db  # a persistent server database (the directory must exist)
+go run ./cmd/fh serve --memory         # the web server on an empty in-memory database
+go run ./cmd/fh create database --path tmp  # tmp/farhorizons.db, a persistent server database
+go run ./cmd/fh serve --path tmp       # the web server on it
 go build -o dist/local/fh ./cmd/fh     # or: make build
 go test ./...                          # all tests
 make test-behaviour                    # the behaviour suite, verbose
 go fmt ./...                           # format
 ```
 
-**Signing in during development.** With `--db :memory:`, `fh serve` adds
+**Signing in during development.** With `--memory`, `fh serve` adds
 `GET /__dev/log-me-in/<username or email>?returnTo=/path`. It signs the
 browser in as that account, creating it if missing, with both server roles
 (or only those named, as in `?admin=1` or `?gm=1`). Open it in the browser, not
@@ -130,10 +131,12 @@ with `curl`: for example `/__dev/log-me-in/ada@example.com?returnTo=/admin`.
 With any other database the route is 404. In an orb, `.amp/services.yaml`
 runs this server and its portal link signs you in.
 
-**The server database.** `fh serve` never creates a database file, and
-nothing creates a directory for one: make a persistent database with
-`fh create database` (under `tmp/`, never the repository root). Opening one
-applies pending migrations. Tests use private in-memory databases
+**The server database.** It is always `farhorizons.db` in the directory
+`--path` names, which must exist and be writable; nothing creates the
+directory. `fh serve` never creates the database: make it with
+`fh create database` (in `tmp/`, never the repository root). Opening it
+applies pending migrations, and refuses a file without fh's application ID
+(`FHDB`). Tests use private in-memory databases
 (`store.OpenMemoryStore("")`) so they can run in parallel.
 
 ## Tooling

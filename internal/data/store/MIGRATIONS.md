@@ -170,10 +170,14 @@ To inspect schema objects directly, take a connection from the pool and run a
 
 ## Application ID
 
-`appSchema.AppID` is intentionally left unset (`0`). Setting a non-zero AppID
-would cause `sqlitemigration` to reject databases created before the AppID was
-introduced (their `application_id` is `0`). Leaving it `0` keeps existing
-databases openable.
+`appSchema.AppID` is `ApplicationID`, `0x46484442`: "FHDB" in ASCII. It was set
+when no fh database existed yet. `sqlitemigration` rejects a database that has
+tables and a different `application_id`.
+
+It also stamps the ID on any database that has no tables yet, an empty file
+included, and then migrates it. So opening a file is not proof that fh made
+it: `OpenServerStore` reads the `application_id` without writing before it
+opens the pool, and refuses anything else.
 
 ## Rollback Strategy
 
@@ -189,8 +193,7 @@ production:
 
 ### `database application_id = 0x0 (expected 0x...)`
 
-A non-zero `AppID` was set against a database that predates it. Keep `AppID`
-unset, or migrate the database's `application_id` separately.
+The database was not made by fh: it has tables and no fh application ID.
 
 ### `foreign key constraint failed`
 

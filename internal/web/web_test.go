@@ -357,7 +357,7 @@ func TestSignIn(t *testing.T) {
 // creating the account with the roles asked for.
 func TestDevLogIn(t *testing.T) {
 	t.Parallel()
-	file, err := store.CreateServerStore(t.TempDir() + "/fh.db")
+	file, err := store.CreateServerStore(t.TempDir())
 	if err != nil {
 		t.Fatal(err)
 	}

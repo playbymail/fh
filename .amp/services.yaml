@@ -1,8 +1,8 @@
 services:
   web:
     # fh serve on a private in-memory database: it starts empty, and a restart
-    # empties it. --db :memory: also turns on /__dev/log-me-in (see CLAUDE.md).
-    command: 'go run ./cmd/fh serve --db :memory: --addr ":$PORT"'
+    # empties it. --memory also turns on /__dev/log-me-in (see CLAUDE.md).
+    command: go run ./cmd/fh serve --memory --addr ":$PORT"
     health: /login
     portal:
       url: /__dev/log-me-in/$AMP_USER_EMAIL?returnTo=/dashboard

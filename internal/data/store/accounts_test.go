@@ -72,7 +72,7 @@ func TestAccountPasswords(t *testing.T) {
 func TestMemoryDB(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
-	st, err := OpenServerStore(MemoryDB)
+	st, err := OpenMemoryStore("")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -106,7 +106,7 @@ func TestMemoryDB(t *testing.T) {
 		}
 	}
 
-	other, err := OpenServerStore(MemoryDB)
+	other, err := OpenMemoryStore("")
 	if err != nil {
 		t.Fatal(err)
 	}

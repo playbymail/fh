@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"strings"
 
 	"github.com/peterbourgon/ff/v4"
@@ -15,21 +16,21 @@ import (
 )
 
 // newCreateDatabaseCmd builds "create database": create and initialize the
-// persistent database fh serve keeps everything in (#79). The directory must
-// already exist; fh never creates one.
+// persistent database fh serve keeps everything in (#79), store.DatabaseName
+// in an existing, writable directory. fh never creates the directory.
 func newCreateDatabaseCmd(parent *ff.FlagSet) *ff.Command {
 	fs := ff.NewFlagSet("database").SetParent(parent)
-	db := fs.StringLong("db", "", "Path of the new database file; its directory must exist")
+	path := fs.StringLong("path", "", "Existing, writable directory to create "+store.DatabaseName+" in")
 	return &ff.Command{
 		Name:      "database",
-		Usage:     "fh create database --db PATH",
+		Usage:     "fh create database --path DIR",
 		ShortHelp: "Create the fh serve database",
 		Flags:     fs,
 		Exec: func(ctx context.Context, args []string) error {
-			if err := requireFlags(fs, "db"); err != nil {
+			if err := requireFlags(fs, "path"); err != nil {
 				return err
 			}
-			st, err := store.CreateServerStore(*db)
+			st, err := store.CreateServerStore(*path)
 			if err != nil {
 				return err
 			}
@@ -38,7 +39,7 @@ func newCreateDatabaseCmd(parent *ff.FlagSet) *ff.Command {
 			if err != nil {
 				return err
 			}
-			fmt.Printf("fh: created database %s (schema version %s)\n", *db, version)
+			fmt.Printf("fh: created database %s (schema version %s)\n", filepath.Join(*path, store.DatabaseName), version)
 			return nil
 		},
 	}
@@ -49,7 +50,7 @@ func newCreateDatabaseCmd(parent *ff.FlagSet) *ff.Command {
 // read from the terminal, or from the first line of stdin, never from a flag.
 func newCreateAccountCmd(parent *ff.FlagSet) *ff.Command {
 	fs := ff.NewFlagSet("account").SetParent(parent)
-	db := fs.StringLong("db", "", "Path to the server's database, made by fh create database")
+	path := fs.StringLong("path", "", "Directory holding the server's database, made by fh create database")
 	username := fs.StringLong("username", "", "Username the account signs in with")
 	displayName := fs.StringLong("display-name", "", "Display name (default: the username)")
 	email := fs.StringLong("email", "", "Optional email address")
@@ -57,21 +58,18 @@ func newCreateAccountCmd(parent *ff.FlagSet) *ff.Command {
 	gm := fs.BoolLong("gamemaster", "Give the account the gamemaster role")
 	return &ff.Command{
 		Name:      "account",
-		Usage:     "fh create account --db PATH --username NAME [--admin] [--gamemaster] < password",
+		Usage:     "fh create account --path DIR --username NAME [--admin] [--gamemaster] < password",
 		ShortHelp: "Create an fh serve account, such as the first administrator",
 		Flags:     fs,
 		Exec: func(ctx context.Context, args []string) error {
-			if err := requireFlags(fs, "db", "username"); err != nil {
+			if err := requireFlags(fs, "path", "username"); err != nil {
 				return err
-			}
-			if store.IsMemoryDB(*db) {
-				return errors.New("an account in an in-memory database would be lost when this command exits; use a file")
 			}
 			password, err := readPassword(os.Stdin, os.Stderr)
 			if err != nil {
 				return err
 			}
-			st, err := store.OpenServerStore(*db)
+			st, err := store.OpenServerStore(*path)
 			if err != nil {
 				return err
 			}

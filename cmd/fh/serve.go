@@ -20,19 +20,28 @@ import (
 func newServeCmd(parent *ff.FlagSet) *ff.Command {
 	fs := ff.NewFlagSet("serve").SetParent(parent)
 	addr := fs.StringLong("addr", "localhost:8080", "Address to listen on")
-	db := fs.StringLong("db", "", "Path to the server's database, made by fh create database; or :memory: (or :memory:NAME) for one that is gone when the server stops")
+	path := fs.StringLong("path", "", "Directory holding the server's database, made by fh create database")
+	memory := fs.BoolLong("memory", "Use a new in-memory database, gone when the server stops, instead of --path")
 
 	return &ff.Command{
 		Name:      "serve",
-		Usage:     "fh serve --db PATH|:memory: [--addr HOST:PORT]",
-		LongHelp:  "Serves the web front end. A database file must already exist (fh create database); serve never creates one. Pending schema migrations are applied when it opens.",
+		Usage:     "fh serve --path DIR | --memory [--addr HOST:PORT]",
+		LongHelp:  "Serves the web front end. With --path, the database " + store.DatabaseName + " must already exist in DIR (fh create database); serve never creates one. Pending schema migrations are applied when it opens.",
 		ShortHelp: "Serve the web front end",
 		Flags:     fs,
 		Exec: func(ctx context.Context, args []string) error {
-			if err := requireFlags(fs, "db"); err != nil {
-				return err
+			var st *store.SQLiteStore
+			var err error
+			switch {
+			case *memory && *path != "":
+				return errors.New("use either --path or --memory, not both")
+			case *memory:
+				st, err = store.OpenMemoryStore("")
+			case *path != "":
+				st, err = store.OpenServerStore(*path)
+			default:
+				return errors.New("--path or --memory is required")
 			}
-			st, err := store.OpenServerStore(*db)
 			if err != nil {
 				return err
 			}

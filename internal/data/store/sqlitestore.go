@@ -16,7 +16,7 @@ import (
 // SQLiteStore implements Store using SQLite database.
 type SQLiteStore struct {
 	pool   *sqlitemigration.Pool
-	memory bool // opened as MemoryDB
+	memory bool // opened by OpenMemoryStore
 }
 
 // prepareConn applies per-connection pragmas. WAL journal mode is set via the
@@ -41,8 +41,9 @@ func prepareConn(conn *sqlite.Conn) error {
 // in the database via PRAGMA user_version, so scripts must only ever be
 // appended, never reordered or edited once released. Statements use
 // "IF NOT EXISTS" so databases created by earlier schema-management code
-// migrate cleanly.
+// migrate cleanly. AppID marks every fh SQLite database (MIGRATIONS.md).
 var appSchema = sqlitemigration.Schema{
+	AppID: ApplicationID,
 	Migrations: []string{
 		`
 -- games & turns

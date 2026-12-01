@@ -12,7 +12,7 @@ import (
 
 // devLogIn serves GET /__dev/log-me-in/{login}?returnTo=PATH, Amp's
 // development sign-in route (docs: "Dev Magic Link Authentication"). It
-// exists only when the database is in memory (fh serve --db :memory:); with
+// exists only when the database is in memory (fh serve --memory); with
 // any other database the route is not registered and gives 404.
 //
 // login is an email if it contains "@", and a username otherwise. The route
