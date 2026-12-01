@@ -27,7 +27,8 @@ parity tests, the scenario tools and the `fhc script` host is tagged
 
 Byte parity is no longer a contract: `fh` is free to change, and customers will
 change its rules. `docs/phase2-plan.md` and #1 record the plan. A player web
-front end with `fh serve`, laid out like `../oline`, is the next epic (#62).
+front end with `fh serve`, rendered on the server with `html/template` and
+htmx (no React app, front-end build step or JSON API), is the next epic (#62).
 Scripting (#36) is not carried over unless the web server needs it.
 
 ## Layout
