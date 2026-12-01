@@ -6,6 +6,7 @@ import (
 	"errors"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -62,6 +63,55 @@ func TestAccountPasswords(t *testing.T) {
 	}
 	if _, err := st.Authenticate(ctx, "orion", pw[:70]); !errors.Is(err, ErrBadCredentials) {
 		t.Errorf("wrong password: %v, want ErrBadCredentials", err)
+	}
+}
+
+// TestMemoryDB checks an in-memory server store is one database for every
+// pooled connection, takes concurrent writes, and is not shared with another
+// in-memory store.
+func TestMemoryDB(t *testing.T) {
+	ctx := context.Background()
+	st, err := OpenServerStore(MemoryDB)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	id, err := st.CreateAccount(ctx, Account{Username: "orion"}, "pw")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// More goroutines than one connection: each must see the account and
+	// write its own session.
+	var wg sync.WaitGroup
+	tokens := make([]string, 16)
+	errs := make([]error, 16)
+	for i := range tokens {
+		wg.Go(func() {
+			if _, err := st.Authenticate(ctx, "orion", "pw"); err != nil {
+				errs[i] = err
+				return
+			}
+			tokens[i], errs[i] = st.CreateSession(ctx, id, "agent", time.Now(), time.Hour)
+		})
+	}
+	wg.Wait()
+	for i, err := range errs {
+		if err != nil {
+			t.Fatalf("goroutine %d: %v", i, err)
+		}
+		if _, err := st.SessionAccount(ctx, tokens[i], time.Now()); err != nil {
+			t.Errorf("session %d: %v", i, err)
+		}
+	}
+
+	other, err := OpenServerStore(MemoryDB)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer other.Close()
+	if _, err := other.Authenticate(ctx, "orion", "pw"); !errors.Is(err, ErrBadCredentials) {
+		t.Errorf("second in-memory store sees the first's account: %v", err)
 	}
 }
 

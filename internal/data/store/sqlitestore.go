@@ -2,7 +2,9 @@ package store
 
 import (
 	"context"
+	"crypto/rand"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"strconv"
@@ -379,9 +381,25 @@ func OpenSQLiteStore(dbPath string) (*SQLiteStore, error) {
 	return &SQLiteStore{pool: pool}, nil
 }
 
+// MemoryDB is the path OpenServerStore takes for a database kept only in
+// memory, for testing and development: it starts empty and is gone when the
+// store closes.
+const MemoryDB = ":memory:"
+
 // OpenServerStore opens the one SQLite database fh serve keeps everything in
-// (#79), creating it if it does not exist.
+// (#79), creating it if it does not exist. MemoryDB opens a new in-memory
+// database instead.
 func OpenServerStore(dbPath string) (*SQLiteStore, error) {
+	if dbPath == MemoryDB {
+		// A plain ":memory:" gives every pooled connection its own empty
+		// database. A named shared-cache database is one database for the
+		// whole pool; a random name keeps two stores in one process apart.
+		b := make([]byte, 8)
+		if _, err := rand.Read(b); err != nil {
+			return nil, err
+		}
+		dbPath = fmt.Sprintf("file:fh-%x?mode=memory&cache=shared", b)
+	}
 	pool, err := openPool(dbPath, sqlite.OpenReadWrite|sqlite.OpenCreate|sqlite.OpenWAL|sqlite.OpenURI)
 	if err != nil {
 		return nil, errors.Join(cerrs.ErrSchemaUpgradeFailed, err)

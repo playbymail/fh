@@ -34,6 +34,9 @@ func newCreateAccountCmd(parent *ff.FlagSet) *ff.Command {
 			if err := requireFlags(fs, "db", "username"); err != nil {
 				return err
 			}
+			if *db == store.MemoryDB {
+				return errors.New("an account in an in-memory database would be lost when this command exits; use a file")
+			}
 			password, err := readPassword(os.Stdin, os.Stderr)
 			if err != nil {
 				return err
