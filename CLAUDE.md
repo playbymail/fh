@@ -4,35 +4,25 @@ Guidance for Claude Code (and other agents) working in this repository.
 
 ## What this project is
 
-**Far Horizons**, the classic play-by-mail game, rewritten in idiomatic Go as
-one engine: **`fh`** (`cmd/fh`, `internal/...`). It keeps game state in a
-pluggable store (SQLite via ZombieZen, JSON, or the classic binary `.dat`
-files) and plays very closely to the original C engine.
+**Far Horizons**, the classic play-by-mail game, rewritten in idiomatic Go as one engine: **`fh`** (`cmd/fh`, `internal/...`).
+It keeps game state in a pluggable store (SQLite via ZombieZen, JSON, or the classic binary `.dat` files) and plays very closely to the original C engine.
 
-The original C source is cloned at **`../Far-Horizons/`** (package
-`github.com/playbymail/Far-Horizons`) on tag **`v7.5.17`**, the release `fh`
-was ported from (`FH_C_TAG` in `.agents/setup`). It is the reference for what
-the original game does. It is read, not built or run by any test.
+The original C source is cloned at **`../Far-Horizons/`** (package `github.com/playbymail/Far-Horizons`) on tag **`v7.5.17`**, the release `fh` was ported from (`FH_C_TAG` in `.agents/setup`).
+It is the reference for what the original game does.
+It is read, not built or run by any test.
 
 ## History: the port and the cutover
 
-`fh` was ported from a byte-faithful Go translation of the C engine, `fhc`
-(`internal/game`, `cmd/fhc`). During the port `fh`'s `sp0X.rpt.tN` reports had
-to be byte-identical to `fhc`'s for the same seed and orders, and `fhc` was
-held byte-identical to the C engine. When every phase matched (#29), the
-behaviour suite (#60) became the gate and `fhc` was retired (#61). The last
-commit with `fhc`, the C-reference generator (`testdata/cref/generate.sh`), the
-parity tests, the scenario tools and the `fhc script` host is tagged
-**`fhc-final`**.
+`fh` was ported from a byte-faithful Go translation of the C engine, `fhc` (`internal/game`, `cmd/fhc`).
+During the port `fh`'s `sp0X.rpt.tN` reports had to be byte-identical to `fhc`'s for the same seed and orders, and `fhc` was held byte-identical to the C engine.
+When every phase matched (#29), the behavior suite (#60) became the gate and `fhc` was retired (#61).
+The last commit with `fhc`, the C-reference generator (`testdata/cref/generate.sh`), the parity tests, the scenario tools and the `fhc script` host is tagged **`fhc-final`**.
 
-Byte parity is no longer a contract: `fh` is free to change, and customers will
-change its rules. `docs/phase2-plan.md` and #1 record the plan. A player web
-front end with `fh serve`, rendered on the server with `html/template` and
-htmx (no React app, front-end build step or JSON API), is the next epic (#62).
-The server keeps every game and every turn in one SQLite store and replaces the
-command line for running a game; `docs/web-vision.md` is the vision. The
-game-running commands and the JSON and binary stores stay until the server is
-accepted, then are retired (#102).
+Byte parity is no longer a contract: `fh` is free to change, and customers will change its rules.
+`docs/phase2-plan.md` and #1 record the plan.
+A player web front end with `fh serve`, rendered on the server with `html/template` and htmx (no React app, front-end build step or JSON API), is the next epic (#62).
+The server keeps every game and every turn in one SQLite store and replaces the command line for running a game; `docs/web-vision.md` is the vision.
+The game-running commands and the JSON and binary stores stay until the server is accepted, then are retired (#102).
 Scripting (#36) is not carried over unless the web server needs it.
 
 ## Layout
@@ -61,57 +51,52 @@ testdata/
   behaviour/       # species.cfg every behaviour game is set up from
 ```
 
-`internal/engine/orders`: `Parse` reads one section of a species' orders into
-typed entries using that section's `Grammar`, and a `Dispatcher` runs them by
-verb. Parsing is stateless: matching ship, planet and species names against
-the game is left to the phase.
+`internal/engine/orders`: `Parse` reads one section of a species' orders into typed entries using that section's `Grammar`, and a `Dispatcher` runs them by verb.
+Parsing is stateless: matching ship, planet and species names against the game is left to the phase.
 
 ## The engine
 
-- **No package-level mutable globals.** Game state hangs off the `Engine`
-  struct (`internal/engine`) and is threaded explicitly.
-- Many comments say which C function (or `fhc` function) a piece of `fh` came
-  from. Those names point into `../Far-Horizons/` and the `fhc-final` tag.
+- **No package-level mutable globals.**
+  Game state hangs off the `Engine` struct (`internal/engine`) and is threaded explicitly.
+- Many comments say which C function (or `fhc` function) a piece of `fh` came from.
+  Those names point into `../Far-Horizons/` and the `fhc-final` tag.
 - A phase run loads the `World` from the store, mutates it, and persists it.
   Every phase draws its random numbers from the game's seed.
 
 ## Tests
 
-- **Behaviour suite (#60)** — `internal/engine/behaviour` defines "plays very
-  closely to the original" on game state, not report bytes. It plays four
-  turns of `fh`'s default orders and every scenario in `testdata/scenarios`,
-  set up with `fh`'s `create galaxy`/`home-system-templates`/`species` from
-  `testdata/behaviour/species.cfg`, applying a scenario's `setup.txt` through
-  `fh update species`. It checks game invariants after every phase, exact
-  dice-free rules from the table in `expect_test.go` (every order command and
-  phase needs one), and outcome rates of random rules over many seeds against
-  the C engine's rates measured before cutover. **A deliberate rule change
-  means editing that table.** A new scenario joins the suite by itself; give
-  it rules for anything new it covers. Run it with `make test-behaviour`.
-- `cmd/fh/run_test.go` plays the default-orders game through the CLI and
-  checks `fh run` against `fh replay`.
+- **Behaviour suite (#60)** — `internal/engine/behaviour` defines "plays very closely to the original" on game state, not report bytes.
+  It plays four turns of `fh`'s default orders and every scenario in `testdata/scenarios`, set up with `fh`'s `create galaxy`/`home-system-templates`/`species` from `testdata/behaviour/species.cfg`, applying a scenario's `setup.txt` through `fh update species`.
+  It checks game invariants after every phase, exact dice-free rules from the table in `expect_test.go` (every order command and phase needs one), and outcome rates of random rules over many seeds against the C engine's rates measured before cutover.
+  **A deliberate rule change means editing that table.**
+  A new scenario joins the suite by itself; give it rules for anything new it covers.
+  Run it with `make test-behaviour`.
+- `cmd/fh/run_test.go` plays the default-orders game through the CLI and checks `fh run` against `fh replay`.
 - Scenarios: `testdata/scenarios/README.md` says how to add one.
 
 ## The store (`internal/data/store`)
 
-Behind the `Store` interface. This is the CLI's game store. The server's
-database is `internal/data/serverdb`, with its own schema; the driver rules
-below apply to both.
+Behind the `Store` interface.
+This is the CLI's game store.
+The server's database is `internal/data/serverdb`, with its own schema; the driver rules below apply to both.
 
-- **Driver**: `zombiezen.com/go/sqlite` (CGo-free; builds with `CGO_ENABLED=0`).
-  Do **not** use `database/sql`. `modernc.org/sqlite` is only an indirect dep.
-- **Connections**: go through a `*sqlitemigration.Pool`. Every method does
-  `conn, err := s.pool.Take(ctx)` then `defer s.pool.Put(conn)`. A leaked
-  connection deadlocks the pool.
-- **Queries**: `sqlitex.Execute` / `sqlitex.ExecuteScript` with
-  `ExecOptions.Args` to bind and `ResultFunc` to scan. Wrap multi-statement
-  writes in `sqlitex.Transaction(conn)`.
-- **Pragmas**: `foreign_keys`, `busy_timeout`, `synchronous` set per connection in
-  the pool's `PrepareConn` hook; WAL via the `sqlite.OpenWAL` flag.
-- **Migrations**: `sqlitemigration` over an append-only
-  `appSchema.Migrations []string`; version tracked by `PRAGMA user_version`.
-  Never edit or reorder a released migration — only append. See
-  `internal/data/store/MIGRATIONS.md`.
+- **Driver**:
+  `zombiezen.com/go/sqlite` (CGo-free; builds with `CGO_ENABLED=0`).
+  Do **not** use `database/sql`.
+  `modernc.org/sqlite` is only an indirect dep.
+- **Connections**:
+  go through a `*sqlitemigration.Pool`.
+  Every method does `conn, err := s.pool.Take(ctx)` then `defer s.pool.Put(conn)`.
+  A leaked connection deadlocks the pool.
+- **Queries**:
+  `sqlitex.Execute` / `sqlitex.ExecuteScript` with `ExecOptions.Args` to bind and `ResultFunc` to scan.
+  Wrap multi-statement writes in `sqlitex.Transaction(conn)`.
+- **Pragmas**:
+  `foreign_keys`, `busy_timeout`, `synchronous` set per connection in the pool's `PrepareConn` hook; WAL via the `sqlite.OpenWAL` flag.
+- **Migrations**:
+  `sqlitemigration` over an append-only `appSchema.Migrations []string`; version tracked by `PRAGMA user_version`.
+  Never edit or reorder a released migration — only append.
+  See `internal/data/store/MIGRATIONS.md`.
 
 ## Commands
 
@@ -126,42 +111,34 @@ make test-behaviour                    # the behaviour suite, verbose
 go fmt ./...                           # format
 ```
 
-**Signing in during development.** With `--memory`, `fh serve` adds
-`GET /__dev/log-me-in/<username or email>?returnTo=/path`. It signs the
-browser in as that account, creating it if missing, with both server roles
-(or only those named, as in `?admin=1` or `?gm=1`). Open it in the browser, not
-with `curl`: for example `/__dev/log-me-in/ada@example.com?returnTo=/admin`.
-With any other database the route is 404. In an orb, `.amp/services.yaml`
-runs this server and its portal link signs you in.
+**Signing in during development.**
+With `--memory`, `fh serve` adds `GET /__dev/log-me-in/<username or email>?returnTo=/path`.
+It signs the browser in as that account, creating it if missing, with both server roles (or only those named, as in `?admin=1` or `?gm=1`).
+Open it in the browser, not with `curl`: for example `/__dev/log-me-in/ada@example.com?returnTo=/admin`.
+With any other database the route is 404.
+In an orb, `.amp/services.yaml` runs this server and its portal link signs you in.
 
-**The server database.** It is always `farhorizons.db` in the directory
-`--path` names, which must exist and be writable; nothing creates the
-directory. `fh serve` never creates the database: make it with
-`fh create database` (in `tmp/`, never the repository root). Opening it
-applies pending migrations, and refuses a file without fh's application ID
-(`FHDB`). Tests use private in-memory databases
-(`serverdb.OpenMemory("")`) so they can run in parallel.
+**The server database.**
+It is always `farhorizons.db` in the directory `--path` names, which must exist and be writable; nothing creates the directory.
+`fh serve` never creates the database: make it with `fh create database` (in `tmp/`, never the repository root).
+Opening it applies pending migrations, and refuses a file without fh's application ID (`FHDB`).
+Tests use private in-memory databases (`serverdb.OpenMemory("")`) so they can run in parallel.
 
-**Do not confuse `game.db` and `farhorizons.db`.** `game.db` is the command
-line's database: one per game directory, made by `fh create game` with the
-SQLite store and opened through `store.Open`/`OpenSQLiteStore`. It holds a
-single game and is retired with the game-running commands (#102).
-`farhorizons.db` is the server's database: one per server, made by
-`fh create database` and opened through `serverdb.Open`
-(`internal/data/serverdb`). It holds accounts, sessions and, as #62 lands,
-every game. **They are different database models with separate schemas.** A
-server schema change is a migration appended to `serverdb`'s own schema and
-never touches `internal/data/store` or its migrations; the CLI store stays
-as it is until #102. Only `farhorizons.db` carries the application ID `FHDB`,
-and each store refuses the other's file. Never point `fh serve --path` at a
-game directory, and never copy one file to the other's name.
+**Do not confuse `game.db` and `farhorizons.db`.**
+`game.db` is the command line's database: one per game directory, made by `fh create game` with the SQLite store and opened through `store.Open`/`OpenSQLiteStore`.
+It holds a single game and is retired with the game-running commands (#102).
+`farhorizons.db` is the server's database: one per server, made by `fh create database` and opened through `serverdb.Open` (`internal/data/serverdb`).
+It holds accounts, sessions and, as #62 lands, every game.
+**They are different database models with separate schemas.**
+A server schema change is a migration appended to `serverdb`'s own schema and never touches `internal/data/store` or its migrations; the CLI store stays as it is until #102.
+Only `farhorizons.db` carries the application ID `FHDB`, and each store refuses the other's file.
+Never point `fh serve --path` at a game directory, and never copy one file to the other's name.
 
 ## Tooling
 
-- @WORKFLOW.md — priorities, checks, versioning, and the commit-to-`main` Git
-  workflow (no branches or pull requests).
-- @TOOLING.md — when to build a tool instead of running shell commands, and how
-  a tool should behave. Put reusable tools under `tools/`.
+- @WORKFLOW.md — priorities, checks, versioning, and the commit-to-`main` Git workflow (no branches or pull requests).
+- @TOOLING.md — when to build a tool instead of running shell commands, and how a tool should behave.
+  Put reusable tools under `tools/`.
 
 ## Code style
 
