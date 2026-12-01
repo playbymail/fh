@@ -17,7 +17,8 @@ import (
 
 // SQLiteStore implements Store using SQLite database.
 type SQLiteStore struct {
-	pool *sqlitemigration.Pool
+	pool   *sqlitemigration.Pool
+	memory bool // opened as MemoryDB
 }
 
 // prepareConn applies per-connection pragmas. WAL journal mode is set via the
@@ -390,6 +391,7 @@ const MemoryDB = ":memory:"
 // (#79), creating it if it does not exist. MemoryDB opens a new in-memory
 // database instead.
 func OpenServerStore(dbPath string) (*SQLiteStore, error) {
+	memory := false
 	if dbPath == MemoryDB {
 		// A plain ":memory:" gives every pooled connection its own empty
 		// database. A named shared-cache database is one database for the
@@ -399,12 +401,19 @@ func OpenServerStore(dbPath string) (*SQLiteStore, error) {
 			return nil, err
 		}
 		dbPath = fmt.Sprintf("file:fh-%x?mode=memory&cache=shared", b)
+		memory = true
 	}
 	pool, err := openPool(dbPath, sqlite.OpenReadWrite|sqlite.OpenCreate|sqlite.OpenWAL|sqlite.OpenURI)
 	if err != nil {
 		return nil, errors.Join(cerrs.ErrSchemaUpgradeFailed, err)
 	}
-	return &SQLiteStore{pool: pool}, nil
+	return &SQLiteStore{pool: pool, memory: memory}, nil
+}
+
+// InMemory reports whether the store was opened as MemoryDB, so nothing in it
+// outlives the process.
+func (s *SQLiteStore) InMemory() bool {
+	return s.memory
 }
 
 // NewSQLiteStore creates a new SQLite store.

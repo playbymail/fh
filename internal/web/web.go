@@ -268,6 +268,9 @@ func New(st *store.SQLiteStore) (http.Handler, error) {
 	mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServerFS(static)))
 	mux.HandleFunc("POST /login", s.login)
 	mux.HandleFunc("POST /logout", s.logout)
+	if st.InMemory() {
+		mux.HandleFunc("GET /__dev/log-me-in/{login}", s.devLogIn)
+	}
 	mux.HandleFunc("GET /login", func(w http.ResponseWriter, r *http.Request) {
 		s.render(w, r, s.pages["login"], loginForm{Next: safeNext(r.URL.Query().Get("next"))})
 	})
@@ -355,10 +358,22 @@ func (s *server) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.throttle.reset(form.Username)
-	token, err := s.st.CreateSession(r.Context(), acct.ID, r.UserAgent(), now, sessionTTL)
-	if err != nil {
+	if err := s.startSession(w, r, acct); err != nil {
 		http.Error(w, "sign-in failed", http.StatusInternalServerError)
 		return
+	}
+	next := form.Next
+	if next == "" {
+		next = "/dashboard"
+	}
+	redirect(w, r, next)
+}
+
+// startSession starts a session for acct and sets its cookie on w.
+func (s *server) startSession(w http.ResponseWriter, r *http.Request, acct *store.Account) error {
+	token, err := s.st.CreateSession(r.Context(), acct.ID, r.UserAgent(), time.Now(), sessionTTL)
+	if err != nil {
+		return err
 	}
 	http.SetCookie(w, &http.Cookie{
 		Name:     sessionCookie,
@@ -369,11 +384,7 @@ func (s *server) login(w http.ResponseWriter, r *http.Request) {
 		Secure:   isHTTPS(r),
 		SameSite: http.SameSiteLaxMode,
 	})
-	next := form.Next
-	if next == "" {
-		next = "/dashboard"
-	}
-	redirect(w, r, next)
+	return nil
 }
 
 // logout ends the request's session and clears its cookie.

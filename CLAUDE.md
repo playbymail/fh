@@ -114,11 +114,19 @@ Behind the `Store` interface.
 
 ```sh
 go run ./cmd/fh <command> ...          # the engine
+go run ./cmd/fh serve --db :memory:    # the web server on an empty in-memory database
 go build -o dist/local/fh ./cmd/fh     # or: make build
 go test ./...                          # all tests
 make test-behaviour                    # the behaviour suite, verbose
 go fmt ./...                           # format
 ```
+
+**Signing in during development.** With `--db :memory:`, `fh serve` adds
+`GET /__dev/log-me-in/<username or email>?returnTo=/path`. It signs the
+browser in as that account, creating it if missing, with both server roles
+(or only those named, as in `?admin=1` or `?gm=1`). Open it in the browser, not
+with `curl`: for example `/__dev/log-me-in/ada@example.com?returnTo=/admin`.
+With any other database the route is 404.
 
 ## Tooling
 

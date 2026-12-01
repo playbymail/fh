@@ -22,7 +22,14 @@ const testPassword = "correct horse battery staple"
 // database.
 func newTestServer(t *testing.T) (http.Handler, *store.SQLiteStore) {
 	t.Helper()
-	st, err := store.OpenServerStore(t.TempDir() + "/fh.db")
+	return newServerOn(t, t.TempDir()+"/fh.db")
+}
+
+// newServerOn returns the handler web.New makes on the database at path, and
+// the database.
+func newServerOn(t *testing.T, path string) (http.Handler, *store.SQLiteStore) {
+	t.Helper()
+	st, err := store.OpenServerStore(path)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -339,5 +346,79 @@ func TestSignIn(t *testing.T) {
 	}
 	if resp, _ := get(t, h, "/security", c, false); resp.StatusCode != http.StatusSeeOther {
 		t.Errorf("disabled account's session: status %d, want 303 to sign in", resp.StatusCode)
+	}
+}
+
+// TestDevLogIn checks the development sign-in route: absent unless the
+// database is in memory, and otherwise signing in by username or email,
+// creating the account with the roles asked for.
+func TestDevLogIn(t *testing.T) {
+	h, _ := newTestServer(t)
+	if resp, _ := get(t, h, "/__dev/log-me-in/ada?returnTo=/admin", nil, false); resp.StatusCode != http.StatusNotFound || sessionCookieOf(resp) != nil {
+		t.Fatalf("file database: status %d, want 404 and no session", resp.StatusCode)
+	}
+
+	h, st := newServerOn(t, store.MemoryDB)
+	ctx := context.Background()
+	addAccount(t, st, store.Account{Username: "plain"})
+
+	// logIn signs in through target; status is the status of GET path.
+	logIn := func(target string) *http.Cookie {
+		t.Helper()
+		resp, _ := get(t, h, target, nil, false)
+		c := sessionCookieOf(resp)
+		if resp.StatusCode != http.StatusSeeOther || c == nil || !c.HttpOnly || c.SameSite != http.SameSiteLaxMode {
+			t.Fatalf("GET %s: status %d, cookie %+v", target, resp.StatusCode, c)
+		}
+		return c
+	}
+	status := func(c *http.Cookie, path string) int {
+		resp, _ := get(t, h, path, c, false)
+		return resp.StatusCode
+	}
+
+	// A new account by email: both roles, username from the email, and the
+	// redirect goes to returnTo.
+	resp, _ := get(t, h, "/__dev/log-me-in/ada%40example.com?returnTo=/gm-games", nil, false)
+	if resp.Header.Get("Location") != "/gm-games" {
+		t.Errorf("returnTo: redirect to %q", resp.Header.Get("Location"))
+	}
+	c := sessionCookieOf(resp)
+	if status(c, "/admin") != http.StatusOK || status(c, "/gm") != http.StatusOK {
+		t.Error("new account without role parameters lacks a server role")
+	}
+	ada, err := st.FindAccount(ctx, "ADA")
+	if err != nil || ada.Email != "ada@example.com" {
+		t.Fatalf("account for ada@example.com: %+v, %v", ada, err)
+	}
+	// The same email, and its username, find that account again.
+	for _, login := range []string{"Ada%40Example.com", "ada"} {
+		logIn("/__dev/log-me-in/" + login)
+		if again, _ := st.FindAccount(ctx, "ada"); again.ID != ada.ID {
+			t.Errorf("%s: signed in as a new account", login)
+		}
+	}
+
+	// Role parameters choose a new account's roles.
+	c = logIn("/__dev/log-me-in/root?admin=1")
+	if status(c, "/admin") != http.StatusOK || status(c, "/gm") != http.StatusForbidden {
+		t.Error("?admin=1: want administrator only")
+	}
+	c = logIn("/__dev/log-me-in/runner?gm=1")
+	if status(c, "/admin") != http.StatusForbidden || status(c, "/gm") != http.StatusOK {
+		t.Error("?gm=1: want gamemaster only")
+	}
+	// An existing account keeps its roles.
+	c = logIn("/__dev/log-me-in/plain?admin=1&gm=1")
+	if status(c, "/admin") != http.StatusForbidden || status(c, "/dashboard") != http.StatusOK {
+		t.Error("existing account's roles changed")
+	}
+
+	// returnTo off this site goes to / instead.
+	for _, to := range []string{"//evil.example", "https://evil.example/", "admin"} {
+		resp, _ := get(t, h, "/__dev/log-me-in/ada?returnTo="+url.QueryEscape(to), nil, false)
+		if resp.Header.Get("Location") != "/" {
+			t.Errorf("returnTo %q: redirect to %q, want /", to, resp.Header.Get("Location"))
+		}
 	}
 }

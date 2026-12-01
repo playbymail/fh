@@ -140,6 +140,35 @@ func scanAccount(stmt *sqlite.Stmt) *Account {
 	}
 }
 
+// FindAccount returns the account whose email is login, if login contains
+// "@", or whose username is login otherwise, both compared without case. No
+// such account gives cerrs.ErrNotExist.
+func (s *SQLiteStore) FindAccount(ctx context.Context, login string) (*Account, error) {
+	conn, err := s.pool.Take(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer s.pool.Put(conn)
+
+	where := `a.username = ?`
+	if strings.Contains(login, "@") {
+		where = `a.email = ? COLLATE NOCASE`
+	}
+	var acct *Account
+	err = sqlitex.Execute(conn, `SELECT `+accountColumns+` FROM account a WHERE `+where+` ORDER BY a.id LIMIT 1`,
+		&sqlitex.ExecOptions{
+			Args:       []any{strings.TrimSpace(login)},
+			ResultFunc: func(stmt *sqlite.Stmt) error { acct = scanAccount(stmt); return nil },
+		})
+	if err != nil {
+		return nil, err
+	}
+	if acct == nil {
+		return nil, cerrs.ErrNotExist
+	}
+	return acct, nil
+}
+
 // Authenticate returns the account with the username, compared without case,
 // if the password is its password and it is not disabled. Every failure is
 // ErrBadCredentials.
