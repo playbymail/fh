@@ -20,17 +20,20 @@
 {{template "body" .}}
 {{end}}
 
-{{define "body"}}<header><a href="/"><strong>◈ FAR HORIZONS</strong></a><nav><a href="/dashboard">Account</a><a href="/admin">Admin</a><a href="/gm">GM</a><a href="/player">Player</a></nav></header>
+{{define "body"}}<header><a href="/"><strong>◈ FAR HORIZONS</strong></a><nav>
+{{- range .Header}}<a href="{{.Href}}">{{.Label}}</a>{{end}}
+{{- with .Account}}<span class="who">{{.DisplayName}}</span><form class="signout" method="post" action="/logout"><button type="submit" class="secondary">Sign out</button></form>
+{{- else}}<a href="/login">Sign in</a>{{end}}</nav></header>
 <div class="shell">
 <aside>
 <h4>{{.Workspace.Name}}</h4>
-{{- range .Workspace.Nav}}
+{{- range .Nav}}
 <a{{if eq .Page $.Page}} class="active"{{end}} href="{{.Href}}">{{.Label}}</a>
 {{- end}}
 </aside>
 <main>
 {{template "main" .}}
-<div class="footer">FAR HORIZONS · STATIC DESIGN PROTOTYPE · Fictional game data; no live engine or authentication.</div>
+<div class="footer">FAR HORIZONS · DESIGN PROTOTYPE · Fictional game data; no live engine.</div>
 </main>
 </div>
 {{end}}

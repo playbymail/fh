@@ -312,6 +312,33 @@ CREATE TABLE IF NOT EXISTS fh_template_planet (
   FOREIGN KEY (game_id) REFERENCES game(id) ON DELETE CASCADE
 );
 `,
+		`
+-- fh serve: accounts and their sign-in sessions (#79). Times are UTC
+-- RFC 3339 text, which sorts in time order.
+CREATE TABLE IF NOT EXISTS account (
+  id            INTEGER PRIMARY KEY,
+  username      TEXT NOT NULL UNIQUE COLLATE NOCASE,
+  display_name  TEXT NOT NULL,
+  email         TEXT NOT NULL,
+  password_hash TEXT NOT NULL,
+  administrator INTEGER NOT NULL,
+  gamemaster    INTEGER NOT NULL,
+  disabled      INTEGER NOT NULL,
+  created_at    TEXT NOT NULL
+);
+
+-- token_hash is the SHA-256 of the session token; the token is never stored.
+CREATE TABLE IF NOT EXISTS session (
+  token_hash   BLOB PRIMARY KEY,
+  account_id   INTEGER NOT NULL,
+  user_agent   TEXT NOT NULL,
+  created_at   TEXT NOT NULL,
+  last_seen_at TEXT NOT NULL,
+  expires_at   TEXT NOT NULL,
+  FOREIGN KEY (account_id) REFERENCES account(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_session_account ON session(account_id);
+`,
 	},
 }
 
@@ -349,6 +376,16 @@ func OpenSQLiteStore(dbPath string) (*SQLiteStore, error) {
 		return nil, errors.Join(cerrs.ErrSchemaUpgradeFailed, err)
 	}
 
+	return &SQLiteStore{pool: pool}, nil
+}
+
+// OpenServerStore opens the one SQLite database fh serve keeps everything in
+// (#79), creating it if it does not exist.
+func OpenServerStore(dbPath string) (*SQLiteStore, error) {
+	pool, err := openPool(dbPath, sqlite.OpenReadWrite|sqlite.OpenCreate|sqlite.OpenWAL|sqlite.OpenURI)
+	if err != nil {
+		return nil, errors.Join(cerrs.ErrSchemaUpgradeFailed, err)
+	}
 	return &SQLiteStore{pool: pool}, nil
 }
 

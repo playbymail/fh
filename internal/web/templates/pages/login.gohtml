@@ -1,13 +1,15 @@
 {{define "title"}}Sign in{{end}}
 {{define "main"}}
-<div class="crumb">Account / prototype</div>
+<div class="crumb">Account</div>
 <h1>Sign in</h1>
 <p class="lead">Invitation-only access.</p>
-<div id="toast" class="notice" hidden role="status"></div>
+{{with .Login.Error}}<div class="notice" role="alert">{{.}}</div>{{end}}
 <section class="panel">
 <h2>Account</h2>
-<form>
-<label>Username</label><input value="orion">
-<label>Password</label><input value=""></form>
-<div class="toolbar"><a class="button " href="/dashboard">Sign in (demo)</a> <a class="button secondary" href="/reset">Password recovery</a></div></section>
+<form method="post" action="/login">
+<input type="hidden" name="next" value="{{.Login.Next}}">
+<label for="username">Username</label><input id="username" name="username" value="{{.Login.Username}}" autocomplete="username" autocapitalize="none" required autofocus>
+<label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required>
+<div class="toolbar"><button type="submit">Sign in</button> <a class="button secondary" href="/reset">Password recovery</a></div>
+</form></section>
 {{end}}

@@ -7,21 +7,59 @@
 // /<name> (index at /) and use htmx's hx-boost, so navigation fetches only
 // the page body. docs/web-data-map.md maps each page to the engine data it
 // will show.
+//
+// Accounts sign in with a username and password and get a session cookie
+// (#79). One middleware, authorize, applies the access rules to every
+// request; handlers do not check access themselves.
 package web
 
 import (
 	"bytes"
+	"context"
 	"embed"
+	"errors"
 	"fmt"
 	"html/template"
 	"io/fs"
 	"net/http"
+	"net/url"
+	"strings"
+	"time"
+
+	"github.com/playbymail/fh/internal/cerrs"
+	"github.com/playbymail/fh/internal/data/store"
 )
 
 //go:embed templates static
 var files embed.FS
 
-// navLink is one entry in a workspace's sidebar.
+// access is what a viewer needs to reach a page.
+type access int
+
+const (
+	public         access = iota // anyone, signed in or not
+	signedIn                     // any account holder
+	gamemasterOnly               // an account with the gamemaster role
+	adminOnly                    // an account with the administrator role
+)
+
+// allows reports whether the viewer a, nil for a visitor, may reach a page
+// that needs need.
+func allows(a *store.Account, need access) bool {
+	switch need {
+	case public:
+		return true
+	case signedIn:
+		return a != nil
+	case gamemasterOnly:
+		return a != nil && a.Gamemaster
+	case adminOnly:
+		return a != nil && a.Administrator
+	}
+	return false
+}
+
+// navLink is one entry in a workspace's sidebar or the header.
 type navLink struct {
 	Label string
 	Page  string
@@ -35,14 +73,16 @@ func (l navLink) Href() string {
 	return "/" + l.Page
 }
 
-// workspace is a sidebar section and the pages it lists.
+// workspace is a sidebar section, the pages it lists, and what a viewer needs
+// to reach them.
 type workspace struct {
-	Name string
-	Nav  []navLink
+	Name   string
+	Access access
+	Nav    []navLink
 }
 
 var (
-	account = &workspace{Name: "Account", Nav: []navLink{
+	account = &workspace{Name: "Account", Access: signedIn, Nav: []navLink{
 		{"Home", "index"},
 		{"My games", "dashboard"},
 		{"Game invitations", "game-invitations"},
@@ -51,7 +91,7 @@ var (
 		{"Rules", "rules"},
 		{"About", "about"},
 	}}
-	admin = &workspace{Name: "Administration", Nav: []navLink{
+	admin = &workspace{Name: "Administration", Access: adminOnly, Nav: []navLink{
 		{"Overview", "admin"},
 		{"Accounts", "admin-accounts"},
 		{"Invite account", "admin-invite"},
@@ -65,7 +105,9 @@ var (
 		{"Audit log", "admin-audit"},
 		{"Server settings", "admin-settings"},
 	}}
-	gamemaster = &workspace{Name: "Gamemaster", Nav: []navLink{
+	// gamemaster needs the gamemaster role until games in the store (#84)
+	// give each game its own gamemasters.
+	gamemaster = &workspace{Name: "Gamemaster", Access: gamemasterOnly, Nav: []navLink{
 		{"Managed games", "gm-games"},
 		{"Create game", "gm-create"},
 		{"Game dashboard", "gm"},
@@ -87,7 +129,8 @@ var (
 		{"Game data", "gm-data"},
 		{"Game settings", "gm-settings"},
 	}}
-	player = &workspace{Name: "Player", Nav: []navLink{
+	// player needs only a signed-in account until players in a game (#85).
+	player = &workspace{Name: "Player", Access: signedIn, Nav: []navLink{
 		{"Overview", "player"},
 		{"Turn report", "player-report"},
 		{"Galaxy", "player-galaxy"},
@@ -114,30 +157,85 @@ var (
 		"reset":         account,
 		"sitemap":       account,
 	}
+	// publicPages are the pages a visitor may see. There is no public
+	// registration.
+	publicPages = map[string]bool{
+		"index": true, "login": true, "accept-invite": true, "reset": true, "rules": true, "about": true,
+	}
+	// headerLinks are the workspaces the header links to, each shown only to
+	// accounts that may open it.
+	headerLinks = []struct {
+		navLink
+		ws *workspace
+	}{
+		{navLink{"Account", "dashboard"}, account},
+		{navLink{"Admin", "admin"}, admin},
+		{navLink{"GM", "gm"}, gamemaster},
+		{navLink{"Player", "player"}, player},
+	}
 )
+
+// sessionCookie names the cookie that carries the session token.
+const sessionCookie = "fh_session"
+
+// sessionTTL is how long a session lasts after sign-in.
+const sessionTTL = 30 * 24 * time.Hour
 
 // pageData is what the layout and page templates are executed with.
 type pageData struct {
 	Page      string
 	Workspace *workspace
+	Account   *store.Account // nil for a visitor
+	Nav       []navLink      // the sidebar links the viewer may follow
+	Header    []navLink      // the workspaces the viewer may open
+	Login     loginForm      // the sign-in form, on the login page
 }
 
-// page is a parsed page template and the data it renders with.
+// loginForm is the state of the sign-in form.
+type loginForm struct {
+	Next     string
+	Username string
+	Error    string
+}
+
+// page is a parsed page template and what a viewer needs to see it.
 type page struct {
-	tmpl *template.Template
-	data pageData
+	name   string
+	ws     *workspace
+	access access
+	tmpl   *template.Template
+}
+
+// server serves the pages for the accounts in one store.
+type server struct {
+	st       *store.SQLiteStore
+	pages    map[string]*page
+	throttle *throttle
+}
+
+// viewerKey is the context key for the signed-in account.
+type viewerKey struct{}
+
+// viewer returns the account signed in for r, or nil for a visitor.
+func viewer(r *http.Request) *store.Account {
+	a, _ := r.Context().Value(viewerKey{}).(*store.Account)
+	return a
 }
 
 // New parses every page template and returns the handler that serves them
-// and the static assets.
-func New() (http.Handler, error) {
-	pages := map[string]*page{}
+// and the static assets to the accounts in st.
+func New(st *store.SQLiteStore) (http.Handler, error) {
+	s := &server{st: st, pages: map[string]*page{}, throttle: newThrottle()}
 	add := func(name string, ws *workspace) error {
 		t, err := template.ParseFS(files, "templates/layout.gohtml", "templates/pages/"+name+".gohtml")
 		if err != nil {
 			return err
 		}
-		pages[name] = &page{tmpl: t, data: pageData{Page: name, Workspace: ws}}
+		need := ws.Access
+		if publicPages[name] {
+			need = public
+		}
+		s.pages[name] = &page{name: name, ws: ws, access: need, tmpl: t}
 		return nil
 	}
 	for _, ws := range []*workspace{account, admin, gamemaster, player} {
@@ -158,8 +256,8 @@ func New() (http.Handler, error) {
 	if err != nil {
 		return nil, err
 	}
-	if len(tmpls) != len(pages) {
-		return nil, fmt.Errorf("web: %d page templates but %d routed pages", len(tmpls), len(pages))
+	if len(tmpls) != len(s.pages) {
+		return nil, fmt.Errorf("web: %d page templates but %d routed pages", len(tmpls), len(s.pages))
 	}
 
 	static, err := fs.Sub(files, "static")
@@ -168,33 +266,195 @@ func New() (http.Handler, error) {
 	}
 	mux := http.NewServeMux()
 	mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServerFS(static)))
+	mux.HandleFunc("POST /login", s.login)
+	mux.HandleFunc("POST /logout", s.logout)
+	mux.HandleFunc("GET /login", func(w http.ResponseWriter, r *http.Request) {
+		s.render(w, r, s.pages["login"], loginForm{Next: safeNext(r.URL.Query().Get("next"))})
+	})
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
-		pages["index"].serve(w, r)
+		s.render(w, r, s.pages["index"], loginForm{})
 	})
 	mux.HandleFunc("GET /{page}", func(w http.ResponseWriter, r *http.Request) {
-		p, ok := pages[r.PathValue("page")]
-		if !ok || p.data.Page == "index" {
+		p, ok := s.pages[r.PathValue("page")]
+		if !ok || p.name == "index" {
 			http.NotFound(w, r)
 			return
 		}
-		p.serve(w, r)
+		s.render(w, r, p, loginForm{})
 	})
-	return mux, nil
+	return http.NewCrossOriginProtection().Handler(s.authorize(mux)), nil
 }
 
-// serve renders the whole document, or only the title and body when htmx
+// required returns what a viewer needs to reach path. Paths that are not
+// pages are public; the mux answers them or gives 404.
+func (s *server) required(path string) access {
+	if p, ok := s.pages[strings.TrimPrefix(path, "/")]; ok {
+		return p.access
+	}
+	return public
+}
+
+// authorize finds the account signed in for the request and applies the
+// access rules. A visitor asking for a protected page is sent to sign in and
+// returned to the page afterwards; an account without the role gets 403.
+func (s *server) authorize(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var acct *store.Account
+		if c, err := r.Cookie(sessionCookie); err == nil && c.Value != "" {
+			acct, err = s.st.SessionAccount(r.Context(), c.Value, time.Now())
+			if err != nil && !errors.Is(err, cerrs.ErrNotExist) {
+				http.Error(w, "session lookup failed", http.StatusInternalServerError)
+				return
+			}
+		}
+		if need := s.required(r.URL.Path); !allows(acct, need) {
+			if acct != nil {
+				http.Error(w, "Your account does not have access to this page.", http.StatusForbidden)
+				return
+			}
+			target := r.URL.Path
+			if r.URL.RawQuery != "" {
+				target += "?" + r.URL.RawQuery
+			}
+			loginURL := "/login?next=" + url.QueryEscape(target)
+			if isHTMX(r) {
+				w.Header().Set("HX-Redirect", loginURL)
+				w.WriteHeader(http.StatusUnauthorized)
+				return
+			}
+			http.Redirect(w, r, loginURL, http.StatusSeeOther)
+			return
+		}
+		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), viewerKey{}, acct)))
+	})
+}
+
+// login signs an account in: on success it starts a session and goes to the
+// page the visitor asked for; otherwise it shows the form again with one
+// message that does not say whether the username exists.
+func (s *server) login(w http.ResponseWriter, r *http.Request) {
+	form := loginForm{
+		Next:     safeNext(r.PostFormValue("next")),
+		Username: strings.TrimSpace(r.PostFormValue("username")),
+	}
+	now := time.Now()
+	if !s.throttle.allow(form.Username, now) {
+		form.Error = "Too many failed sign-ins for this username. Try again in a few minutes."
+		s.render(w, r, s.pages["login"], form)
+		return
+	}
+	acct, err := s.st.Authenticate(r.Context(), form.Username, r.PostFormValue("password"))
+	if errors.Is(err, store.ErrBadCredentials) {
+		s.throttle.fail(form.Username, now)
+		form.Error = "Unknown username or wrong password."
+		s.render(w, r, s.pages["login"], form)
+		return
+	}
+	if err != nil {
+		http.Error(w, "sign-in failed", http.StatusInternalServerError)
+		return
+	}
+	s.throttle.reset(form.Username)
+	token, err := s.st.CreateSession(r.Context(), acct.ID, r.UserAgent(), now, sessionTTL)
+	if err != nil {
+		http.Error(w, "sign-in failed", http.StatusInternalServerError)
+		return
+	}
+	http.SetCookie(w, &http.Cookie{
+		Name:     sessionCookie,
+		Value:    token,
+		Path:     "/",
+		MaxAge:   int(sessionTTL.Seconds()),
+		HttpOnly: true,
+		Secure:   isHTTPS(r),
+		SameSite: http.SameSiteLaxMode,
+	})
+	next := form.Next
+	if next == "" {
+		next = "/dashboard"
+	}
+	redirect(w, r, next)
+}
+
+// logout ends the request's session and clears its cookie.
+func (s *server) logout(w http.ResponseWriter, r *http.Request) {
+	if c, err := r.Cookie(sessionCookie); err == nil && c.Value != "" {
+		if err := s.st.DeleteSession(r.Context(), c.Value); err != nil {
+			http.Error(w, "sign-out failed", http.StatusInternalServerError)
+			return
+		}
+	}
+	http.SetCookie(w, &http.Cookie{
+		Name:     sessionCookie,
+		Path:     "/",
+		MaxAge:   -1,
+		HttpOnly: true,
+		Secure:   isHTTPS(r),
+		SameSite: http.SameSiteLaxMode,
+	})
+	redirect(w, r, "/")
+}
+
+// redirect sends the browser to a local URL after a form post: htmx gets
+// HX-Redirect so the whole page, header included, loads again.
+func redirect(w http.ResponseWriter, r *http.Request, to string) {
+	if isHTMX(r) {
+		w.Header().Set("HX-Redirect", to)
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	http.Redirect(w, r, to, http.StatusSeeOther)
+}
+
+// safeNext returns next if it is a path on this site, and "" otherwise, so
+// sign-in cannot be used to send someone to another site.
+func safeNext(next string) string {
+	if !strings.HasPrefix(next, "/") || strings.HasPrefix(next, "//") || strings.ContainsAny(next, "\\\r\n") {
+		return ""
+	}
+	return next
+}
+
+// isHTMX reports whether r is an htmx request for part of a page.
+func isHTMX(r *http.Request) bool {
+	return r.Header.Get("HX-Request") == "true" && r.Header.Get("HX-History-Restore-Request") != "true"
+}
+
+// isHTTPS reports whether the browser reached the server over HTTPS, directly
+// or through a reverse proxy such as Caddy.
+func isHTTPS(r *http.Request) bool {
+	return r.TLS != nil || r.Header.Get("X-Forwarded-Proto") == "https"
+}
+
+// render renders the whole document, or only the title and body when htmx
 // asks for the page.
-func (p *page) serve(w http.ResponseWriter, r *http.Request) {
+func (s *server) render(w http.ResponseWriter, r *http.Request, p *page, form loginForm) {
+	acct := viewer(r)
+	data := pageData{Page: p.name, Workspace: p.ws, Account: acct, Login: form}
+	for _, l := range p.ws.Nav {
+		if allows(acct, s.pages[l.Page].access) {
+			data.Nav = append(data.Nav, l)
+		}
+	}
+	if acct != nil {
+		for _, h := range headerLinks {
+			if allows(acct, h.ws.Access) {
+				data.Header = append(data.Header, h.navLink)
+			}
+		}
+	}
+
 	name := "document"
-	if r.Header.Get("HX-Request") == "true" && r.Header.Get("HX-History-Restore-Request") != "true" {
+	if isHTMX(r) {
 		name = "boosted"
 	}
 	var buf bytes.Buffer
-	if err := p.tmpl.ExecuteTemplate(&buf, name, p.data); err != nil {
+	if err := p.tmpl.ExecuteTemplate(&buf, name, data); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.Header().Set("Vary", "HX-Request")
+	w.Header().Set("Vary", "HX-Request, Cookie")
+	w.Header().Set("Cache-Control", "no-store")
 	_, _ = buf.WriteTo(w)
 }

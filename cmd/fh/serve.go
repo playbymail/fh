@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/peterbourgon/ff/v4"
+	"github.com/playbymail/fh/internal/data/store"
 	"github.com/playbymail/fh/internal/web"
 )
 
@@ -19,14 +20,23 @@ import (
 func newServeCmd(parent *ff.FlagSet) *ff.Command {
 	fs := ff.NewFlagSet("serve").SetParent(parent)
 	addr := fs.StringLong("addr", "localhost:8080", "Address to listen on")
+	db := fs.StringLong("db", "", "Path to the server's SQLite database (created if missing)")
 
 	return &ff.Command{
 		Name:      "serve",
-		Usage:     "fh serve [--addr HOST:PORT]",
+		Usage:     "fh serve --db PATH [--addr HOST:PORT]",
 		ShortHelp: "Serve the web front end",
 		Flags:     fs,
 		Exec: func(ctx context.Context, args []string) error {
-			h, err := web.New()
+			if err := requireFlags(fs, "db"); err != nil {
+				return err
+			}
+			st, err := store.OpenServerStore(*db)
+			if err != nil {
+				return fmt.Errorf("open %s: %w", *db, err)
+			}
+			defer st.Close()
+			h, err := web.New(st)
 			if err != nil {
 				return err
 			}

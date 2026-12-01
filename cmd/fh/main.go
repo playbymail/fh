@@ -78,6 +78,7 @@ func newCreateCmd(rootFlags *ff.FlagSet) *ff.Command {
 		ShortHelp: "Create new game elements",
 		Flags:     createFlags,
 		Subcommands: []*ff.Command{
+			newCreateAccountCmd(createFlags),
 			newCreateGameCmd(createFlags),
 			newCreateGalaxyCmd(createFlags),
 			newCreateTemplatesCmd(createFlags),

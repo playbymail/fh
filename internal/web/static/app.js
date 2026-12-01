@@ -1,7 +1,8 @@
 // Prototype behaviour for the fh serve pages, adapted from docs/mockups/app.js.
 // htmx (hx-boost) swaps the page body on navigation, so every handler is
-// delegated from the document instead of bound to elements. Demo actions and
-// forms are caught in the capture phase so htmx never sends them.
+// delegated from the document instead of bound to elements. Actions and forms
+// still marked data-demo are caught in the capture phase so htmx never sends
+// them; every other form posts.
 (function () {
   function toast(text) {
     const t = document.getElementById('toast');
@@ -29,6 +30,7 @@
   }, true);
 
   document.addEventListener('submit', function (e) {
+    if (!e.target.closest('[data-demo]') && !(e.submitter && e.submitter.closest('[data-demo]'))) return;
     e.preventDefault();
     e.stopPropagation();
     toast('Prototype only — no changes saved.');
