@@ -51,6 +51,8 @@ const (
 	// name, which nothing else keeps once its rows are gone.
 	AuditGameCreated         AuditAction = "game.created"
 	AuditGameRenamed         AuditAction = "game.renamed"
+	AuditGameDetails         AuditAction = "game.details-updated"
+	AuditGameSeed            AuditAction = "game.seed-changed"
 	AuditGameGalaxyConfig    AuditAction = "game.galaxy-configured"
 	AuditGameOrdersDue       AuditAction = "game.orders-due"
 	AuditGameState           AuditAction = "game.state-changed"
@@ -65,7 +67,7 @@ const (
 // auditActions are the actions, in the order above.
 var auditActions = []AuditAction{
 	AuditSignInFailed, AuditAccountCreated, AuditAccountDisabled, AuditAccountReactivated,
-	AuditGameCreated, AuditGameRenamed, AuditGameGalaxyConfig, AuditGameOrdersDue, AuditGameState, AuditGameDeleted, AuditGameRemoved,
+	AuditGameCreated, AuditGameRenamed, AuditGameDetails, AuditGameSeed, AuditGameGalaxyConfig, AuditGameOrdersDue, AuditGameState, AuditGameDeleted, AuditGameRemoved,
 	AuditGamemasterAdded, AuditGamemasterRemoved, AuditGameTransferred, AuditAdministratorJoined,
 }
 

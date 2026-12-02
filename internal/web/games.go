@@ -30,6 +30,8 @@ var views = map[string]func(*server, *http.Request) (any, error){
 	"admin-jobs":  (*server).adminJobs,
 	"sitemap":     (*server).sitemap,
 	"gm":          (*server).gameDashboard,
+	"gm-config":   (*server).gmConfig,
+	"gm-generate": (*server).gmGenerate,
 	"gm-settings": func(s *server, r *http.Request) (any, error) { return s.settings(r), nil },
 	"admin-audit": (*server).auditLog,
 	"admin-gms":   (*server).gamemasters,

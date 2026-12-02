@@ -296,7 +296,7 @@ func New(st *serverdb.DB) (http.Handler, error) {
 	}
 	s := &server{st: st, jobs: jobs, pages: map[string]*page{}, throttle: newThrottle()}
 	add := func(name string, ws *workspace) error {
-		t, err := template.New("layout.gohtml").Funcs(funcs).ParseFS(files, "templates/layout.gohtml", "templates/pages/"+name+".gohtml")
+		t, err := template.New("layout.gohtml").Funcs(funcs).ParseFS(files, "templates/layout.gohtml", "templates/partials/*.gohtml", "templates/pages/"+name+".gohtml")
 		if err != nil {
 			return err
 		}
@@ -363,6 +363,9 @@ func New(st *serverdb.DB) (http.Handler, error) {
 	mux.HandleFunc("GET /games/{game}/gm/{page}", s.gamePage("gm"))
 	mux.HandleFunc("GET /games/{game}/player", s.gamePage("player"))
 	mux.HandleFunc("GET /games/{game}/player/{page}", s.gamePage("player"))
+	mux.HandleFunc("POST /games/{game}/gm/config", s.saveConfig)
+	mux.HandleFunc("POST /games/{game}/gm/generate", s.previewGalaxy)
+	mux.HandleFunc("POST /games/{game}/gm/generate/commit", s.commitGalaxy)
 	mux.HandleFunc("POST /games/{game}/gm/settings", s.saveSettings)
 	mux.HandleFunc("POST /games/{game}/gm/settings/state", s.changeState)
 	mux.HandleFunc("POST /games/{game}/gm/settings/gamemasters", s.addGamemaster)

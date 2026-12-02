@@ -386,6 +386,99 @@ func (s *DB) RenameGame(ctx context.Context, by, id int64, name string) (err err
 	return recordAudit(conn, AuditEvent{Action: AuditGameRenamed, ActorID: by, GameID: id, Detail: fmt.Sprintf("%q to %q", old, name)})
 }
 
+// UpdateGameDetails updates a game's name, description, turn frequency and
+// house rules in one transaction, recording an audit event when anything
+// changes. Unchanged values write and record nothing. No such game gives
+// cerrs.ErrNotExist.
+func (s *DB) UpdateGameDetails(ctx context.Context, by, id int64, name, description, turnFrequency, houseRules string) (err error) {
+	name, err = checkGameName(name)
+	if err != nil {
+		return err
+	}
+	description = strings.TrimSpace(description)
+	turnFrequency = strings.TrimSpace(turnFrequency)
+	houseRules = strings.TrimSpace(houseRules)
+	for _, text := range []string{description, turnFrequency, houseRules} {
+		if utf8.RuneCountInString(text) > MaxGameText {
+			return ErrGameTextTooLong
+		}
+	}
+	conn, err := s.pool.Take(ctx)
+	if err != nil {
+		return err
+	}
+	defer s.pool.Put(conn)
+	endFn, err := sqlitex.ImmediateTransaction(conn)
+	if err != nil {
+		return err
+	}
+	defer endFn(&err)
+
+	var oldName, oldDesc, oldFreq, oldRules string
+	found := false
+	err = sqlitex.Execute(conn, `SELECT name, description, turn_frequency, house_rules FROM game WHERE id = ?`, &sqlitex.ExecOptions{
+		Args: []any{id},
+		ResultFunc: func(stmt *sqlite.Stmt) error {
+			oldName, oldDesc, oldFreq, oldRules = stmt.ColumnText(0), stmt.ColumnText(1), stmt.ColumnText(2), stmt.ColumnText(3)
+			found = true
+			return nil
+		},
+	})
+	if err != nil {
+		return err
+	}
+	if !found {
+		return fmt.Errorf("game %d: %w", id, cerrs.ErrNotExist)
+	}
+	if oldName == name && oldDesc == description && oldFreq == turnFrequency && oldRules == houseRules {
+		return nil
+	}
+	err = sqlitex.Execute(conn, `UPDATE game SET name = ?, description = ?, turn_frequency = ?, house_rules = ? WHERE id = ?`,
+		&sqlitex.ExecOptions{Args: []any{name, description, turnFrequency, houseRules, id}})
+	if err != nil {
+		return err
+	}
+	return recordAudit(conn, AuditEvent{Action: AuditGameDetails, ActorID: by, GameID: id, Detail: name})
+}
+
+// SetGameSeed updates a game's master seed in game.seed, recording an audit
+// event when it changes. An unchanged seed writes and records nothing. No
+// such game gives cerrs.ErrNotExist.
+func (s *DB) SetGameSeed(ctx context.Context, by, id int64, seed uint64) (err error) {
+	conn, err := s.pool.Take(ctx)
+	if err != nil {
+		return err
+	}
+	defer s.pool.Put(conn)
+	endFn, err := sqlitex.ImmediateTransaction(conn)
+	if err != nil {
+		return err
+	}
+	defer endFn(&err)
+
+	old, found := "", false
+	err = sqlitex.Execute(conn, `SELECT seed FROM game WHERE id = ?`, &sqlitex.ExecOptions{
+		Args:       []any{id},
+		ResultFunc: func(stmt *sqlite.Stmt) error { old, found = stmt.ColumnText(0), true; return nil },
+	})
+	if err != nil {
+		return err
+	}
+	if !found {
+		return fmt.Errorf("game %d: %w", id, cerrs.ErrNotExist)
+	}
+	text := strconv.FormatUint(seed, 10)
+	if old == text {
+		return nil
+	}
+	err = sqlitex.Execute(conn, `UPDATE game SET seed = ? WHERE id = ?`,
+		&sqlitex.ExecOptions{Args: []any{text, id}})
+	if err != nil {
+		return err
+	}
+	return recordAudit(conn, AuditEvent{Action: AuditGameSeed, ActorID: by, GameID: id, Detail: text})
+}
+
 // SetOrdersDue sets the deadline for the orders of the game's open turn, or
 // clears it when due is zero. A deadline the turn already has changes and
 // records nothing. A game that is not collecting orders

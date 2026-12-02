@@ -1,0 +1,12 @@
+{{define "galaxy-preview"}}
+{{if .}}
+<svg class="map" viewBox="0 0 760 440" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Galaxy XY projection map">
+<path d="M0 0V440M40 0V440M80 0V440M120 0V440M160 0V440M200 0V440M240 0V440M280 0V440M320 0V440M360 0V440M400 0V440M440 0V440M480 0V440M520 0V440M560 0V440M600 0V440M640 0V440M680 0V440M720 0V440" stroke="#1c2b3b"/>
+<path d="M0 0H760M0 40H760M0 80H760M0 120H760M0 160H760M0 200H760M0 240H760M0 280H760M0 320H760M0 360H760M0 400H760" stroke="#1c2b3b"/>
+<circle cx="380" cy="220" r="196" fill="none" stroke="#2a4058" stroke-dasharray="4 4"/>
+{{range .Links}}<line x1="{{.X1}}" y1="{{.Y1}}" x2="{{.X2}}" y2="{{.Y2}}" stroke="#e9bc71" stroke-opacity="0.45" stroke-dasharray="3 3"/>
+{{end}}{{range .Stars}}<circle cx="{{.CX}}" cy="{{.CY}}" r="{{.R}}" fill="{{.Fill}}"><title>{{.Title}}</title></circle>
+{{end}}</svg>
+<small>● Stars　<span style="color:#74d6db">● Home systems</span>　<span style="color:#e9bc71">● Natural wormholes</span></small>
+{{end}}
+{{end}}

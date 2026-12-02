@@ -1,16 +1,51 @@
-{{define "title"}}Delta · Configuration{{end}}
+{{define "title"}}{{.Game.Name}} · Configuration{{end}}
 {{define "main"}}
-<div class="crumb">Gamemaster / prototype</div>
-<h1>Delta · Configuration</h1>
-<p class="lead">Turn 0 · Configure before launch.</p>
-<div id="toast" class="notice" hidden role="status"></div>
+<div class="crumb">Gamemaster / {{.Game.Name}}</div>
+<h1>{{.Game.Name}} · Configuration</h1>
+<p class="lead">Turn {{currentTurn .Game}} · Configure game details and galaxy parameters.</p>
+{{with .View.Error}}<div class="notice" role="alert">{{.}}</div>{{end}}
+{{if .View.SavedNotice}}<div class="notice" role="status">Configuration saved.</div>{{end}}
+{{with .View.Committed}}
+<section class="panel">
+<h2>Committed galaxy</h2>
+<p>{{.Stars}} stars · radius {{.Radius}} parsecs · capacity {{.Species}} species · {{.Planets}} planets · {{.Wormholes}} natural wormholes.</p>
+{{if $.View.Fixed}}<p class="muted">The galaxy is fixed because species have been initialized.</p>
+{{else}}<p class="muted">Galaxy parameters below show the committed world and are read-only here. You can still replace the galaxy from <a href="{{$.GM}}/generate">Generate galaxy</a> until species are initialized.</p>{{end}}
+</section>
+{{end}}
 <section class="panel">
 <h2>Parameters</h2>
-<form data-demo>
-<label>Game name</label><input value="Delta">
-<label>Species capacity</label><input value="20">
-<label>Galaxy radius</label><input value="30">
-<label>Number of stars</label><input value="240">
-<label>Turn schedule</label><input value="Weekly"></form>
-<div class="toolbar"><button class="" data-demo="Prototype only — Save was not executed.">Save</button> <a class="button " href="{{.GM}}/generate">Generate galaxy</a></div></section>
+<form method="post" action="{{.GM}}/config">
+<label for="name">Game name</label>
+<input id="name" name="name" value="{{.View.Name}}" maxlength="80" required>
+
+<label for="description">Description</label>
+<textarea id="description" name="description" rows="2" maxlength="4000">{{.View.Description}}</textarea>
+
+<label for="turn_frequency">Turn schedule</label>
+<input id="turn_frequency" name="turn_frequency" value="{{.View.TurnFrequency}}" maxlength="4000" placeholder="e.g. Weekly">
+
+<label for="house_rules">House rules</label>
+<textarea id="house_rules" name="house_rules" rows="3" maxlength="4000">{{.View.HouseRules}}</textarea>
+
+<label for="seed">Master seed</label>
+<input id="seed" name="seed" value="{{.View.Seed}}"{{if .View.HasGalaxy}} readonly{{end}} required>
+
+<label for="species">Species capacity ({{.View.MinSpecies}}–{{.View.MaxSpecies}})</label>
+<input id="species" name="species" type="number" min="{{.View.MinSpecies}}" max="{{.View.MaxSpecies}}" value="{{.View.Species}}"{{if .View.HasGalaxy}} readonly{{end}} required>
+
+<label for="stars">Number of stars ({{.View.MinStars}}–{{.View.MaxStars}})</label>
+<input id="stars" name="stars" type="number" min="{{.View.MinStars}}" max="{{.View.MaxStars}}" value="{{.View.Stars}}"{{if .View.HasGalaxy}} readonly{{end}} required>
+
+<label for="radius">Galaxy radius in parsecs ({{.View.MinRadius}}–{{.View.MaxRadius}})</label>
+<input id="radius" name="radius" type="number" min="{{.View.MinRadius}}" max="{{.View.MaxRadius}}" value="{{.View.Radius}}"{{if .View.HasGalaxy}} readonly{{end}} required>
+
+<label><input type="checkbox" name="less_crowded" value="1"{{if .View.LessCrowded}} checked{{end}}{{if .View.HasGalaxy}} disabled{{end}}> Less crowded (50% more stars when suggesting defaults)</label>
+
+<div class="toolbar">
+<button type="submit">Save</button>
+<a class="button secondary" href="{{.GM}}/generate">Generate galaxy</a>
+</div>
+</form>
+</section>
 {{end}}

@@ -85,14 +85,35 @@ func SuggestGalaxy(o GalaxyOptions, all bool) (GalaxyOptions, error) {
 	return o, nil
 }
 
-// CreateGalaxy creates a new galaxy, replacing any game state in the store,
-// and returns it.
-func (e *Engine) CreateGalaxy(ctx context.Context, o GalaxyOptions) (*model.World, error) {
+// ValidateGalaxyOptions fills in zero Stars or Radius via SuggestGalaxy and
+// checks that species, stars, radius and star density are within the engine's
+// limits.
+func ValidateGalaxyOptions(o GalaxyOptions) (GalaxyOptions, error) {
+	o, err := SuggestGalaxy(o, false)
+	if err != nil {
+		return o, err
+	}
+	if err := checkGalaxyBounds(o.Radius, o.Stars, o.Species); err != nil {
+		return o, err
+	}
+	return o, nil
+}
+
+// GenerateGalaxy generates a galaxy for seed and o without saving it to any
+// store (#86). Zero Stars or Radius are filled in by SuggestGalaxy, and the
+// result is identical to what Engine.WithSeed(seed).CreateGalaxy saves.
+func GenerateGalaxy(seed uint64, o GalaxyOptions) (*model.World, error) {
 	o, err := SuggestGalaxy(o, false)
 	if err != nil {
 		return nil, err
 	}
-	w, err := generateGalaxy(e.newDice(), o.Radius, o.Stars, o.Species)
+	return generateGalaxy(dice{rng.NewAlgorithmM(seed)}, o.Radius, o.Stars, o.Species)
+}
+
+// CreateGalaxy creates a new galaxy, replacing any game state in the store,
+// and returns it.
+func (e *Engine) CreateGalaxy(ctx context.Context, o GalaxyOptions) (*model.World, error) {
+	w, err := GenerateGalaxy(e.seed, o)
 	if err != nil {
 		return nil, err
 	}
@@ -102,30 +123,38 @@ func (e *Engine) CreateGalaxy(ctx context.Context, o GalaxyOptions) (*model.Worl
 	return w, nil
 }
 
+// checkGalaxyBounds checks the galaxy's radius, star count, species count
+// and star density against the engine's limits.
+func checkGalaxyBounds(radius, numStars, numSpecies int) error {
+	switch {
+	case radius < MinGalaxyRadius || radius > MaxGalaxyRadius:
+		return fmt.Errorf("galaxy must have a radius between %d and %d parsecs", MinGalaxyRadius, MaxGalaxyRadius)
+	case numStars < MinGalaxyStars || numStars > MaxGalaxyStars:
+		return fmt.Errorf("galaxy must have between %d and %d star systems", MinGalaxyStars, MaxGalaxyStars)
+	case numSpecies < MinGalaxySpecies || numSpecies > MaxGalaxySpecies:
+		return fmt.Errorf("galaxy must have between %d and %d species", MinGalaxySpecies, MaxGalaxySpecies)
+	}
+	// The chance of a star at a point is the galaxy's volume in cubic
+	// parsecs over the number of stars.
+	volume := (4 * 314 * radius * radius * radius) / 300
+	switch chance := volume / numStars; {
+	case chance < 50:
+		return fmt.Errorf("galactic radius is too small for %d stars", numStars)
+	case chance > 3200:
+		return fmt.Errorf("galactic radius is too large for %d stars", numStars)
+	}
+	return nil
+}
+
 // generateGalaxy places the stars at random within the galaxy's sphere, at
 // most one per x,y column, gives each its planets, and joins some pairs of
 // stars at least 20 parsecs apart by natural wormholes.
 // fhc: createGalaxy.
 func generateGalaxy(d dice, radius, numStars, numSpecies int) (*model.World, error) {
-	switch {
-	case radius < MinGalaxyRadius || radius > MaxGalaxyRadius:
-		return nil, fmt.Errorf("galaxy must have a radius between %d and %d parsecs", MinGalaxyRadius, MaxGalaxyRadius)
-	case numStars < MinGalaxyStars || numStars > MaxGalaxyStars:
-		return nil, fmt.Errorf("galaxy must have between %d and %d star systems", MinGalaxyStars, MaxGalaxyStars)
-	case numSpecies < MinGalaxySpecies || numSpecies > MaxGalaxySpecies:
-		return nil, fmt.Errorf("galaxy must have between %d and %d species", MinGalaxySpecies, MaxGalaxySpecies)
+	if err := checkGalaxyBounds(radius, numStars, numSpecies); err != nil {
+		return nil, err
 	}
-
-	// The chance of a star at a point is the galaxy's volume in cubic
-	// parsecs over the number of stars.
 	diameter := 2 * radius
-	volume := (4 * 314 * radius * radius * radius) / 300
-	switch chance := volume / numStars; {
-	case chance < 50:
-		return nil, fmt.Errorf("galactic radius is too small for %d stars", numStars)
-	case chance > 3200:
-		return nil, fmt.Errorf("galactic radius is too large for %d stars", numStars)
-	}
 
 	// starZ[x][y] is the z of the star in column x,y, or -1.
 	starZ := make([][]int, diameter)
