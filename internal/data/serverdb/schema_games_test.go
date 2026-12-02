@@ -321,6 +321,7 @@ func seedGame(t *testing.T, conn *sqlite.Conn, p people) seededGame {
 	g := seededGame{id: insert(t, conn, "game", row{"state": "active", "is_active": 1, "created_by": p.gm})}
 	game := row{"game_id": g.id}
 	insert(t, conn, "game_manager", game.with(row{"account_id": p.gm, "is_active": 1}))
+	insert(t, conn, "game_galaxy_config", game.with(row{"species": 15, "stars": 90, "radius": 20, "less_crowded": 0}))
 	g.species1 = insert(t, conn, "species", game.with(row{"species_no": 1}))
 	g.species2 = insert(t, conn, "species", game.with(row{"species_no": 2}))
 	insert(t, conn, "species_request", row{"species_id": g.species1})

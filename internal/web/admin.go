@@ -26,6 +26,7 @@ var auditLabels = map[serverdb.AuditAction]string{
 
 	serverdb.AuditGameCreated:         "Created game",
 	serverdb.AuditGameRenamed:         "Renamed game",
+	serverdb.AuditGameGalaxyConfig:    "Configured galaxy",
 	serverdb.AuditGameOrdersDue:       "Set order deadline",
 	serverdb.AuditGameState:           "Changed game state",
 	serverdb.AuditGameDeleted:         "Deleted game",

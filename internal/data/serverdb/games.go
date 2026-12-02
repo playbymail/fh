@@ -113,6 +113,7 @@ type Game struct {
 	TurnFrequency string
 	HouseRules    string // free text; the engine gives it no meaning
 	State         GameState
+	Seed          uint64
 	CreatedAt     time.Time
 
 	// Managers are the accounts that run the game, in the order they were
@@ -245,7 +246,8 @@ func readGames(conn *sqlite.Conn, where string, args ...any) (games []*Game, err
 		       o.turn_no, o.orders_due_at,
 		       (SELECT MAX(t.turn_no) FROM turn t WHERE t.game_id = g.id AND t.released_at IS NOT NULL),
 		       (SELECT COUNT(*) FROM species s WHERE s.game_id = g.id AND s.species_no IS NOT NULL),
-		       EXISTS (SELECT 1 FROM world_system w WHERE w.game_id = g.id)
+		       EXISTS (SELECT 1 FROM world_system w WHERE w.game_id = g.id),
+		       g.seed
 		FROM game g LEFT JOIN turn o ON o.game_id = g.id AND o.released_at IS NULL
 		WHERE `+where+`
 		ORDER BY g.id
@@ -273,6 +275,7 @@ func readGames(conn *sqlite.Conn, where string, args ...any) (games []*Game, err
 			if !stmt.ColumnIsNull(9) {
 				g.OrdersDueAt, _ = time.Parse(time.RFC3339, stmt.ColumnText(9))
 			}
+			g.Seed, _ = strconv.ParseUint(stmt.ColumnText(13), 10, 64)
 			games = append(games, g)
 			byID[g.ID] = g
 			return nil
