@@ -87,3 +87,4 @@ If a check was skipped or failed, say so.
 
 Do not create GitHub Actions workflows or other GitHub CI actions.
 Run the checks above locally instead.
+Do not subscribe to, wait on or poll CI results after a push either: the repository runs no workflows, so the local checks are the only checks.
