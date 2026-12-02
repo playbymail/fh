@@ -3,12 +3,12 @@
 <div class="crumb">Account</div>
 <h1>Sign in</h1>
 <p class="lead">Invitation-only access.</p>
-{{with .Login.Error}}<div class="notice" role="alert">{{.}}</div>{{end}}
+{{with .View.Error}}<div class="notice" role="alert">{{.}}</div>{{end}}
 <section class="panel">
 <h2>Account</h2>
 <form method="post" action="/login">
-<input type="hidden" name="next" value="{{.Login.Next}}">
-<label for="username">Username</label><input id="username" name="username" value="{{.Login.Username}}" autocomplete="username" autocapitalize="none" required autofocus>
+<input type="hidden" name="next" value="{{.View.Next}}">
+<label for="username">Username</label><input id="username" name="username" value="{{.View.Username}}" autocomplete="username" autocapitalize="none" required autofocus>
 <label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required>
 <div class="toolbar"><button type="submit">Sign in</button> <a class="button secondary" href="/reset">Password recovery</a></div>
 </form></section>

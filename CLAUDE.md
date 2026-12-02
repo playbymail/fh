@@ -129,6 +129,13 @@ Open it in the browser, not with `curl`: for example `/__dev/log-me-in/ada@examp
 With any other database the route is 404.
 In an orb, `.amp/services.yaml` runs this server and its portal link signs you in.
 
+**The pages.**
+A page of the server is at `/<name>` (`/dashboard`, `/gm-games`, `/admin-games`).
+A page of a game is below the game (#84): the template `gm-settings` at `/games/{game}/gm/settings`, `player-orders` at `/games/{game}/player/orders`, and the two dashboards at `/games/{game}/gm` and `/games/{game}/player`.
+In a game's templates, `{{.GM}}` and `{{.Player}}` are where those pages start.
+`authorize` in `internal/web/web.go` applies every access rule: a game's Gamemaster pages are for its managers (`game_manager`) alone, and the administrator role gives no access to a game.
+The pages that show real data load it through the `views` table in `internal/web/games.go`; the rest still hold their mockup's data.
+
 **The server database.**
 It is always `farhorizons.db` in the directory `--db-path` names, which must exist and be writable; nothing creates the directory.
 `fh serve` never creates the database: make it with `fh create database` (in `tmp/`, never the repository root).
@@ -148,6 +155,11 @@ The comment on `gamesMigration` has the query and the four kinds of world table:
 A game has one open turn, whose rows are working data: setup during turn 0, later a turn run's candidate.
 Discarding a candidate deletes the open turn's world rows; releasing it sets `turn.released_at`.
 Nothing writes to the rows of a released turn, and players read as of the last released turn.
+
+The game registry is `games.go` (#84): `DB.CreateGame`, `Game`, `ManagedGames`, `Games`, and the changes to a game's name, deadline, managers and state.
+A game's state is one state machine: `gameStateChanges` is the table of the changes allowed, and `DB.SetGameState` is the only thing that changes a state.
+Deleting a game marks it (`game.is_active = 0`); `DB.RemoveGame` removes its rows as a second step.
+The registry reads `game`, `game_manager`, `turn` and `species`, never a game's world.
 
 The engine reaches a game's world through `DB.WorldStore(gameID, turnNo)` (`world.go`, #95), a `store.Store` bound to one game at one turn.
 It loads the `World` as of the turn and saves it as the open turn's changes from the turn before; it refuses a released turn and does not make `species` rows.

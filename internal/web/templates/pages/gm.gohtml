@@ -1,36 +1,43 @@
-{{define "title"}}Gamma · Game dashboard{{end}}
+{{define "title"}}{{.Game.Name}} · Game dashboard{{end}}
 {{define "main"}}
-<div class="crumb">Gamemaster / prototype</div>
-<h1>Gamma · Game dashboard</h1>
-<p class="lead">Released turn 8 · Collecting orders for turn 9.</p>
-<div id="toast" class="notice" hidden role="status"></div>
+<div class="crumb">Gamemaster / {{.Game.Name}}</div>
+<h1>{{.Game.Name}} · Game dashboard</h1>
+<p class="lead">{{.Game.State.Label}} · {{turnText .Game}}{{with .Game.Description}} · {{.}}{{end}}</p>
 <div class="grid">
 <section class="panel">
-<h2>Active species</h2><span class="metric">18</span><small>2 inactive</small></section>
+<h2>State</h2><span class="metric">{{.Game.State.Label}}</span><small>{{with .Game.TurnFrequency}}Turns: {{.}}{{end}}</small></section>
 <section class="panel">
-<h2>Orders received</h2><span class="metric">15/18</span><small>3 outstanding</small></section>
+<h2>Turn</h2><span class="metric">{{currentTurn .Game}}</span><small>{{if .Game.HasReleasedTurn}}Turn {{.Game.ReleasedTurn}} released{{else}}Setup, nothing released{{end}}</small></section>
 <section class="panel">
-<h2>Validation errors</h2><span class="metric">2</span><small>Needs review</small></section></div>
-<section class="panel">
-<h2>Turn readiness</h2>
-<div class="bar"><span style="width:83%"></span></div>
+<h2>Orders due</h2>{{if not .Game.CollectsOrders}}<span class="metric">—</span><small>{{if .View.Steps}}Set when the game launches{{else}}Not collecting orders{{end}}</small>
+{{- else if .Game.OrdersDueAt.IsZero}}<span class="metric">—</span><small>No deadline set for turn {{.Game.OpenTurn}}</small>
+{{- else}}<span class="metric">{{day .Game.OrdersDueAt}}</span><small>{{clock .Game.OrdersDueAt}} · turn {{.Game.OpenTurn}}</small>{{end}}</section></div>
+{{with .View.Next}}<section class="panel">
+<h2>Next action</h2>
+<p>{{.Label}}.</p><a class="button " href="{{.Href}}">Continue setup</a></section>
+{{end}}
+{{with .View.NextNote}}<section class="panel">
+<h2>Next action</h2>
+<p>{{.}}</p><a class="button " href="{{$.GM}}/settings">Game settings</a></section>
+{{end}}
+{{if .View.Steps}}<section class="panel">
+<h2>Setup</h2>
 <div class="scroll">
 <table id="rows">
 <thead>
-<tr><th>Species</th><th>Orders</th><th>Validation</th></tr></thead>
+<tr><th>Step</th><th>Status</th></tr></thead>
 <tbody>
-<tr><td><a href="/gm-species">Orion Collective</a></td><td><span class="pill ">Received</span></td><td>Valid</td></tr>
-<tr><td>Hegemony</td><td><span class="pill ">Received</span></td><td>2 errors</td></tr>
-<tr><td>Nexus</td><td><span class="pill warn">Missing</span></td><td>—</td></tr></tbody></table></div>
-<div class="toolbar"><a class="button " href="/gm-orders">Review orders</a> <a class="button " href="/gm-process">Lock and process</a></div></section>
+{{range .View.Steps}}<tr><td><a href="{{.Href}}">{{.Label}}</a></td><td>{{if .Done}}<span class="pill ">Done</span>{{else}}<span class="pill warn">To do</span>{{end}}</td></tr>
+{{end}}</tbody></table></div></section>
+{{end}}
 <div class="grid">
 <section class="panel">
 <h2>Galaxy</h2>
-<p>Inspect the complete map.</p><a class="button " href="/gm-galaxy">Open</a></section>
+<p>Inspect the complete map.</p><a class="button " href="{{.GM}}/galaxy">Open</a></section>
 <section class="panel">
 <h2>Players</h2>
-<p>Manage participation.</p><a class="button " href="/gm-players">Open</a></section>
+<p>Manage participation.</p><a class="button " href="{{.GM}}/players">Open</a></section>
 <section class="panel">
 <h2>History</h2>
-<p>Review releases.</p><a class="button " href="/gm-history">Open</a></section></div>
+<p>Review releases.</p><a class="button " href="{{.GM}}/history">Open</a></section></div>
 {{end}}

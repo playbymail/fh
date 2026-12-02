@@ -5,13 +5,10 @@
 <p class="lead">Your games and outstanding actions.</p>
 <div id="toast" class="notice" hidden role="status"></div>
 <div class="grid">
-<section class="panel">
-<h2>Gamma · Orion Collective</h2>
-<p>Player · Released turn 8 · Orders due Dec 13</p><a class="button " href="/player">Open</a></section>
-<section class="panel">
-<h2>Delta · Gamemaster</h2>
-<p>Turn 0 · Recruiting</p><a class="button " href="/gm">Open</a></section>
-<section class="panel">
+{{range .View.Games}}<section class="panel">
+<h2>{{.Name}} · Gamemaster</h2>
+<p>{{.State.Label}} · {{turnText .}}</p><a class="button " href="{{gmPath .ID}}">Open</a></section>
+{{end}}<section class="panel">
 <h2>Invitations</h2>
 <p>One pending game invitation</p><a class="button " href="/game-invitations">Open</a></section>
 <section class="panel">

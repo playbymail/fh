@@ -24,6 +24,14 @@ type people struct {
 // a connection to it.
 func gamesDB(t *testing.T) (*sqlite.Conn, people) {
 	t.Helper()
+	_, conn, p := gamesStore(t)
+	return conn, p
+}
+
+// gamesStore opens a private in-memory database with three accounts and
+// returns it with a connection for the test's own statements.
+func gamesStore(t *testing.T) (*DB, *sqlite.Conn, people) {
+	t.Helper()
 	ctx := context.Background()
 	st, err := OpenMemory("")
 	if err != nil {
@@ -44,7 +52,7 @@ func gamesDB(t *testing.T) (*sqlite.Conn, people) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { st.pool.Put(conn) })
-	return conn, p
+	return st, conn, p
 }
 
 // run executes one statement, which must succeed.

@@ -6,17 +6,17 @@
 <div id="toast" class="notice" hidden role="status"></div>
 <section class="panel">
 <h2>Planetary system</h2>
-<svg class="map" viewBox="0 0 600 125"><circle cx="48" cy="62" r="25" fill="#e9bc71"/><a href="/player-planet"><circle cx="120" cy="62" r="8" fill="#748da5"/><text x="120" y="105" text-anchor="middle" fill="#c4d2e0" font-size="12">P1</text></a><a href="/player-planet"><circle cx="220" cy="62" r="11" fill="#74d6db"/><text x="220" y="105" text-anchor="middle" fill="#c4d2e0" font-size="12">P2</text></a><a href="/player-planet"><circle cx="320" cy="62" r="14" fill="#748da5"/><text x="320" y="105" text-anchor="middle" fill="#c4d2e0" font-size="12">P3</text></a><a href="/player-planet"><circle cx="420" cy="62" r="17" fill="#748da5"/><text x="420" y="105" text-anchor="middle" fill="#c4d2e0" font-size="12">P4</text></a><a href="/player-planet"><circle cx="520" cy="62" r="20" fill="#748da5"/><text x="520" y="105" text-anchor="middle" fill="#c4d2e0" font-size="12">P5</text></a></svg>
+<svg class="map" viewBox="0 0 600 125"><circle cx="48" cy="62" r="25" fill="#e9bc71"/><a href="{{.Player}}/planet"><circle cx="120" cy="62" r="8" fill="#748da5"/><text x="120" y="105" text-anchor="middle" fill="#c4d2e0" font-size="12">P1</text></a><a href="{{.Player}}/planet"><circle cx="220" cy="62" r="11" fill="#74d6db"/><text x="220" y="105" text-anchor="middle" fill="#c4d2e0" font-size="12">P2</text></a><a href="{{.Player}}/planet"><circle cx="320" cy="62" r="14" fill="#748da5"/><text x="320" y="105" text-anchor="middle" fill="#c4d2e0" font-size="12">P3</text></a><a href="{{.Player}}/planet"><circle cx="420" cy="62" r="17" fill="#748da5"/><text x="420" y="105" text-anchor="middle" fill="#c4d2e0" font-size="12">P4</text></a><a href="{{.Player}}/planet"><circle cx="520" cy="62" r="20" fill="#748da5"/><text x="520" y="105" text-anchor="middle" fill="#c4d2e0" font-size="12">P5</text></a></svg>
 <div class="scroll">
 <table id="rows">
 <thead>
 <tr><th>Planet</th><th>Survey</th><th>Notes</th></tr></thead>
 <tbody>
-<tr><td><a href="/player-planet">1</a></td><td>Surveyed</td><td>Rocky</td></tr>
-<tr><td><a href="/player-planet">2</a></td><td>Owned</td><td><a href="/player-colony">New Providence</a></td></tr>
+<tr><td><a href="{{.Player}}/planet">1</a></td><td>Surveyed</td><td>Rocky</td></tr>
+<tr><td><a href="{{.Player}}/planet">2</a></td><td>Owned</td><td><a href="{{.Player}}/colony">New Providence</a></td></tr>
 <tr><td>3</td><td>Surveyed</td><td>Rocky</td></tr>
 <tr><td>4</td><td>Surveyed</td><td>Gas giant</td></tr>
 <tr><td>5</td><td>Unknown</td><td>—</td></tr></tbody></table></div></section>
 <section class="panel">
-<h2>Known activity</h2><a href="/player-ship">Pathfinder</a> · Owned scout<br>Alien ship observed turn 6; current position unknown.</section>
+<h2>Known activity</h2><a href="{{.Player}}/ship">Pathfinder</a> · Owned scout<br>Alien ship observed turn 6; current position unknown.</section>
 {{end}}

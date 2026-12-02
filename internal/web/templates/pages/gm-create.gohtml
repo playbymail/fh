@@ -1,14 +1,16 @@
 {{define "title"}}Create game{{end}}
 {{define "main"}}
-<div class="crumb">Gamemaster / prototype</div>
+<div class="crumb">Gamemaster</div>
 <h1>Create game</h1>
 <p class="lead">Start a persistent turn-zero setup.</p>
-<div id="toast" class="notice" hidden role="status"></div>
+{{with .View.Error}}<div class="notice" role="alert">{{.}}</div>{{end}}
 <section class="panel">
 <h2>Game identity</h2>
-<form data-demo>
-<label>Name</label><input value="Delta">
-<label>Description</label><input value="A new frontier">
-<label>Turn frequency</label><input value="Weekly">
-<label>House rules</label><input value="Standard"></form><a class="button " href="/gm-config">Create and configure</a></section>
+<form method="post" action="/gm-create">
+<label for="name">Name</label><input id="name" name="name" value="{{.View.Name}}" maxlength="80" required autofocus>
+<label for="description">Description</label><input id="description" name="description" value="{{.View.Description}}">
+<label for="turn_frequency">Turn frequency</label><input id="turn_frequency" name="turn_frequency" value="{{.View.TurnFrequency}}" placeholder="Weekly">
+<label for="house_rules">House rules</label><textarea id="house_rules" name="house_rules" class="prose">{{.View.HouseRules}}</textarea>
+<div class="toolbar"><button type="submit">Create game</button> <a class="button secondary" href="/gm-games">Cancel</a></div>
+</form></section>
 {{end}}

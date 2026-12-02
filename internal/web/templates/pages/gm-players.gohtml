@@ -4,7 +4,7 @@
 <h1>Players and species</h1>
 <p class="lead">Recruit during turn zero; manage existing participation at any time.</p>
 <div id="toast" class="notice" hidden role="status"></div>
-<div class="toolbar"><a class="button " href="/gm-invite">Invite player (turn 0)</a> <a class="button " href="/gm-launch">Launch setup game</a></div>
+<div class="toolbar"><a class="button " href="{{.GM}}/invite">Invite player (turn 0)</a> <a class="button " href="{{.GM}}/launch">Launch setup game</a></div>
 <section class="panel">
 <h2>Roster</h2><input placeholder="Filter this table…" data-filter="#rows" aria-label="Filter table">
 <div class="scroll">
@@ -12,7 +12,7 @@
 <thead>
 <tr><th>Species</th><th>Account</th><th>Status</th><th>Action</th></tr></thead>
 <tbody>
-<tr><td><a href="/gm-species">Orion Collective</a></td><td>orion</td><td><span class="pill ">Active</span></td><td><button class="" data-demo="Prototype only — Deactivate was not executed.">Deactivate</button></td></tr>
+<tr><td><a href="{{.GM}}/species">Orion Collective</a></td><td>orion</td><td><span class="pill ">Active</span></td><td><button class="" data-demo="Prototype only — Deactivate was not executed.">Deactivate</button></td></tr>
 <tr><td>Hegemony</td><td>alex</td><td><span class="pill ">Active</span></td><td><button class="" data-demo="Prototype only — Deactivate was not executed.">Deactivate</button></td></tr>
 <tr><td>Nexus</td><td>nova</td><td><span class="pill warn">Inactive</span></td><td><button class="" data-demo="Prototype only — Reactivate was not executed.">Reactivate</button></td></tr></tbody></table></div></section>
 {{end}}

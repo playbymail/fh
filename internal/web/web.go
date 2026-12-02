@@ -3,14 +3,18 @@
 // Every page started as a copy of a docs/mockups page: templates/pages holds
 // one template per page, defining "title" and "main", and
 // templates/layout.gohtml supplies the header and workspace sidebar. The
-// mockups stay untouched as the design reference. Pages are served at
-// /<name> (index at /) and use htmx's hx-boost, so navigation fetches only
-// the page body. docs/web-data-map.md maps each page to the engine data it
-// will show.
+// mockups stay untouched as the design reference. Pages use htmx's hx-boost,
+// so navigation fetches only the page body. docs/web-data-map.md maps each
+// page to the engine data it will show.
+//
+// A page of the server is served at /<name> (index at /). A page of a game
+// is served below the game (#84): the template gm-config at
+// /games/<id>/gm/config, player-orders at /games/<id>/player/orders, and the
+// game's two dashboards at /games/<id>/gm and /games/<id>/player.
 //
 // Accounts sign in with a username and password and get a session cookie
 // (#79). One middleware, authorize, applies the access rules to every
-// request; handlers do not check access themselves.
+// request, a game's included; handlers do not check access themselves.
 package web
 
 import (
@@ -23,6 +27,7 @@ import (
 	"io/fs"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 
@@ -37,10 +42,10 @@ var files embed.FS
 type access int
 
 const (
-	public         access = iota // anyone, signed in or not
-	signedIn                     // any account holder
-	gamemasterOnly               // an account with the gamemaster role
-	adminOnly                    // an account with the administrator role
+	public      access = iota // anyone, signed in or not
+	signedIn                  // any account holder
+	gameCreator               // an account that may create a game: a gamemaster or an administrator
+	adminOnly                 // an account with the administrator role
 )
 
 // allows reports whether the viewer a, nil for a visitor, may reach a page
@@ -51,34 +56,45 @@ func allows(a *serverdb.Account, need access) bool {
 		return true
 	case signedIn:
 		return a != nil
-	case gamemasterOnly:
-		return a != nil && a.Gamemaster
+	case gameCreator:
+		return a != nil && (a.Gamemaster || a.Administrator)
 	case adminOnly:
 		return a != nil && a.Administrator
 	}
 	return false
 }
 
-// navLink is one entry in a workspace's sidebar or the header.
+// navLink names a page in a workspace's sidebar or the header.
 type navLink struct {
 	Label string
 	Page  string
 }
 
-// Href returns the URL of the linked page.
-func (l navLink) Href() string {
-	if l.Page == "index" {
-		return "/"
-	}
-	return "/" + l.Page
+// navItem is a link as a page shows it.
+type navItem struct {
+	Label  string
+	Href   string
+	Active bool // the link is to the page being shown
 }
 
-// workspace is a sidebar section, the pages it lists, and what a viewer needs
-// to reach them.
+// scope says what a workspace's pages belong to.
+type scope int
+
+const (
+	serverScope scope = iota // the server: pages at /<name>
+	gmScope                  // a game, for its gamemasters: pages at /games/<id>/gm/...
+	playerScope              // a game, for its players: pages at /games/<id>/player/...
+)
+
+// workspace is a sidebar section, its pages, and what a viewer needs to
+// reach them. The pages of a game's workspace also need the game: authorize
+// applies that rule (see gameFor).
 type workspace struct {
-	Name   string
-	Access access
-	Nav    []navLink
+	Name    string
+	Access  access
+	Scope   scope
+	Nav     []navLink // the pages the sidebar lists
+	Details []navLink // pages about one thing, which other pages link to
 }
 
 var (
@@ -105,43 +121,44 @@ var (
 		{"Audit log", "admin-audit"},
 		{"Server settings", "admin-settings"},
 	}}
-	// gamemaster needs the gamemaster role until games in the store (#84)
-	// give each game its own gamemasters.
-	gamemaster = &workspace{Name: "Gamemaster", Access: gamemasterOnly, Nav: []navLink{
+	// gamemaster is where an account creates a game or picks one it manages.
+	gamemaster = &workspace{Name: "Gamemaster", Access: gameCreator, Nav: []navLink{
 		{"Managed games", "gm-games"},
 		{"Create game", "gm-create"},
+	}}
+	// gameGM is the Gamemaster pages of one game (#84). Only the game's
+	// managers reach them, whatever their server roles.
+	gameGM = &workspace{Name: "Gamemaster", Access: signedIn, Scope: gmScope, Nav: []navLink{
 		{"Game dashboard", "gm"},
 		{"Configuration", "gm-config"},
 		{"Generate galaxy", "gm-generate"},
 		{"Galaxy", "gm-galaxy"},
-		{"Star system", "gm-system"},
 		{"Players", "gm-players"},
 		{"Invite player", "gm-invite"},
-		{"Species details", "gm-species"},
 		{"Launch game", "gm-launch"},
 		{"Orders", "gm-orders"},
 		{"Process turn", "gm-process"},
 		{"Review results", "gm-review"},
-		{"Player report preview", "gm-report"},
 		{"Release turn", "gm-release"},
 		{"Turn history", "gm-history"},
 		{"Statistics", "gm-stats"},
 		{"Game data", "gm-data"},
 		{"Game settings", "gm-settings"},
+	}, Details: []navLink{
+		{"Star system", "gm-system"},
+		{"Species details", "gm-species"},
+		{"Player report preview", "gm-report"},
 	}}
-	// player needs only a signed-in account until players in a game (#85).
-	player = &workspace{Name: "Player", Access: signedIn, Nav: []navLink{
+	// gamePlayer is the Player pages of one game. They need only a signed-in
+	// account until players in a game (#85) says who plays in it.
+	gamePlayer = &workspace{Name: "Player", Access: signedIn, Scope: playerScope, Nav: []navLink{
 		{"Overview", "player"},
 		{"Turn report", "player-report"},
 		{"Galaxy", "player-galaxy"},
 		{"Star systems", "player-systems"},
-		{"System details", "player-system"},
 		{"Planets", "player-planets"},
-		{"Planet details", "player-planet"},
 		{"Colonies", "player-colonies"},
-		{"Colony details", "player-colony"},
 		{"Starships", "player-ships"},
-		{"Starship details", "player-ship"},
 		{"Technology", "player-tech"},
 		{"Inventory", "player-inventory"},
 		{"Intelligence", "player-intel"},
@@ -149,8 +166,14 @@ var (
 		{"Orders", "player-orders"},
 		{"Turn history", "player-history"},
 		{"Species setup", "player-setup"},
+	}, Details: []navLink{
+		{"System details", "player-system"},
+		{"Planet details", "player-planet"},
+		{"Colony details", "player-colony"},
+		{"Starship details", "player-ship"},
 	}}
-	// offNav are the pages no sidebar lists, with the workspace they show.
+	workspaces = []*workspace{account, admin, gamemaster, gameGM, gamePlayer}
+	// offNav are the pages no workspace lists, with the workspace they show.
 	offNav = map[string]*workspace{
 		"login":         account,
 		"accept-invite": account,
@@ -163,15 +186,16 @@ var (
 		"index": true, "login": true, "accept-invite": true, "reset": true, "rules": true, "about": true,
 	}
 	// headerLinks are the workspaces the header links to, each shown only to
-	// accounts that may open it.
+	// accounts that may open it. A game's workspaces are reached from its
+	// game: there is no Player link, since no page lists the games an account
+	// plays in until #85.
 	headerLinks = []struct {
 		navLink
 		ws *workspace
 	}{
 		{navLink{"Account", "dashboard"}, account},
 		{navLink{"Admin", "admin"}, admin},
-		{navLink{"GM", "gm"}, gamemaster},
-		{navLink{"Player", "player"}, player},
+		{navLink{"GM", "gm-games"}, gamemaster},
 	}
 )
 
@@ -186,9 +210,13 @@ type pageData struct {
 	Page      string
 	Workspace *workspace
 	Account   *serverdb.Account // nil for a visitor
-	Nav       []navLink         // the sidebar links the viewer may follow
-	Header    []navLink         // the workspaces the viewer may open
-	Login     loginForm         // the sign-in form, on the login page
+	Nav       []navItem         // the sidebar links the viewer may follow
+	Header    []navItem         // the workspaces the viewer may open
+	Back      *navItem          // on a game's page, the list of games it was picked from
+	Game      *serverdb.Game    // the game the page belongs to, or nil
+	GM        string            // where the game's Gamemaster pages start
+	Player    string            // where the game's Player pages start
+	View      any               // what the page itself shows
 }
 
 // loginForm is the state of the sign-in form.
@@ -204,6 +232,32 @@ type page struct {
 	ws     *workspace
 	access access
 	tmpl   *template.Template
+	view   func(*server, *http.Request) (any, error) // loads the page's View; nil for a page with none
+}
+
+// gmPath returns where the Gamemaster pages of the game with the ID start.
+func gmPath(gameID int64) string {
+	return fmt.Sprintf("/games/%d/gm", gameID)
+}
+
+// playerPath returns where the Player pages of the game with the ID start.
+func playerPath(gameID int64) string {
+	return fmt.Sprintf("/games/%d/player", gameID)
+}
+
+// path returns the URL of the page, in the game with the ID when the page
+// belongs to a game.
+func (p *page) path(gameID int64) string {
+	switch p.ws.Scope {
+	case gmScope:
+		return gmPath(gameID) + strings.Replace(strings.TrimPrefix(p.name, "gm"), "-", "/", 1)
+	case playerScope:
+		return playerPath(gameID) + strings.Replace(strings.TrimPrefix(p.name, "player"), "-", "/", 1)
+	}
+	if p.name == "index" {
+		return "/"
+	}
+	return "/" + p.name
 }
 
 // server serves the pages for the accounts in the server database.
@@ -222,12 +276,22 @@ func viewer(r *http.Request) *serverdb.Account {
 	return a
 }
 
+// gameKey is the context key for the game a request is for.
+type gameKey struct{}
+
+// gameOf returns the game r is for, which authorize has checked the viewer
+// may reach, or nil for a request that is not below /games/.
+func gameOf(r *http.Request) *serverdb.Game {
+	g, _ := r.Context().Value(gameKey{}).(*serverdb.Game)
+	return g
+}
+
 // New parses every page template and returns the handler that serves them
 // and the static assets to the accounts in st.
 func New(st *serverdb.DB) (http.Handler, error) {
 	s := &server{st: st, pages: map[string]*page{}, throttle: newThrottle()}
 	add := func(name string, ws *workspace) error {
-		t, err := template.ParseFS(files, "templates/layout.gohtml", "templates/pages/"+name+".gohtml")
+		t, err := template.New("layout.gohtml").Funcs(funcs).ParseFS(files, "templates/layout.gohtml", "templates/pages/"+name+".gohtml")
 		if err != nil {
 			return err
 		}
@@ -235,11 +299,11 @@ func New(st *serverdb.DB) (http.Handler, error) {
 		if publicPages[name] {
 			need = public
 		}
-		s.pages[name] = &page{name: name, ws: ws, access: need, tmpl: t}
+		s.pages[name] = &page{name: name, ws: ws, access: need, tmpl: t, view: views[name]}
 		return nil
 	}
-	for _, ws := range []*workspace{account, admin, gamemaster, player} {
-		for _, l := range ws.Nav {
+	for _, ws := range workspaces {
+		for _, l := range append(append([]navLink{}, ws.Nav...), ws.Details...) {
 			if err := add(l.Page, ws); err != nil {
 				return nil, err
 			}
@@ -275,31 +339,100 @@ func New(st *serverdb.DB) (http.Handler, error) {
 		s.render(w, r, s.pages["login"], loginForm{Next: safeNext(r.URL.Query().Get("next"))})
 	})
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
-		s.render(w, r, s.pages["index"], loginForm{})
+		s.show(w, r, s.pages["index"])
 	})
 	mux.HandleFunc("GET /{page}", func(w http.ResponseWriter, r *http.Request) {
 		p, ok := s.pages[r.PathValue("page")]
-		if !ok || p.name == "index" {
+		if !ok || p.name == "index" || p.ws.Scope != serverScope {
 			http.NotFound(w, r)
 			return
 		}
-		s.render(w, r, p, loginForm{})
+		s.show(w, r, p)
 	})
+	mux.HandleFunc("POST /gm-create", s.createGame)
+
+	// A game's pages (#84).
+	mux.HandleFunc("GET /games/{game}/gm", s.gamePage("gm"))
+	mux.HandleFunc("GET /games/{game}/gm/{page}", s.gamePage("gm"))
+	mux.HandleFunc("GET /games/{game}/player", s.gamePage("player"))
+	mux.HandleFunc("GET /games/{game}/player/{page}", s.gamePage("player"))
+	mux.HandleFunc("POST /games/{game}/gm/settings", s.saveSettings)
+	mux.HandleFunc("POST /games/{game}/gm/settings/state", s.changeState)
+	mux.HandleFunc("POST /games/{game}/gm/settings/gamemasters", s.addGamemaster)
+	mux.HandleFunc("POST /games/{game}/gm/settings/gamemasters/remove", s.removeGamemaster)
+	mux.HandleFunc("POST /games/{game}/gm/remove", s.removeGame)
 	return http.NewCrossOriginProtection().Handler(s.authorize(mux)), nil
 }
 
-// required returns what a viewer needs to reach path. Paths that are not
-// pages are public; the mux answers them or gives 404.
+// gamePage returns the handler for a game's pages whose templates are named
+// prefix and prefix-<page>.
+func (s *server) gamePage(prefix string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		name := prefix
+		if sub := r.PathValue("page"); sub != "" {
+			name += "-" + sub
+		}
+		p, ok := s.pages[name]
+		if !ok || p.ws.Scope == serverScope {
+			http.NotFound(w, r)
+			return
+		}
+		s.show(w, r, p)
+	}
+}
+
+// required returns what a viewer needs to reach path. Every path of a game
+// needs an account; gameFor then applies the game's own rule. Paths that are
+// not pages are public; the mux answers them or gives 404.
 func (s *server) required(path string) access {
+	if strings.HasPrefix(path, "/games/") {
+		return signedIn
+	}
 	if p, ok := s.pages[strings.TrimPrefix(path, "/")]; ok {
 		return p.access
 	}
 	return public
 }
 
+// gameFor returns the game a request below /games/ is for, or the status
+// that refuses the request:
+//
+//   - a game that does not exist, or a deleted one, is 404 for everyone. The
+//     one request a deleted game answers is its manager removing its rows;
+//   - the Gamemaster pages and actions are for the game's managers alone. The
+//     administrator role gives no access to a game;
+//   - the Player pages need only an account until #85 gives a game players.
+func (s *server) gameFor(r *http.Request, acct *serverdb.Account) (*serverdb.Game, int) {
+	id, rest, _ := strings.Cut(strings.TrimPrefix(r.URL.Path, "/games/"), "/")
+	gameID, err := strconv.ParseInt(id, 10, 64)
+	if err != nil {
+		return nil, http.StatusNotFound
+	}
+	g, err := s.st.Game(r.Context(), gameID)
+	if errors.Is(err, cerrs.ErrNotExist) {
+		return nil, http.StatusNotFound
+	}
+	if err != nil {
+		return nil, http.StatusInternalServerError
+	}
+	role, _, _ := strings.Cut(rest, "/")
+	manages := g.ManagedBy(acct.ID)
+	removing := r.Method == http.MethodPost && rest == "gm/remove" && manages
+	switch {
+	case g.State == serverdb.GameDeleted && !removing:
+		return nil, http.StatusNotFound
+	case role == "gm" && !manages:
+		return nil, http.StatusForbidden
+	case role != "gm" && role != "player":
+		return nil, http.StatusNotFound
+	}
+	return g, 0
+}
+
 // authorize finds the account signed in for the request and applies the
 // access rules. A visitor asking for a protected page is sent to sign in and
-// returned to the page afterwards; an account without the role gets 403.
+// returned to the page afterwards; an account without the role, or one that
+// does not manage the game, gets 403.
 func (s *server) authorize(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var acct *serverdb.Account
@@ -328,7 +461,24 @@ func (s *server) authorize(next http.Handler) http.Handler {
 			http.Redirect(w, r, loginURL, http.StatusSeeOther)
 			return
 		}
-		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), viewerKey{}, acct)))
+		ctx := context.WithValue(r.Context(), viewerKey{}, acct)
+		if strings.HasPrefix(r.URL.Path, "/games/") {
+			g, status := s.gameFor(r, acct)
+			switch status {
+			case 0:
+				ctx = context.WithValue(ctx, gameKey{}, g)
+			case http.StatusForbidden:
+				http.Error(w, "Your account does not have access to this page.", status)
+				return
+			case http.StatusNotFound:
+				http.NotFound(w, r)
+				return
+			default:
+				http.Error(w, "game lookup failed", status)
+				return
+			}
+		}
+		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }
 
@@ -437,20 +587,43 @@ func isHTTPS(r *http.Request) bool {
 	return r.TLS != nil || r.Header.Get("X-Forwarded-Proto") == "https"
 }
 
+// show renders a page with the view it loads, if it has one.
+func (s *server) show(w http.ResponseWriter, r *http.Request, p *page) {
+	var view any
+	if p.view != nil {
+		v, err := p.view(s, r)
+		if err != nil {
+			http.Error(w, "the page could not be loaded", http.StatusInternalServerError)
+			return
+		}
+		view = v
+	}
+	s.render(w, r, p, view)
+}
+
 // render renders the whole document, or only the title and body when htmx
 // asks for the page.
-func (s *server) render(w http.ResponseWriter, r *http.Request, p *page, form loginForm) {
+func (s *server) render(w http.ResponseWriter, r *http.Request, p *page, view any) {
 	acct := viewer(r)
-	data := pageData{Page: p.name, Workspace: p.ws, Account: acct, Login: form}
+	data := pageData{Page: p.name, Workspace: p.ws, Account: acct, Game: gameOf(r), View: view}
+	var gameID int64
+	if g := data.Game; g != nil {
+		gameID = g.ID
+		data.GM, data.Player = gmPath(g.ID), playerPath(g.ID)
+		data.Back = &navItem{Label: "My games", Href: "/dashboard"}
+		if p.ws.Scope == gmScope && allows(acct, gamemaster.Access) {
+			data.Back = &navItem{Label: "Managed games", Href: "/gm-games"}
+		}
+	}
 	for _, l := range p.ws.Nav {
-		if allows(acct, s.pages[l.Page].access) {
-			data.Nav = append(data.Nav, l)
+		if to := s.pages[l.Page]; allows(acct, to.access) {
+			data.Nav = append(data.Nav, navItem{Label: l.Label, Href: to.path(gameID), Active: to == p})
 		}
 	}
 	if acct != nil {
 		for _, h := range headerLinks {
 			if allows(acct, h.ws.Access) {
-				data.Header = append(data.Header, h.navLink)
+				data.Header = append(data.Header, navItem{Label: h.Label, Href: s.pages[h.Page].path(0)})
 			}
 		}
 	}

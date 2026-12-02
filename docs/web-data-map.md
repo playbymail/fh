@@ -326,6 +326,9 @@ Mailgun domain, sender, game storage root, engine binary.
 ## Gamemaster
 
 All pages: the account must be an active `game_manager` of the game.
+A game's pages are served below the game (#84): the dashboard at `/games/{game}/gm` and each other page at `/games/{game}/gm/{page}`, as in `/games/7/gm/settings`.
+Managed games (`/gm-games`) and Create game (`/gm-create`) belong to no game and keep their addresses.
+The headings below keep the mockups' page names.
 A GM sees every row of the game's world, as of the last released turn, an earlier released turn, or the open turn (setup during turn 0, a run's candidate later).
 
 ### `/gm-games` — gm-games.html (Managed games)
@@ -461,6 +464,8 @@ Rename game, set deadline; pause, end, archive, delete.
 ## Player
 
 All pages: account → game → species via its active `species_player` row.
+A game's Player pages are served at `/games/{game}/player` and `/games/{game}/player/{page}` (#84); until #85 gives a game its players they need only an account.
+The headings below keep the mockups' page names.
 Every page reads the tables **as of the last released turn** (a turn selector, #103, passes an earlier released turn), never the open turn, and shows only what the visibility rule allows (see above; #88).
 Pages query the rows they need rather than loading a whole `World`.
 

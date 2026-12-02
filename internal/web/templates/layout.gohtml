@@ -26,9 +26,12 @@
 {{- else}}<a href="/login">Sign in</a>{{end}}</nav></header>
 <div class="shell">
 <aside>
-<h4>{{.Workspace.Name}}</h4>
+<h4>{{.Workspace.Name}}{{with .Game}} · {{.Name}}{{end}}</h4>
+{{- with .Back}}
+<a href="{{.Href}}">‹ {{.Label}}</a>
+{{- end}}
 {{- range .Nav}}
-<a{{if eq .Page $.Page}} class="active"{{end}} href="{{.Href}}">{{.Label}}</a>
+<a{{if .Active}} class="active"{{end}} href="{{.Href}}">{{.Label}}</a>
 {{- end}}
 </aside>
 <main>

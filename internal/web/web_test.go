@@ -2,6 +2,7 @@ package web
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"io/fs"
 	"net/http"
@@ -103,25 +104,43 @@ func signIn(t *testing.T, h http.Handler, username string) *http.Cookie {
 
 // TestPages checks that every page template is served at its route, as a
 // whole document normally and as title plus body to htmx, and that every
-// link on every page leads somewhere, for an account that may see them all.
+// link on every page leads somewhere, for an account that may see them all:
+// one with both server roles that manages a game.
 func TestPages(t *testing.T) {
 	t.Parallel()
 	h, st := newTestServer(t)
-	addAccount(t, st, serverdb.Account{Username: "root", Administrator: true, Gamemaster: true})
+	root := addAccount(t, st, serverdb.Account{Username: "root", Administrator: true, Gamemaster: true})
 	c := signIn(t, h, "root")
+	game, err := st.CreateGame(context.Background(), serverdb.Game{Name: "Delta"}, root, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	tmpls, err := fs.Glob(files, "templates/pages/*.gohtml")
 	if err != nil {
 		t.Fatal(err)
 	}
+	// route returns where a page template is served: a game's pages below
+	// the game, the others at their name.
+	route := func(name string) string {
+		for prefix, base := range map[string]string{"gm": gmPath(game), "player": playerPath(game)} {
+			if name == prefix {
+				return base
+			}
+			if sub, ok := strings.CutPrefix(name, prefix+"-"); ok && name != "gm-games" && name != "gm-create" {
+				return base + "/" + sub
+			}
+		}
+		if name == "index" {
+			return "/"
+		}
+		return "/" + name
+	}
 	links := map[string]string{}
 	href := regexp.MustCompile(`href="(/[^"]*)"`)
 	for _, f := range tmpls {
 		name := strings.TrimSuffix(path.Base(f), ".gohtml")
-		route := "/" + name
-		if name == "index" {
-			route = "/"
-		}
+		route := route(name)
 
 		resp, doc := get(t, h, route, c, false)
 		if resp.StatusCode != http.StatusOK {
@@ -131,9 +150,20 @@ func TestPages(t *testing.T) {
 		if !strings.HasPrefix(doc, "<!doctype html>") || !strings.Contains(doc, `<script src="/static/htmx.min.js"`) {
 			t.Errorf("GET %s: not a whole document loading htmx", route)
 		}
+		if strings.Contains(doc, "{{") {
+			t.Errorf("GET %s: the page shows template code", route)
+		}
 		_, part := get(t, h, route, c, true)
 		if strings.Contains(part, "<html") || !strings.HasPrefix(part, "<title>") || !strings.Contains(part, "<main>") {
 			t.Errorf("GET %s from htmx: want title and body only, got %.80q", route, part)
+		}
+		// On a game's page the sidebar marks the page, or none for a page
+		// about one thing.
+		if strings.HasPrefix(route, "/games/") {
+			active := regexp.MustCompile(`<a class="active" href="([^"]*)"`).FindAllStringSubmatch(doc, -1)
+			if len(active) > 1 || len(active) == 1 && active[0][1] != route {
+				t.Errorf("GET %s: sidebar marks %v", route, active)
+			}
 		}
 		for _, m := range href.FindAllStringSubmatch(doc, -1) {
 			links[m[1]] = route
@@ -144,16 +174,21 @@ func TestPages(t *testing.T) {
 			t.Errorf("link %s on %s: status %d", link, from, resp.StatusCode)
 		}
 	}
-	for _, u := range []string{"/index", "/player.html", "/no-such-page"} {
+	// A game's pages are served below their game and nowhere else, and the
+	// pages of the server are not below a game.
+	for _, u := range []string{"/index", "/player.html", "/no-such-page", "/gm", "/gm-settings", "/player", "/player-orders",
+		gmPath(game) + "/games", gmPath(game) + "/create", gmPath(game) + "/no-such-page", playerPath(game) + "/no-such-page",
+		"/games", fmt.Sprintf("/games/%d", game), fmt.Sprintf("/games/%d/admin", game)} {
 		if resp, _ := get(t, h, u, c, false); resp.StatusCode != http.StatusNotFound {
 			t.Errorf("GET %s: status %d, want 404", u, resp.StatusCode)
 		}
 	}
 }
 
-// TestAccess checks each access rule for a visitor, an account holder, a
-// gamemaster, an administrator, and an account with both server roles, and
-// that the header links only to the workspaces each may open.
+// TestAccess checks each access rule of the server's pages for a visitor, an
+// account holder, a gamemaster, an administrator, and an account with both
+// server roles, and that the header links only to the workspaces each may
+// open. TestGameAccess has the rules of a game's pages.
 func TestAccess(t *testing.T) {
 	t.Parallel()
 	h, st := newTestServer(t)
@@ -165,18 +200,19 @@ func TestAccess(t *testing.T) {
 	}
 	viewers := []viewer{
 		{name: "visitor", headerWant: []string{"/login"}},
-		{name: "holder", signedIn: true, headerWant: []string{"/dashboard", "/player"}},
-		{name: "gamemaster", gm: true, signedIn: true, headerWant: []string{"/dashboard", "/gm", "/player"}},
-		{name: "admin", admin: true, signedIn: true, headerWant: []string{"/dashboard", "/admin", "/player"}},
-		{name: "both", admin: true, gm: true, signedIn: true, headerWant: []string{"/dashboard", "/admin", "/gm", "/player"}},
+		{name: "holder", signedIn: true, headerWant: []string{"/dashboard"}},
+		{name: "gamemaster", gm: true, signedIn: true, headerWant: []string{"/dashboard", "/gm-games"}},
+		{name: "admin", admin: true, signedIn: true, headerWant: []string{"/dashboard", "/admin", "/gm-games"}},
+		{name: "both", admin: true, gm: true, signedIn: true, headerWant: []string{"/dashboard", "/admin", "/gm-games"}},
 	}
+	// An administrator may create a game, so "creator" pages are open to
+	// either server role.
 	routes := []struct{ path, need string }{
 		{"/", "public"}, {"/login", "public"}, {"/accept-invite", "public"}, {"/reset", "public"},
 		{"/rules", "public"}, {"/about", "public"}, {"/static/style.css", "public"},
 		{"/dashboard", "account"}, {"/security", "account"}, {"/sitemap", "account"},
-		{"/player", "account"}, {"/player-orders", "account"},
-		{"/gm", "gamemaster"}, {"/gm-create", "gamemaster"}, {"/gm-games", "gamemaster"},
-		{"/admin", "admin"}, {"/admin-accounts", "admin"}, {"/admin-settings", "admin"},
+		{"/gm-create", "creator"}, {"/gm-games", "creator"},
+		{"/admin", "admin"}, {"/admin-accounts", "admin"}, {"/admin-games", "admin"}, {"/admin-settings", "admin"},
 	}
 	headerHref := regexp.MustCompile(`href="(/[^"]*)"`)
 	for _, v := range viewers {
@@ -188,7 +224,7 @@ func TestAccess(t *testing.T) {
 		for _, rt := range routes {
 			allowed := rt.need == "public" ||
 				rt.need == "account" && v.signedIn ||
-				rt.need == "gamemaster" && v.gm ||
+				rt.need == "creator" && (v.gm || v.admin) ||
 				rt.need == "admin" && v.admin
 			resp, _ := get(t, h, rt.path, c, false)
 			switch {
@@ -229,8 +265,8 @@ func TestAccess(t *testing.T) {
 	}
 
 	// The page asked for, query included, is where sign-in returns to.
-	resp, _ := get(t, h, "/player-orders?turn=3", nil, false)
-	if loc := resp.Header.Get("Location"); loc != "/login?next="+url.QueryEscape("/player-orders?turn=3") {
+	resp, _ := get(t, h, "/gm-games?remove=3", nil, false)
+	if loc := resp.Header.Get("Location"); loc != "/login?next="+url.QueryEscape("/gm-games?remove=3") {
 		t.Errorf("redirect to %q", loc)
 	}
 }
@@ -392,7 +428,7 @@ func TestDevLogIn(t *testing.T) {
 		t.Errorf("returnTo: redirect to %q", resp.Header.Get("Location"))
 	}
 	c := sessionCookieOf(resp)
-	if status(c, "/admin") != http.StatusOK || status(c, "/gm") != http.StatusOK {
+	if status(c, "/admin") != http.StatusOK || status(c, "/gm-create") != http.StatusOK {
 		t.Error("new account without role parameters lacks a server role")
 	}
 	ada, err := st.FindAccount(ctx, "ADA")
@@ -409,11 +445,14 @@ func TestDevLogIn(t *testing.T) {
 
 	// Role parameters choose a new account's roles.
 	c = logIn("/__dev/log-me-in/root?admin=1")
-	if status(c, "/admin") != http.StatusOK || status(c, "/gm") != http.StatusForbidden {
-		t.Error("?admin=1: want administrator only")
+	if status(c, "/admin") != http.StatusOK {
+		t.Error("?admin=1: want an administrator")
+	}
+	if root, err := st.FindAccount(ctx, "root"); err != nil || !root.Administrator || root.Gamemaster {
+		t.Errorf("?admin=1: want administrator only, got %+v, %v", root, err)
 	}
 	c = logIn("/__dev/log-me-in/runner?gm=1")
-	if status(c, "/admin") != http.StatusForbidden || status(c, "/gm") != http.StatusOK {
+	if status(c, "/admin") != http.StatusForbidden || status(c, "/gm-create") != http.StatusOK {
 		t.Error("?gm=1: want gamemaster only")
 	}
 	// An existing account keeps its roles.

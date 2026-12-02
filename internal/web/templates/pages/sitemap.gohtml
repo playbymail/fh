@@ -33,46 +33,21 @@
 <h2>Gamemaster</h2>
 <div class="grid">
 <div><a href="/gm-games">Managed games</a></div>
-<div><a href="/gm-create">Create game</a></div>
-<div><a href="/gm">Game dashboard</a></div>
-<div><a href="/gm-config">Configuration</a></div>
-<div><a href="/gm-generate">Generate galaxy</a></div>
-<div><a href="/gm-galaxy">Galaxy</a></div>
-<div><a href="/gm-system">Star system</a></div>
-<div><a href="/gm-players">Players</a></div>
-<div><a href="/gm-invite">Invite player</a></div>
-<div><a href="/gm-species">Species details</a></div>
-<div><a href="/gm-launch">Launch game</a></div>
-<div><a href="/gm-orders">Orders</a></div>
-<div><a href="/gm-process">Process turn</a></div>
-<div><a href="/gm-review">Review results</a></div>
-<div><a href="/gm-report">Player report preview</a></div>
-<div><a href="/gm-release">Release turn</a></div>
-<div><a href="/gm-history">Turn history</a></div>
-<div><a href="/gm-stats">Statistics</a></div>
-<div><a href="/gm-data">Game data</a></div>
-<div><a href="/gm-settings">Game settings</a></div></div></section>
-<section class="panel">
-<h2>Player</h2>
+<div><a href="/gm-create">Create game</a></div></div></section>
+{{range .View}}<section class="panel">
+<h2>Gamemaster · {{.Name}}</h2>
 <div class="grid">
-<div><a href="/player">Overview</a></div>
-<div><a href="/player-report">Turn report</a></div>
-<div><a href="/player-galaxy">Galaxy</a></div>
-<div><a href="/player-systems">Star systems</a></div>
-<div><a href="/player-system">System details</a></div>
-<div><a href="/player-planets">Planets</a></div>
-<div><a href="/player-planet">Planet details</a></div>
-<div><a href="/player-colonies">Colonies</a></div>
-<div><a href="/player-colony">Colony details</a></div>
-<div><a href="/player-ships">Starships</a></div>
-<div><a href="/player-ship">Starship details</a></div>
-<div><a href="/player-tech">Technology</a></div>
-<div><a href="/player-inventory">Inventory</a></div>
-<div><a href="/player-intel">Intelligence</a></div>
-<div><a href="/player-diplomacy">Diplomacy</a></div>
-<div><a href="/player-orders">Orders</a></div>
-<div><a href="/player-history">Turn history</a></div>
-<div><a href="/player-setup">Species setup</a></div></div></section>
+{{range .GM}}<div><a href="{{.Href}}">{{.Label}}</a></div>
+{{end}}</div></section>
+<section class="panel">
+<h2>Player · {{.Name}}</h2>
+<div class="grid">
+{{range .Player}}<div><a href="{{.Href}}">{{.Label}}</a></div>
+{{end}}</div></section>
+{{else}}<section class="panel">
+<h2>Game pages</h2>
+<p class="muted">The Gamemaster and Player pages belong to a game. Create a game to list its pages here.</p></section>
+{{end}}
 <section class="panel">
 <h2>Authentication</h2><a href="/login">Sign in</a> · <a href="/accept-invite">Accept account invitation</a> · <a href="/reset">Reset password</a></section>
 {{end}}

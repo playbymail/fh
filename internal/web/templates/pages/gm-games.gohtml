@@ -1,15 +1,32 @@
 {{define "title"}}Managed games{{end}}
 {{define "main"}}
-<div class="crumb">Gamemaster / prototype</div>
+<div class="crumb">Gamemaster</div>
 <h1>Managed games</h1>
 <p class="lead">Create a game or resume management.</p>
-<div id="toast" class="notice" hidden role="status"></div>
+{{with .View.Remove}}<section class="panel">
+<h2>Remove {{.Name}}?</h2>
+<p>Every turn, order and report of {{.Name}} is removed from the server. This cannot be undone.</p>
+<form method="post" action="{{gmPath .ID}}/remove">
+<div class="toolbar"><button type="submit" class="danger">Remove permanently</button> <a class="button secondary" href="/gm-games">Cancel</a></div>
+</form></section>
+{{end}}
 <div class="toolbar"><a class="button " href="/gm-create">Create game</a></div>
-<div class="grid">
-<section class="panel">
-<h2>Gamma</h2>
-<p>Active · turn 8 · 18 species</p><a class="button " href="/gm">Open</a></section>
-<section class="panel">
-<h2>Delta</h2>
-<p>Turn 0 · Recruiting</p><a class="button " href="/gm-config">Open</a></section></div>
+{{if .View.Games}}<div class="grid">
+{{range .View.Games}}<section class="panel">
+<h2>{{.Name}}</h2>
+<p>{{.State.Label}} · {{turnText .}} · {{.Species}} species</p><a class="button " href="{{gmPath .ID}}">Open</a></section>
+{{end}}</div>
+{{else}}<p class="muted">You do not manage a game yet.</p>
+{{end}}
+{{if .View.Deleted}}<section class="panel">
+<h2>Deleted games</h2>
+<p class="muted">No one can open a deleted game. Its data is kept until it is removed.</p>
+<div class="scroll">
+<table>
+<thead>
+<tr><th>Game</th><th>Turn</th><th>Action</th></tr></thead>
+<tbody>
+{{range .View.Deleted}}<tr><td>{{.Name}}</td><td>{{turnText .}}</td><td><a class="button danger" href="/gm-games?remove={{.ID}}">Remove</a></td></tr>
+{{end}}</tbody></table></div></section>
+{{end}}
 {{end}}
