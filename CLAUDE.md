@@ -134,6 +134,8 @@ A page of the server is at `/<name>` (`/dashboard`, `/gm-games`, `/admin-games`)
 A page of a game is below the game (#84): the template `gm-settings` at `/games/{game}/gm/settings`, `player-orders` at `/games/{game}/player/orders`, and the two dashboards at `/games/{game}/gm` and `/games/{game}/player`.
 In a game's templates, `{{.GM}}` and `{{.Player}}` are where those pages start.
 `authorize` in `internal/web/web.go` applies every access rule: a game's Gamemaster pages are for its managers (`game_manager`) alone, and the administrator role gives no access to a game.
+An administrator who needs to run a game makes themselves its gamemaster from `/admin-games`, which the audit log records.
+An action of a server page is a `POST` below the page (`/admin-games/{game}/manage`, `/admin-gms/transfer`) and needs what the page needs.
 The pages that show real data load it through the `views` table in `internal/web/games.go`; the rest still hold their mockup's data.
 
 **The server database.**
@@ -157,7 +159,9 @@ A game has one open turn, whose rows are working data: setup during turn 0, late
 Discarding a candidate deletes the open turn's world rows; releasing it sets `turn.released_at`.
 Nothing writes to the rows of a released turn, and players read as of the last released turn.
 
-The game registry is `games.go` (#84): `DB.CreateGame`, `Game`, `ManagedGames`, `Games`, and the changes to a game's name, deadline, managers and state.
+The game registry is `games.go` (#84): `DB.CreateGame`, `Game`, `ManagedGames`, `Games`, `Gamemasters`, and the changes to a game's name, deadline, managers and state.
+Every change takes the account that makes it and records an audit event.
+`DB.JoinGameAsAdministrator` is the one way the administrator role leads into a game, and `DB.TransferGame` passes a game from one manager to another account.
 A game's state is one state machine: `gameStateChanges` is the table of the changes allowed, and `DB.SetGameState` is the only thing that changes a state.
 Deleting a game marks it (`game.is_active = 0`); `DB.RemoveGame` removes its rows as a second step.
 The registry reads `game`, `game_manager`, `turn` and `species`, never a game's world.

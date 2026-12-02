@@ -36,6 +36,9 @@ const (
 	// ErrGameManagerPlays is returned when giving the right to run a game to
 	// an account that plays in it.
 	ErrGameManagerPlays = cerrs.Error("an account that plays in a game cannot be its gamemaster")
+	// ErrNotAdministrator is returned when an account that is not an enabled
+	// administrator takes a game as one.
+	ErrNotAdministrator = cerrs.Error("only an administrator can take over a game")
 	// ErrNoOrdersTurn is returned when setting an orders deadline for a game
 	// that is not collecting orders.
 	ErrNoOrdersTurn = cerrs.Error("the game is not collecting orders")
@@ -215,6 +218,9 @@ func (s *DB) CreateGame(ctx context.Context, g Game, createdBy int64, now time.T
 	if err != nil {
 		return 0, err
 	}
+	if err = recordAudit(conn, AuditEvent{At: now, Action: AuditGameCreated, ActorID: createdBy, GameID: id, Detail: name}); err != nil {
+		return 0, err
+	}
 	return id, nil
 }
 
@@ -335,9 +341,12 @@ func (s *DB) Games(ctx context.Context) ([]*Game, error) {
 	return readGames(conn, gamesOfTheStore)
 }
 
-// RenameGame gives the game another name.
-func (s *DB) RenameGame(ctx context.Context, id int64, name string) error {
-	name, err := checkGameName(name)
+// RenameGame gives the game another name. by is the account that does it, as
+// for every change to a game below: the audit log records the change with
+// it. A name the game already has changes and records nothing. No such game
+// gives cerrs.ErrNotExist.
+func (s *DB) RenameGame(ctx context.Context, by, id int64, name string) (err error) {
+	name, err = checkGameName(name)
 	if err != nil {
 		return err
 	}
@@ -346,36 +355,80 @@ func (s *DB) RenameGame(ctx context.Context, id int64, name string) error {
 		return err
 	}
 	defer s.pool.Put(conn)
-	return sqlitex.Execute(conn, `UPDATE game SET name = ? WHERE id = ?`,
+	endFn, err := sqlitex.ImmediateTransaction(conn)
+	if err != nil {
+		return err
+	}
+	defer endFn(&err)
+
+	old, found := "", false
+	err = sqlitex.Execute(conn, `SELECT name FROM game WHERE id = ?`, &sqlitex.ExecOptions{
+		Args:       []any{id},
+		ResultFunc: func(stmt *sqlite.Stmt) error { old, found = stmt.ColumnText(0), true; return nil },
+	})
+	if err != nil {
+		return err
+	}
+	if !found {
+		return fmt.Errorf("game %d: %w", id, cerrs.ErrNotExist)
+	}
+	if old == name {
+		return nil
+	}
+	err = sqlitex.Execute(conn, `UPDATE game SET name = ? WHERE id = ?`,
 		&sqlitex.ExecOptions{Args: []any{name, id}})
+	if err != nil {
+		return err
+	}
+	return recordAudit(conn, AuditEvent{Action: AuditGameRenamed, ActorID: by, GameID: id, Detail: fmt.Sprintf("%q to %q", old, name)})
 }
 
 // SetOrdersDue sets the deadline for the orders of the game's open turn, or
-// clears it when due is zero. A game that is not collecting orders
+// clears it when due is zero. A deadline the turn already has changes and
+// records nothing. A game that is not collecting orders
 // (Game.CollectsOrders) gives ErrNoOrdersTurn.
-func (s *DB) SetOrdersDue(ctx context.Context, gameID int64, due time.Time) error {
+func (s *DB) SetOrdersDue(ctx context.Context, by, gameID int64, due time.Time) (err error) {
 	conn, err := s.pool.Take(ctx)
 	if err != nil {
 		return err
 	}
 	defer s.pool.Put(conn)
-
-	var value any
-	if !due.IsZero() {
-		value = dbTime(due)
-	}
-	err = sqlitex.Execute(conn, `
-		UPDATE turn SET orders_due_at = ?
-		WHERE game_id = ? AND released_at IS NULL AND turn_no >= 1
-		  AND EXISTS (SELECT 1 FROM game g WHERE g.id = turn.game_id AND g.is_active = 1 AND g.state IN (?, ?))
-	`, &sqlitex.ExecOptions{Args: []any{value, gameID, string(GameActive), string(GamePaused)}})
+	endFn, err := sqlitex.ImmediateTransaction(conn)
 	if err != nil {
 		return err
 	}
-	if conn.Changes() == 0 {
+	defer endFn(&err)
+
+	turnNo, old := -1, ""
+	err = sqlitex.Execute(conn, `
+		SELECT t.turn_no, COALESCE(t.orders_due_at, '')
+		FROM turn t JOIN game g ON g.id = t.game_id
+		WHERE t.game_id = ? AND t.released_at IS NULL AND t.turn_no >= 1 AND g.is_active = 1 AND g.state IN (?, ?)
+	`, &sqlitex.ExecOptions{
+		Args:       []any{gameID, string(GameActive), string(GamePaused)},
+		ResultFunc: func(stmt *sqlite.Stmt) error { turnNo, old = stmt.ColumnInt(0), stmt.ColumnText(1); return nil },
+	})
+	if err != nil {
+		return err
+	}
+	if turnNo < 0 {
 		return ErrNoOrdersTurn
 	}
-	return nil
+	var value any
+	text, detail := "", "cleared"
+	if !due.IsZero() {
+		text = dbTime(due)
+		value, detail = text, text
+	}
+	if text == old {
+		return nil
+	}
+	err = sqlitex.Execute(conn, `UPDATE turn SET orders_due_at = ? WHERE game_id = ? AND turn_no = ?`,
+		&sqlitex.ExecOptions{Args: []any{value, gameID, turnNo}})
+	if err != nil {
+		return err
+	}
+	return recordAudit(conn, AuditEvent{Action: AuditGameOrdersDue, ActorID: by, GameID: gameID, Detail: fmt.Sprintf("turn %d: %s", turnNo, detail)})
 }
 
 // SetGameState changes the game's state to to, if the table of changes
@@ -383,7 +436,7 @@ func (s *DB) SetOrdersDue(ctx context.Context, gameID int64, due time.Time) erro
 // returns ErrGameStateChange. Deleting keeps the game's rows and the state it
 // was deleted from (game.is_active = 0); RemoveGame removes the rows. No such
 // game gives cerrs.ErrNotExist.
-func (s *DB) SetGameState(ctx context.Context, id int64, to GameState) (err error) {
+func (s *DB) SetGameState(ctx context.Context, by, id int64, to GameState) (err error) {
 	conn, err := s.pool.Take(ctx)
 	if err != nil {
 		return err
@@ -416,38 +469,27 @@ func (s *DB) SetGameState(ctx context.Context, id int64, to GameState) (err erro
 		return fmt.Errorf("game %d from %s to %s: %w", id, from, to, ErrGameStateChange)
 	}
 	if to == GameDeleted {
-		return sqlitex.Execute(conn, `UPDATE game SET is_active = 0 WHERE id = ?`,
+		err = sqlitex.Execute(conn, `UPDATE game SET is_active = 0 WHERE id = ?`,
 			&sqlitex.ExecOptions{Args: []any{id}})
+		if err != nil {
+			return err
+		}
+		return recordAudit(conn, AuditEvent{Action: AuditGameDeleted, ActorID: by, GameID: id, Detail: "from " + string(from)})
 	}
-	return sqlitex.Execute(conn, `UPDATE game SET state = ? WHERE id = ?`,
+	err = sqlitex.Execute(conn, `UPDATE game SET state = ? WHERE id = ?`,
 		&sqlitex.ExecOptions{Args: []any{string(to), id}})
+	if err != nil {
+		return err
+	}
+	return recordAudit(conn, AuditEvent{Action: AuditGameState, ActorID: by, GameID: id, Detail: string(from) + " to " + string(to)})
 }
 
 // RemoveGame removes every row of a deleted game: the game, its managers,
 // species, turns, orders, runs and world. It is the second step of deleting
-// a game and cannot be undone. A game that is not deleted, or does not
-// exist, gives ErrGameNotDeleted.
-func (s *DB) RemoveGame(ctx context.Context, id int64) error {
-	conn, err := s.pool.Take(ctx)
-	if err != nil {
-		return err
-	}
-	defer s.pool.Put(conn)
-	err = sqlitex.Execute(conn, `DELETE FROM game WHERE id = ? AND is_active = 0`,
-		&sqlitex.ExecOptions{Args: []any{id}})
-	if err != nil {
-		return err
-	}
-	if conn.Changes() == 0 {
-		return fmt.Errorf("game %d: %w", id, ErrGameNotDeleted)
-	}
-	return nil
-}
-
-// AddGameManager gives the account the right to run the game. Giving it to
-// an account that has it changes nothing. An account that plays in the game
-// gives ErrGameManagerPlays.
-func (s *DB) AddGameManager(ctx context.Context, gameID, accountID int64, now time.Time) (err error) {
+// a game and cannot be undone. The audit log keeps its events, and the
+// record of the removal has the game's name. A game that is not deleted, or
+// does not exist, gives ErrGameNotDeleted.
+func (s *DB) RemoveGame(ctx context.Context, by, id int64) (err error) {
 	conn, err := s.pool.Take(ctx)
 	if err != nil {
 		return err
@@ -459,24 +501,158 @@ func (s *DB) AddGameManager(ctx context.Context, gameID, accountID int64, now ti
 	}
 	defer endFn(&err)
 
-	plays, err := isGamePlayer(conn, gameID, accountID)
+	name, found := "", false
+	err = sqlitex.Execute(conn, `SELECT name FROM game WHERE id = ? AND is_active = 0`, &sqlitex.ExecOptions{
+		Args:       []any{id},
+		ResultFunc: func(stmt *sqlite.Stmt) error { name, found = stmt.ColumnText(0), true; return nil },
+	})
 	if err != nil {
 		return err
 	}
-	if plays {
-		return ErrGameManagerPlays
+	if !found {
+		return fmt.Errorf("game %d: %w", id, ErrGameNotDeleted)
 	}
-	return sqlitex.Execute(conn, `
+	err = sqlitex.Execute(conn, `DELETE FROM game WHERE id = ?`, &sqlitex.ExecOptions{Args: []any{id}})
+	if err != nil {
+		return err
+	}
+	return recordAudit(conn, AuditEvent{Action: AuditGameRemoved, ActorID: by, GameID: id, Detail: name})
+}
+
+// addGameManager gives the account the right to run the game and reports
+// whether that changed anything: an account that has the right keeps its
+// row. An account that plays in the game gives ErrGameManagerPlays.
+func addGameManager(conn *sqlite.Conn, gameID, accountID int64, now time.Time) (added bool, err error) {
+	plays, err := isGamePlayer(conn, gameID, accountID)
+	if err != nil {
+		return false, err
+	}
+	if plays {
+		return false, ErrGameManagerPlays
+	}
+	err = sqlitex.Execute(conn, `
 		INSERT INTO game_manager (game_id, account_id, is_active, created_at) VALUES (?, ?, 1, ?)
 		ON CONFLICT (game_id, account_id) DO UPDATE SET is_active = 1, created_at = excluded.created_at
 		WHERE is_active = 0
 	`, &sqlitex.ExecOptions{Args: []any{gameID, accountID, dbTime(now)}})
+	return err == nil && conn.Changes() > 0, err
+}
+
+// AddGameManager gives the account the right to run the game. Giving it to
+// an account that has it changes and records nothing. An account that plays
+// in the game gives ErrGameManagerPlays.
+func (s *DB) AddGameManager(ctx context.Context, by, gameID, accountID int64, now time.Time) (err error) {
+	conn, err := s.pool.Take(ctx)
+	if err != nil {
+		return err
+	}
+	defer s.pool.Put(conn)
+	endFn, err := sqlitex.ImmediateTransaction(conn)
+	if err != nil {
+		return err
+	}
+	defer endFn(&err)
+
+	added, err := addGameManager(conn, gameID, accountID, now)
+	if err != nil || !added {
+		return err
+	}
+	return recordAudit(conn, AuditEvent{At: now, Action: AuditGamemasterAdded, ActorID: by, AccountID: accountID, GameID: gameID})
+}
+
+// JoinGameAsAdministrator makes an administrator a manager of a game they
+// do not manage: the one way the administrator role leads into a game, and
+// the audit log records it as that. An account that already manages the game
+// changes and records nothing. A game that does not exist or is deleted
+// gives cerrs.ErrNotExist, an account that is not an enabled administrator
+// ErrNotAdministrator, and one that plays in the game ErrGameManagerPlays.
+func (s *DB) JoinGameAsAdministrator(ctx context.Context, adminID, gameID int64, now time.Time) (err error) {
+	conn, err := s.pool.Take(ctx)
+	if err != nil {
+		return err
+	}
+	defer s.pool.Put(conn)
+	endFn, err := sqlitex.ImmediateTransaction(conn)
+	if err != nil {
+		return err
+	}
+	defer endFn(&err)
+
+	isAdmin, hasGame := false, false
+	err = sqlitex.Execute(conn, `
+		SELECT EXISTS (SELECT 1 FROM account WHERE id = ? AND administrator = 1 AND disabled = 0),
+		       EXISTS (SELECT 1 FROM game WHERE id = ? AND is_active = 1)
+	`, &sqlitex.ExecOptions{
+		Args:       []any{adminID, gameID},
+		ResultFunc: func(stmt *sqlite.Stmt) error { isAdmin, hasGame = stmt.ColumnBool(0), stmt.ColumnBool(1); return nil },
+	})
+	if err != nil {
+		return err
+	}
+	if !isAdmin {
+		return ErrNotAdministrator
+	}
+	if !hasGame {
+		return fmt.Errorf("game %d: %w", gameID, cerrs.ErrNotExist)
+	}
+	added, err := addGameManager(conn, gameID, adminID, now)
+	if err != nil || !added {
+		return err
+	}
+	return recordAudit(conn, AuditEvent{At: now, Action: AuditAdministratorJoined, ActorID: adminID, AccountID: adminID, GameID: gameID})
+}
+
+// TransferGame passes the right to run a game from one of its managers to
+// another account: the account gets the right, if it does not have it, and
+// the manager loses it, in one step. The game's other managers keep theirs.
+// A game that does not exist or is deleted, or an account that is not its
+// manager, gives cerrs.ErrNotExist, and an account that plays in the game
+// ErrGameManagerPlays. Transferring to the manager itself changes nothing.
+func (s *DB) TransferGame(ctx context.Context, by, gameID, fromID, toID int64, now time.Time) (err error) {
+	conn, err := s.pool.Take(ctx)
+	if err != nil {
+		return err
+	}
+	defer s.pool.Put(conn)
+	endFn, err := sqlitex.ImmediateTransaction(conn)
+	if err != nil {
+		return err
+	}
+	defer endFn(&err)
+
+	from, found := "", false
+	err = sqlitex.Execute(conn, `
+		SELECT a.username FROM game_manager m
+		JOIN account a ON a.id = m.account_id JOIN game g ON g.id = m.game_id
+		WHERE m.game_id = ? AND m.account_id = ? AND m.is_active = 1 AND g.is_active = 1
+	`, &sqlitex.ExecOptions{
+		Args:       []any{gameID, fromID},
+		ResultFunc: func(stmt *sqlite.Stmt) error { from, found = stmt.ColumnText(0), true; return nil },
+	})
+	if err != nil {
+		return err
+	}
+	if !found {
+		return fmt.Errorf("gamemaster %d of game %d: %w", fromID, gameID, cerrs.ErrNotExist)
+	}
+	if fromID == toID {
+		return nil
+	}
+	if _, err = addGameManager(conn, gameID, toID, now); err != nil {
+		return err
+	}
+	err = sqlitex.Execute(conn, `UPDATE game_manager SET is_active = 0 WHERE game_id = ? AND account_id = ?`,
+		&sqlitex.ExecOptions{Args: []any{gameID, fromID}})
+	if err != nil {
+		return err
+	}
+	return recordAudit(conn, AuditEvent{At: now, Action: AuditGameTransferred, ActorID: by, AccountID: toID, GameID: gameID, Detail: "from " + from})
 }
 
 // RemoveGameManager takes the right to run the game from the account. The
 // row is kept, marked inactive. An account without the right gives
 // cerrs.ErrNotExist, and the game's only manager gives ErrLastGameManager.
-func (s *DB) RemoveGameManager(ctx context.Context, gameID, accountID int64) (err error) {
+func (s *DB) RemoveGameManager(ctx context.Context, by, gameID, accountID int64) (err error) {
 	conn, err := s.pool.Take(ctx)
 	if err != nil {
 		return err
@@ -507,8 +683,44 @@ func (s *DB) RemoveGameManager(ctx context.Context, gameID, accountID int64) (er
 	if managers == 1 {
 		return ErrLastGameManager
 	}
-	return sqlitex.Execute(conn, `UPDATE game_manager SET is_active = 0 WHERE game_id = ? AND account_id = ?`,
+	err = sqlitex.Execute(conn, `UPDATE game_manager SET is_active = 0 WHERE game_id = ? AND account_id = ?`,
 		&sqlitex.ExecOptions{Args: []any{gameID, accountID}})
+	if err != nil {
+		return err
+	}
+	return recordAudit(conn, AuditEvent{Action: AuditGamemasterRemoved, ActorID: by, AccountID: accountID, GameID: gameID})
+}
+
+// Gamemaster is an account with the gamemaster role and how many games it
+// manages, deleted games left out.
+type Gamemaster struct {
+	Account *Account
+	Games   int
+}
+
+// Gamemasters returns the accounts with the gamemaster role, by username,
+// each with the number of games it manages.
+func (s *DB) Gamemasters(ctx context.Context) ([]Gamemaster, error) {
+	conn, err := s.pool.Take(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer s.pool.Put(conn)
+
+	var out []Gamemaster
+	err = sqlitex.Execute(conn, `
+		SELECT `+accountColumns+`,
+		       (SELECT COUNT(*) FROM game_manager m JOIN game g ON g.id = m.game_id
+		        WHERE m.account_id = a.id AND m.is_active = 1 AND g.is_active = 1)
+		FROM account a WHERE a.gamemaster = 1
+		ORDER BY a.username
+	`, &sqlitex.ExecOptions{
+		ResultFunc: func(stmt *sqlite.Stmt) error {
+			out = append(out, Gamemaster{Account: scanAccount(stmt), Games: stmt.ColumnInt(8)})
+			return nil
+		},
+	})
+	return out, err
 }
 
 // isGamePlayer reports whether the account plays a species of the game: the

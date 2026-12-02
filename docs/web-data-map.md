@@ -295,10 +295,15 @@ Account invitations: recipient, expiry, status, revoke.
 Hosted games: name, GM, state, turn.
 - Name, state ← `game`; GM ← `game_manager`; turn ← `turn` (the open turn and the last released one).
   No world rows are read, which keeps the page within "no game state".
+- Become gamemaster → `DB.JoinGameAsAdministrator`, after a confirmation: a `game_manager` row for the administrator and a `game.administrator-joined` event in the **Audit log**, in one transaction.
+  It is the one way the administrator role leads into a game (#84).
 
 ### `/admin-gms` — admin-gms.html
 Grant/revoke GM privilege, count of managed games, transfer game ownership.
 - ← **Accounts** (role), `game_manager` (a transfer is a new row and `is_active = 0` on the old one).
+- "Games managed" ← `DB.Gamemasters`: each account's active `game_manager` rows of games that are not deleted (#84).
+- Transfer → `DB.TransferGame`, from one of a game's gamemasters to another account with the gamemaster role, with a `game.transferred` event in the **Audit log** (#84).
+  Granting and revoking the role is #82's.
 
 ### `/admin-jobs` — admin-jobs.html
 Recent engine jobs: job, game, status, duration.

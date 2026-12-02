@@ -350,6 +350,8 @@ func New(st *serverdb.DB) (http.Handler, error) {
 		s.show(w, r, p)
 	})
 	mux.HandleFunc("POST /gm-create", s.createGame)
+	mux.HandleFunc("POST /admin-games/{game}/manage", s.joinGame)
+	mux.HandleFunc("POST /admin-gms/transfer", s.transferGame)
 
 	// A game's pages (#84).
 	mux.HandleFunc("GET /games/{game}/gm", s.gamePage("gm"))
@@ -382,13 +384,15 @@ func (s *server) gamePage(prefix string) http.HandlerFunc {
 }
 
 // required returns what a viewer needs to reach path. Every path of a game
-// needs an account; gameFor then applies the game's own rule. Paths that are
-// not pages are public; the mux answers them or gives 404.
+// needs an account; gameFor then applies the game's own rule. A path below a
+// page of the server, such as an action of the page, needs what the page
+// does. Other paths are public; the mux answers them or gives 404.
 func (s *server) required(path string) access {
 	if strings.HasPrefix(path, "/games/") {
 		return signedIn
 	}
-	if p, ok := s.pages[strings.TrimPrefix(path, "/")]; ok {
+	name, _, _ := strings.Cut(strings.TrimPrefix(path, "/"), "/")
+	if p, ok := s.pages[name]; ok {
 		return p.access
 	}
 	return public
@@ -400,7 +404,8 @@ func (s *server) required(path string) access {
 //   - a game that does not exist, or a deleted one, is 404 for everyone. The
 //     one request a deleted game answers is its manager removing its rows;
 //   - the Gamemaster pages and actions are for the game's managers alone. The
-//     administrator role gives no access to a game;
+//     administrator role gives no access to a game: an administrator first
+//     makes themselves its gamemaster (joinGame), which is recorded;
 //   - the Player pages need only an account until #85 gives a game players.
 func (s *server) gameFor(r *http.Request, acct *serverdb.Account) (*serverdb.Game, int) {
 	id, rest, _ := strings.Cut(strings.TrimPrefix(r.URL.Path, "/games/"), "/")

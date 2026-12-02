@@ -4,15 +4,28 @@
 <h1>Gamemasters</h1>
 <p class="lead">Grant or revoke server-wide game creation privileges.</p>
 <div id="toast" class="notice" hidden role="status"></div>
+{{with .View.Error}}<div class="notice" role="alert">{{.}}</div>{{end}}
 <section class="panel">
 <h2>Gamemasters</h2>
 <div class="scroll">
 <table id="rows">
 <thead>
-<tr><th>Account</th><th>Games managed</th><th>Action</th></tr></thead>
+<tr><th>Account</th><th>Username</th><th>Games managed</th><th>Action</th></tr></thead>
 <tbody>
-<tr><td>Morgan</td><td>2</td><td><button class="" data-demo="Prototype only — Revoke was not executed.">Revoke</button></td></tr>
-<tr><td>Alex</td><td>1</td><td><button class="" data-demo="Prototype only — Revoke was not executed.">Revoke</button></td></tr></tbody></table></div>
+{{range .View.Gamemasters}}<tr><td>{{.Account.DisplayName}}</td><td>{{.Account.Username}}</td><td>{{.Games}}</td><td><button class="" data-demo="Prototype only — Revoke was not executed.">Revoke</button></td></tr>
+{{else}}<tr><td colspan="4" class="muted">No account has the gamemaster role.</td></tr>
+{{end}}</tbody></table></div>
 <form data-demo>
-<label>Account to promote</label><input value=""></form><button class="" data-demo="Prototype only — Grant privileges was not executed.">Grant privileges</button><button class="" data-demo="Prototype only — Transfer game ownership was not executed.">Transfer game ownership</button></section>
+<label>Account to promote</label><input value=""></form><button class="" data-demo="Prototype only — Grant privileges was not executed.">Grant privileges</button></section>
+<section class="panel">
+<h2>Game management</h2>
+<p class="muted">Transfer a game from one of its gamemasters to another account with the gamemaster role. The audit log records each transfer.</p>
+<div class="scroll">
+<table>
+<thead>
+<tr><th>Game</th><th>Gamemaster</th><th>Transfer to</th></tr></thead>
+<tbody>
+{{range .View.Games}}{{$g := .}}{{range .Managers}}<tr><td>{{$g.Name}}</td><td>{{.DisplayName}}</td><td><form class="inline" method="post" action="/admin-gms/transfer"><input type="hidden" name="game" value="{{$g.ID}}"><input type="hidden" name="from" value="{{.ID}}"><input name="to" aria-label="Username to transfer {{$g.Name}} to from {{.DisplayName}}" placeholder="Username" autocapitalize="none" required><button type="submit" class="secondary">Transfer</button></form></td></tr>
+{{end}}{{else}}<tr><td colspan="3" class="muted">No games are hosted yet.</td></tr>
+{{end}}</tbody></table></div></section>
 {{end}}

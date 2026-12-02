@@ -3,3 +3,5 @@ header nav{display:flex;align-items:center}header .who{margin-left:20px;color:va
 
 textarea.prose{min-height:110px;font-family:inherit}
 td form{margin:0}
+form.inline{display:flex;gap:8px;max-width:340px}
+@media(max-width:780px){.shell{grid-template-columns:minmax(0,1fr)}}

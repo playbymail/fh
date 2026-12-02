@@ -3,15 +3,23 @@
 <div class="crumb">Administration</div>
 <h1>Hosted games</h1>
 <p class="lead">Operational metadata, not private gameplay information.</p>
+{{with .View.Error}}<div class="notice" role="alert">{{.}}</div>{{end}}
+{{with .View.Manage}}<section class="panel">
+<h2>Become a gamemaster of {{.Name}}?</h2>
+<p>You get full control of {{.Name}} and can see its game state, like its other gamemasters. The audit log records it.</p>
+<form method="post" action="/admin-games/{{.ID}}/manage">
+<div class="toolbar"><button type="submit">Become gamemaster</button> <a class="button secondary" href="/admin-games">Cancel</a></div>
+</form></section>
+{{end}}
 <section class="panel">
 <h2>Games</h2>
 <div class="scroll">
 <table id="rows">
 <thead>
-<tr><th>Game</th><th>GM</th><th>State</th><th>Turn</th></tr></thead>
+<tr><th>Game</th><th>GM</th><th>State</th><th>Turn</th><th>Action</th></tr></thead>
 <tbody>
-{{range .View.Games}}<tr><td>{{.Name}}</td><td>{{gamemasters .}}</td><td><span class="pill {{pill .State}}">{{.State.Label}}</span></td><td>{{turnText .}}</td></tr>
-{{end}}{{range .View.Deleted}}<tr><td>{{.Name}}</td><td>{{gamemasters .}}</td><td><span class="pill {{pill .State}}">{{.State.Label}}</span></td><td>{{turnText .}}</td></tr>
-{{end}}{{if not (or .View.Games .View.Deleted)}}<tr><td colspan="4" class="muted">No games are hosted yet.</td></tr>
+{{range .View.Games}}<tr><td>{{.Name}}</td><td>{{gamemasters .}}</td><td><span class="pill {{pill .State}}">{{.State.Label}}</span></td><td>{{turnText .}}</td><td>{{if .ManagedBy $.Account.ID}}<span class="muted">You are a gamemaster</span>{{else}}<a class="button secondary" href="/admin-games?manage={{.ID}}">Become gamemaster</a>{{end}}</td></tr>
+{{end}}{{range .View.Deleted}}<tr><td>{{.Name}}</td><td>{{gamemasters .}}</td><td><span class="pill {{pill .State}}">{{.State.Label}}</span></td><td>{{turnText .}}</td><td></td></tr>
+{{end}}{{if not (or .View.Games .View.Deleted)}}<tr><td colspan="5" class="muted">No games are hosted yet.</td></tr>
 {{end}}</tbody></table></div><a class="button " href="/admin-gms">Manage GM assignments</a></section>
 {{end}}

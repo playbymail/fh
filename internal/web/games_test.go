@@ -73,7 +73,7 @@ func gameOfStore(t *testing.T, st *serverdb.DB, id int64) *serverdb.Game {
 func setState(t *testing.T, st *serverdb.DB, id int64, states ...serverdb.GameState) {
 	t.Helper()
 	for _, to := range states {
-		if err := st.SetGameState(context.Background(), id, to); err != nil {
+		if err := st.SetGameState(context.Background(), serverdb.NoAccount, id, to); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -206,8 +206,8 @@ func TestCreateGame(t *testing.T) {
 
 	_, doc = get(t, h, "/admin-games", admin, false)
 	contains(t, "hosted games", doc,
-		`<tr><td>Delta</td><td>Morgan</td><td><span class="pill warn">Setup</span></td><td>Turn 0</td></tr>`,
-		`<tr><td>Epsilon</td><td>root</td><td><span class="pill warn">Setup</span></td><td>Turn 0</td></tr>`)
+		`<tr><td>Delta</td><td>Morgan</td><td><span class="pill warn">Setup</span></td><td>Turn 0</td><td><a class="button secondary" href="/admin-games?manage=1">Become gamemaster</a></td></tr>`,
+		`<tr><td>Epsilon</td><td>root</td><td><span class="pill warn">Setup</span></td><td>Turn 0</td><td><span class="muted">You are a gamemaster</span></td></tr>`)
 	lacks(t, "hosted games", doc, "/games/", "/ prototype", "Gamma", "No games are hosted yet")
 	_, doc = get(t, h, "/admin", admin, false)
 	contains(t, "admin overview", doc, `<h2>Games</h2><span class="metric">2</span><small>0 active</small>`)
@@ -229,7 +229,7 @@ func TestGameAccess(t *testing.T) {
 	gamma, delta := createGame(t, h, morgan, "Gamma"), createGame(t, h, alex, "Delta")
 	// The right to run a game is the game's: an account given it needs no
 	// server role.
-	if err := st.AddGameManager(ctx, gamma, helper, time.Now()); err != nil {
+	if err := st.AddGameManager(ctx, serverdb.NoAccount, gamma, helper, time.Now()); err != nil {
 		t.Fatal(err)
 	}
 

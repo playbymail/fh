@@ -46,11 +46,26 @@ const (
 	AuditAccountCreated     AuditAction = "account.created"
 	AuditAccountDisabled    AuditAction = "account.disabled"
 	AuditAccountReactivated AuditAction = "account.reactivated"
+
+	// The actions of games (#84). The detail of a removal is the game's
+	// name, which nothing else keeps once its rows are gone.
+	AuditGameCreated         AuditAction = "game.created"
+	AuditGameRenamed         AuditAction = "game.renamed"
+	AuditGameOrdersDue       AuditAction = "game.orders-due"
+	AuditGameState           AuditAction = "game.state-changed"
+	AuditGameDeleted         AuditAction = "game.deleted"
+	AuditGameRemoved         AuditAction = "game.removed"
+	AuditGamemasterAdded     AuditAction = "game.gamemaster-added"
+	AuditGamemasterRemoved   AuditAction = "game.gamemaster-removed"
+	AuditGameTransferred     AuditAction = "game.transferred"
+	AuditAdministratorJoined AuditAction = "game.administrator-joined"
 )
 
 // auditActions are the actions, in the order above.
 var auditActions = []AuditAction{
 	AuditSignInFailed, AuditAccountCreated, AuditAccountDisabled, AuditAccountReactivated,
+	AuditGameCreated, AuditGameRenamed, AuditGameOrdersDue, AuditGameState, AuditGameDeleted, AuditGameRemoved,
+	AuditGamemasterAdded, AuditGamemasterRemoved, AuditGameTransferred, AuditAdministratorJoined,
 }
 
 // AuditActions returns every action the audit log records.

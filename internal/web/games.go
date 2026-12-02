@@ -31,6 +31,7 @@ var views = map[string]func(*server, *http.Request) (any, error){
 	"gm":          (*server).gameDashboard,
 	"gm-settings": func(s *server, r *http.Request) (any, error) { return s.settings(r), nil },
 	"admin-audit": (*server).auditLog,
+	"admin-gms":   (*server).gamemasters,
 }
 
 // funcs are the functions the page templates call.
@@ -95,7 +96,9 @@ type gamesView struct {
 	Games   []*serverdb.Game // the games, without the deleted ones
 	Deleted []*serverdb.Game // deleted games whose rows are still kept
 	Remove  *serverdb.Game   // the deleted game whose removal is being confirmed
+	Manage  *serverdb.Game   // the game an administrator is confirming they take over
 	Active  int              // how many of Games are running
+	Error   string           // why the last change was refused
 }
 
 // newGamesView sorts games into a gamesView.
@@ -133,13 +136,23 @@ func (s *server) managedGames(r *http.Request) (any, error) {
 }
 
 // hostedGames loads every game of the server for the administrator: the
-// registry's metadata and nothing of any game's state.
+// registry's metadata and nothing of any game's state. With ?manage=ID
+// naming a game the administrator does not manage, the page asks to confirm
+// taking it over.
 func (s *server) hostedGames(r *http.Request) (any, error) {
 	games, err := s.st.Games(r.Context())
 	if err != nil {
 		return nil, err
 	}
-	return newGamesView(games), nil
+	v := newGamesView(games)
+	if id := r.URL.Query().Get("manage"); r.Method == http.MethodGet && id != "" {
+		for _, g := range v.Games {
+			if strconv.FormatInt(g.ID, 10) == id && !g.ManagedBy(viewer(r).ID) {
+				v.Manage = g
+			}
+		}
+	}
+	return v, nil
 }
 
 // sitemapGame is a game's pages on the page index.
@@ -324,9 +337,9 @@ func (s *server) saveSettings(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
-	err := s.st.RenameGame(r.Context(), g.ID, v.Name)
+	err := s.st.RenameGame(r.Context(), viewer(r).ID, g.ID, v.Name)
 	if err == nil && g.CollectsOrders() {
-		err = s.st.SetOrdersDue(r.Context(), g.ID, due)
+		err = s.st.SetOrdersDue(r.Context(), viewer(r).ID, g.ID, due)
 	}
 	switch {
 	case errors.Is(err, serverdb.ErrBadGameName), errors.Is(err, serverdb.ErrNoOrdersTurn):
@@ -347,7 +360,7 @@ func (s *server) changeState(w http.ResponseWriter, r *http.Request) {
 	to := serverdb.GameState(r.PostFormValue("to"))
 	var err error = serverdb.ErrGameStateChange
 	if !isLaunch(g.State, to) {
-		err = s.st.SetGameState(r.Context(), g.ID, to)
+		err = s.st.SetGameState(r.Context(), viewer(r).ID, g.ID, to)
 	}
 	switch {
 	case errors.Is(err, serverdb.ErrGameStateChange):
@@ -384,7 +397,7 @@ func (s *server) addGamemaster(w http.ResponseWriter, r *http.Request) {
 		err = cerrs.ErrNotExist
 	}
 	if err == nil {
-		err = s.st.AddGameManager(r.Context(), g.ID, acct.ID, time.Now())
+		err = s.st.AddGameManager(r.Context(), viewer(r).ID, g.ID, acct.ID, time.Now())
 	}
 	switch {
 	case errors.Is(err, cerrs.ErrNotExist):
@@ -409,7 +422,7 @@ func (s *server) removeGamemaster(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		err = cerrs.ErrNotExist
 	} else {
-		err = s.st.RemoveGameManager(r.Context(), g.ID, accountID)
+		err = s.st.RemoveGameManager(r.Context(), viewer(r).ID, g.ID, accountID)
 	}
 	switch {
 	case errors.Is(err, cerrs.ErrNotExist):
@@ -432,7 +445,7 @@ func (s *server) removeGamemaster(w http.ResponseWriter, r *http.Request) {
 // removeGame removes the rows of a deleted game: the second, confirmed step
 // of deleting it.
 func (s *server) removeGame(w http.ResponseWriter, r *http.Request) {
-	err := s.st.RemoveGame(r.Context(), gameOf(r).ID)
+	err := s.st.RemoveGame(r.Context(), viewer(r).ID, gameOf(r).ID)
 	switch {
 	case errors.Is(err, serverdb.ErrGameNotDeleted):
 		http.Error(w, sentence(serverdb.ErrGameNotDeleted), http.StatusConflict)
