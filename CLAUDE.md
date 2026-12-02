@@ -175,3 +175,10 @@ Never point `fh serve --db-path` at a game directory, and never copy one file to
 - `gofmt`; imports stdlib first, then external packages.
 - Return errors to the caller; `log.Fatal` only in `main`.
 - `// FunctionName does X` comments; camelCase variables; standard Go naming.
+
+## Markdown style
+
+- Put every sentence on its own line, in every Markdown file you write or edit.
+  It is easier to read and gives one-sentence diffs.
+  A list item or a paragraph that runs past one sentence continues on the next line, indented to match.
+- Do not rewrap existing Markdown files to this style unless asked; a file you edit follows it in the lines you change.
