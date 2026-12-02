@@ -46,6 +46,7 @@ docs/
   mockups/         # the static web prototype (design reference; fh mockup serves it)
   web-vision.md    # what the web server is for: roles, pages, turn lifecycle, milestones (#62)
   web-data-map.md  # each web page -> the engine data it needs and what is missing
+  temporal-data.md # effective-dated world tables, and why turn_no + MAX (settled)
 testdata/
   scenarios/       # hand-written-order scenarios the behaviour suite plays
   behaviour/       # species.cfg every behaviour game is set up from
@@ -140,6 +141,7 @@ The `world_*` tables hold a game's `model.World` at every turn, with no copy of 
 A fact that can change is a row dated with the turn it took effect (`turn_no`), and the row in effect at turn T is the one with the greatest `turn_no` that is not after T.
 A turn's rows are only what changed in it, and a row is never updated to end it.
 The comment on `gamesMigration` has the query and the four kinds of world table: fixed, dated, dated relation, and of one turn.
+`docs/temporal-data.md` explains the design; its decision record (one `turn_no` read with `MAX(turn_no)`, not `from_turn`/`end_turn`) is settled, so do not reopen it.
 A game has one open turn, whose rows are working data: setup during turn 0, later a turn run's candidate.
 Discarding a candidate deletes the open turn's world rows; releasing it sets `turn.released_at`.
 Nothing writes to the rows of a released turn, and players read as of the last released turn.
