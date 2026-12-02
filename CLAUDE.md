@@ -129,6 +129,13 @@ Open it in the browser, not with `curl`: for example `/__dev/log-me-in/ada@examp
 With any other database the route is 404.
 In an orb, `.amp/services.yaml` runs this server and its portal link signs you in.
 
+**The agent's server.**
+On the user's machine, agents run the server with `FH_ENV=agent go run ./cmd/fh serve`, then open `https://htmx-app.localhost:8443`.
+`.env.agent.local` (git-ignored) sets `FH_ADDR=localhost:18443`, where Caddy proxies that host, and `FH_DB_PATH=games/agent`.
+Its comments list the test accounts in `games/agent/farhorizons.db` (an administrator, a gamemaster and players) to sign in with; do not repeat their passwords in chat.
+Caddy is a machine-wide service; if the URL does not answer but `http://localhost:18443` does, ask the user to start it.
+Stop the server when done.
+
 **The pages.**
 A page of the server is at `/<name>` (`/dashboard`, `/gm-games`, `/admin-games`).
 A page of a game is below the game (#84): the template `gm-settings` at `/games/{game}/gm/settings`, `player-orders` at `/games/{game}/player/orders`, and the two dashboards at `/games/{game}/gm` and `/games/{game}/player`.
