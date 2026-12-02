@@ -1,6 +1,6 @@
 {{define "title"}}Administration{{end}}
 {{define "main"}}
-<div class="crumb">Administration / prototype</div>
+<div class="crumb">Administration</div>
 <h1>Administration</h1>
 <p class="lead">Server operations and access management.</p>
 <div id="toast" class="notice" hidden role="status"></div>
@@ -10,7 +10,26 @@
 <section class="panel">
 <h2>Games</h2><span class="metric">{{len .View.Games}}</span><small>{{.View.Active}} active</small></section>
 <section class="panel">
-<h2>Jobs</h2><span class="metric">0</span><small>No failed jobs</small></section></div>
+<h2>Jobs</h2><span class="metric">{{.View.FailedJobs}}</span><small>{{if eq .View.FailedJobs 0}}No failed jobs{{else if eq .View.FailedJobs 1}}1 failed job{{else}}{{.View.FailedJobs}} failed jobs{{end}}{{if gt .View.RunningJobs 0}} · {{.View.RunningJobs}} running{{end}}</small></section></div>
+{{if .View.Failed}}
+<section class="panel">
+<h2>Failed jobs</h2>
+<div class="scroll">
+<table>
+<thead><tr><th>Job</th><th>Game</th><th>Started</th><th>Error</th></tr></thead>
+<tbody>
+{{range .View.Failed}}
+<tr>
+<td>{{jobKindLabel .}}</td>
+<td>{{if .Game}}{{.Game}}{{else}}Game #{{.GameID}} (removed){{end}}</td>
+<td>{{day .StartedAt}} {{clock .StartedAt}}</td>
+<td>{{.Error}}</td>
+</tr>
+{{end}}
+</tbody></table></div>
+<p><a class="button" href="/admin-jobs">View all jobs</a></p>
+</section>
+{{end}}
 <div class="grid">
 <section class="panel">
 <h2>Accounts</h2>

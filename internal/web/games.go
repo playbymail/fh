@@ -25,8 +25,9 @@ var views = map[string]func(*server, *http.Request) (any, error){
 	"dashboard":   (*server).managedGames,
 	"gm-games":    (*server).managedGames,
 	"gm-create":   func(*server, *http.Request) (any, error) { return createForm{}, nil },
-	"admin":       (*server).hostedGames,
+	"admin":       (*server).adminOverview,
 	"admin-games": (*server).hostedGames,
+	"admin-jobs":  (*server).adminJobs,
 	"sitemap":     (*server).sitemap,
 	"gm":          (*server).gameDashboard,
 	"gm-settings": func(s *server, r *http.Request) (any, error) { return s.settings(r), nil },
@@ -36,14 +37,18 @@ var views = map[string]func(*server, *http.Request) (any, error){
 
 // funcs are the functions the page templates call.
 var funcs = template.FuncMap{
-	"gmPath":      gmPath,
-	"turnText":    turnText,
-	"currentTurn": currentTurn,
-	"gamemasters": gamemasters,
-	"pill":        pillClass,
-	"auditLabel":  auditLabel,
-	"day":         func(t time.Time) string { return t.UTC().Format("Jan 2, 2006") },
-	"clock":       func(t time.Time) string { return t.UTC().Format("15:04 UTC") },
+	"gmPath":         gmPath,
+	"turnText":       turnText,
+	"currentTurn":    currentTurn,
+	"gamemasters":    gamemasters,
+	"pill":           pillClass,
+	"auditLabel":     auditLabel,
+	"jobKindLabel":   jobKindLabel,
+	"jobStatusLabel": jobStatusLabel,
+	"jobPill":        jobPill,
+	"jobDuration":    jobDuration,
+	"day":            func(t time.Time) string { return t.UTC().Format("Jan 2, 2006") },
+	"clock":          func(t time.Time) string { return t.UTC().Format("15:04 UTC") },
 }
 
 // turnText says where a game is in its turns, labelled by turn number: the

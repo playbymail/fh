@@ -200,7 +200,7 @@ func allTables(t *testing.T, conn *sqlite.Conn) []string {
 func gameTables(t *testing.T, conn *sqlite.Conn) []string {
 	t.Helper()
 	return slices.DeleteFunc(allTables(t, conn), func(name string) bool {
-		return name == "account" || name == "session" || name == "audit_event"
+		return name == "account" || name == "session" || name == "audit_event" || name == "job"
 	})
 }
 
@@ -517,8 +517,8 @@ func TestIDsAreNeverReused(t *testing.T) {
 			t.Errorf("%s.%s is not AUTOINCREMENT", table, pk[0].name)
 		}
 	}
-	if generated != 4 {
-		t.Errorf("%d tables have generated IDs, want 4: account, game, species and audit_event", generated)
+	if generated != 5 {
+		t.Errorf("%d tables have generated IDs, want 5: account, game, species, audit_event and job", generated)
 	}
 
 	// Remove the newest row of each, then add one.
@@ -532,6 +532,9 @@ func TestIDsAreNeverReused(t *testing.T) {
 		"game":        func() int64 { return insert(t, conn, "game", row{"created_by": p.gm}) },
 		"species":     func() int64 { return insert(t, conn, "species", row{"game_id": game}) },
 		"audit_event": func() int64 { return insert(t, conn, "audit_event", row{"action": "test"}) },
+		"job": func() int64 {
+			return insert(t, conn, "job", row{"game_id": game, "kind": "generate-galaxy", "status": "completed"})
+		},
 	}
 	for table, add := range next {
 		newest := add()

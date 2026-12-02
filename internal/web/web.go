@@ -263,6 +263,7 @@ func (p *page) path(gameID int64) string {
 // server serves the pages for the accounts in the server database.
 type server struct {
 	st       *serverdb.DB
+	jobs     *jobRunner
 	pages    map[string]*page
 	throttle *throttle
 }
@@ -289,7 +290,11 @@ func gameOf(r *http.Request) *serverdb.Game {
 // New parses every page template and returns the handler that serves them
 // and the static assets to the accounts in st.
 func New(st *serverdb.DB) (http.Handler, error) {
-	s := &server{st: st, pages: map[string]*page{}, throttle: newThrottle()}
+	jobs, err := newJobRunner(st)
+	if err != nil {
+		return nil, err
+	}
+	s := &server{st: st, jobs: jobs, pages: map[string]*page{}, throttle: newThrottle()}
 	add := func(name string, ws *workspace) error {
 		t, err := template.New("layout.gohtml").Funcs(funcs).ParseFS(files, "templates/layout.gohtml", "templates/pages/"+name+".gohtml")
 		if err != nil {
