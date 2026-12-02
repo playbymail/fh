@@ -54,12 +54,14 @@ CREATE INDEX idx_session_account ON session(account_id);
 `,
 		accountIDsMigration,
 		gamesMigration,
+		auditMigration,
 	},
 	// One entry per migration. Rebuilding account drops the table session
 	// refers to, which with foreign keys on would delete every session.
 	MigrationOptions: []*sqlitemigration.MigrationOptions{
 		nil,
 		{DisableForeignKeys: true},
+		nil,
 		nil,
 	},
 }

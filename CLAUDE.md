@@ -144,6 +144,7 @@ Tests use private in-memory databases (`serverdb.OpenMemory("")`) so they can ru
 
 Its schema is the migration list in `internal/data/serverdb/schema.go`.
 Migration 2 rebuilds `account` so its IDs are never reused; migration 3 (both in `schema_games.go`) holds games, the accounts that run them, species, turns, orders, turn runs and each game's world.
+Migration 4 (`audit.go`) is the audit log (#83), the `audit_event` table.
 A species is an account playing in a game: the bridge between `account` and `game`.
 `species` is the species itself, which orders and world rows refer to; `species_player` is the account playing it from a turn on, dated like the world, so control can pass to another account.
 
@@ -160,6 +161,12 @@ The game registry is `games.go` (#84): `DB.CreateGame`, `Game`, `ManagedGames`, 
 A game's state is one state machine: `gameStateChanges` is the table of the changes allowed, and `DB.SetGameState` is the only thing that changes a state.
 Deleting a game marks it (`game.is_active = 0`); `DB.RemoveGame` removes its rows as a second step.
 The registry reads `game`, `game_manager`, `turn` and `species`, never a game's world.
+
+The audit log is `audit.go` (#83).
+`recordAudit` is the one place it is written, and `AuditEvents` reads it for `/admin-audit`.
+**A `DB` method that makes an administrator, gamemaster or security change takes the account that makes it (`by`, or `NoAccount` for the command line) and calls `recordAudit` on the same connection in the same transaction, so a change that cannot be recorded is not made.**
+A new action is a constant in `audit.go`, an entry in `auditActions`, and a label in `auditLabels` (`internal/web/admin.go`).
+An event's detail never holds a password, a token, a link, or text a visitor typed at sign-in.
 
 The engine reaches a game's world through `DB.WorldStore(gameID, turnNo)` (`world.go`, #95), a `store.Store` bound to one game at one turn.
 It loads the `World` as of the turn and saves it as the open turn's changes from the turn before; it refuses a released turn and does not make `species` rows.

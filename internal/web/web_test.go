@@ -45,7 +45,7 @@ func newServerOn(t *testing.T, st *serverdb.DB) http.Handler {
 // addAccount creates an account with testPassword.
 func addAccount(t *testing.T, st *serverdb.DB, a serverdb.Account) int64 {
 	t.Helper()
-	id, err := st.CreateAccount(context.Background(), a, testPassword)
+	id, err := st.CreateAccount(context.Background(), serverdb.NoAccount, a, testPassword)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -279,7 +279,7 @@ func TestSignIn(t *testing.T) {
 	ctx := context.Background()
 	orion := addAccount(t, st, serverdb.Account{Username: "Orion", DisplayName: "Orion Collective"})
 	ghost := addAccount(t, st, serverdb.Account{Username: "ghost"})
-	if err := st.SetAccountDisabled(ctx, ghost, true); err != nil {
+	if err := st.SetAccountDisabled(ctx, serverdb.NoAccount, ghost, true); err != nil {
 		t.Fatal(err)
 	}
 
@@ -380,7 +380,7 @@ func TestSignIn(t *testing.T) {
 		t.Errorf("expired session: status %d, want 303 to sign in", resp.StatusCode)
 	}
 	c = signIn(t, h, "orion")
-	if err := st.SetAccountDisabled(ctx, orion, true); err != nil {
+	if err := st.SetAccountDisabled(ctx, serverdb.NoAccount, orion, true); err != nil {
 		t.Fatal(err)
 	}
 	if resp, _ := get(t, h, "/security", c, false); resp.StatusCode != http.StatusSeeOther {

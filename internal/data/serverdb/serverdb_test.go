@@ -133,7 +133,7 @@ func TestOpen(t *testing.T) {
 	if v, _ := st.SchemaVersion(ctx); v != strconv.Itoa(len(schema.Migrations)) {
 		t.Errorf("schema version %s after open, want %d", v, len(schema.Migrations))
 	}
-	if _, err := st.CreateAccount(ctx, Account{Username: "orion"}, "pw"); err != nil {
+	if _, err := st.CreateAccount(ctx, NoAccount, Account{Username: "orion"}, "pw"); err != nil {
 		t.Errorf("account table of an opened database: %v", err)
 	}
 	st.Close()
@@ -160,7 +160,7 @@ func TestSharedMemoryStore(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := a.CreateAccount(ctx, Account{Username: "orion"}, "pw"); err != nil {
+	if _, err := a.CreateAccount(ctx, NoAccount, Account{Username: "orion"}, "pw"); err != nil {
 		t.Fatal(err)
 	}
 	b, err := OpenMemory(name)

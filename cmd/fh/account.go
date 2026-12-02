@@ -74,7 +74,7 @@ func newCreateAccountCmd(parent *ff.FlagSet) *ff.Command {
 				return err
 			}
 			defer st.Close()
-			_, err = st.CreateAccount(ctx, serverdb.Account{
+			_, err = st.CreateAccount(ctx, serverdb.NoAccount, serverdb.Account{
 				Username:      *username,
 				DisplayName:   *displayName,
 				Email:         *email,

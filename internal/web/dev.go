@@ -64,7 +64,7 @@ func (s *server) devCreateAccount(r *http.Request, login string) (*serverdb.Acco
 	} else {
 		a.Administrator, a.Gamemaster = true, true
 	}
-	id, err := s.st.CreateAccount(r.Context(), a, rand.Text())
+	id, err := s.st.CreateAccount(r.Context(), serverdb.NoAccount, a, rand.Text())
 	if err != nil {
 		return nil, err
 	}

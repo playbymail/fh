@@ -30,6 +30,7 @@ var views = map[string]func(*server, *http.Request) (any, error){
 	"sitemap":     (*server).sitemap,
 	"gm":          (*server).gameDashboard,
 	"gm-settings": func(s *server, r *http.Request) (any, error) { return s.settings(r), nil },
+	"admin-audit": (*server).auditLog,
 }
 
 // funcs are the functions the page templates call.
@@ -39,6 +40,7 @@ var funcs = template.FuncMap{
 	"currentTurn": currentTurn,
 	"gamemasters": gamemasters,
 	"pill":        pillClass,
+	"auditLabel":  auditLabel,
 	"day":         func(t time.Time) string { return t.UTC().Format("Jan 2, 2006") },
 	"clock":       func(t time.Time) string { return t.UTC().Format("15:04 UTC") },
 }

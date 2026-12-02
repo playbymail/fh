@@ -43,7 +43,7 @@ func gamesStore(t *testing.T) (*DB, *sqlite.Conn, people) {
 		id   *int64
 		name string
 	}{{&p.gm, "gm"}, {&p.player, "player"}, {&p.other, "other"}} {
-		if *a.id, err = st.CreateAccount(ctx, Account{Username: a.name}, "pw"); err != nil {
+		if *a.id, err = st.CreateAccount(ctx, NoAccount, Account{Username: a.name}, "pw"); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -199,7 +199,9 @@ func allTables(t *testing.T, conn *sqlite.Conn) []string {
 // gameTables returns the tables the games migration makes.
 func gameTables(t *testing.T, conn *sqlite.Conn) []string {
 	t.Helper()
-	return slices.DeleteFunc(allTables(t, conn), func(name string) bool { return name == "account" || name == "session" })
+	return slices.DeleteFunc(allTables(t, conn), func(name string) bool {
+		return name == "account" || name == "session" || name == "audit_event"
+	})
 }
 
 // hasColumn reports whether a table has a column.
@@ -437,7 +439,7 @@ func TestMigrationsKeepAccounts(t *testing.T) {
 		id   *int64
 		name string
 	}{{&p.gm, "gm"}, {&p.player, "player"}, {&p.other, "other"}} {
-		if *a.id, err = st.CreateAccount(ctx, Account{Username: a.name}, "pw"); err != nil {
+		if *a.id, err = st.CreateAccount(ctx, NoAccount, Account{Username: a.name}, "pw"); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -514,8 +516,8 @@ func TestIDsAreNeverReused(t *testing.T) {
 			t.Errorf("%s.%s is not AUTOINCREMENT", table, pk[0].name)
 		}
 	}
-	if generated != 3 {
-		t.Errorf("%d tables have generated IDs, want 3: account, game and species", generated)
+	if generated != 4 {
+		t.Errorf("%d tables have generated IDs, want 4: account, game, species and audit_event", generated)
 	}
 
 	// Remove the newest row of each, then add one.
@@ -526,8 +528,9 @@ func TestIDsAreNeverReused(t *testing.T) {
 			accounts++
 			return insert(t, conn, "account", row{"username": fmt.Sprint("new", accounts)})
 		},
-		"game":    func() int64 { return insert(t, conn, "game", row{"created_by": p.gm}) },
-		"species": func() int64 { return insert(t, conn, "species", row{"game_id": game}) },
+		"game":        func() int64 { return insert(t, conn, "game", row{"created_by": p.gm}) },
+		"species":     func() int64 { return insert(t, conn, "species", row{"game_id": game}) },
+		"audit_event": func() int64 { return insert(t, conn, "audit_event", row{"action": "test"}) },
 	}
 	for table, add := range next {
 		newest := add()

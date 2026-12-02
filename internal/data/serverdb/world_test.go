@@ -42,7 +42,7 @@ func newWorldGame(t *testing.T, numSpecies int) *worldGame {
 	}
 	t.Cleanup(func() { db.Close() })
 	g := &worldGame{db: db}
-	if g.gm, err = db.CreateAccount(ctx, Account{Username: "gm"}, "pw"); err != nil {
+	if g.gm, err = db.CreateAccount(ctx, NoAccount, Account{Username: "gm"}, "pw"); err != nil {
 		t.Fatal(err)
 	}
 	if g.conn, err = db.pool.Take(ctx); err != nil {

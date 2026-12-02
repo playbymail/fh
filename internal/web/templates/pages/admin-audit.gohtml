@@ -1,17 +1,18 @@
 {{define "title"}}Audit log{{end}}
 {{define "main"}}
-<div class="crumb">Administration / prototype</div>
+<div class="crumb">Administration</div>
 <h1>Audit log</h1>
 <p class="lead">Administrative and security actions.</p>
-<div id="toast" class="notice" hidden role="status"></div>
 <section class="panel">
 <h2>Events</h2>
 <div class="scroll">
 <table id="rows">
 <thead>
-<tr><th>Time</th><th>Actor</th><th>Action</th></tr></thead>
+<tr><th>Time</th><th>Actor</th><th>Action</th><th>Account</th><th>Game</th><th>Detail</th></tr></thead>
 <tbody>
-<tr><td>Dec 1 08:12</td><td>admin</td><td>Generated account invitation</td></tr>
-<tr><td>Nov 30 19:32</td><td>Morgan</td><td>Released Gamma turn 8</td></tr>
-<tr><td>Nov 29 10:10</td><td>admin</td><td>Granted GM role</td></tr></tbody></table></div></section>
+{{range .View.Events}}<tr><td>{{day .At}} {{clock .At}}</td><td>{{with .Actor}}{{.}}{{else}}—{{end}}</td><td>{{auditLabel .Action}}</td><td>{{.Account}}</td><td>{{if .Game}}{{.Game}}{{else if .GameID}}#{{.GameID}}{{end}}</td><td>{{.Detail}}</td></tr>
+{{else}}<tr><td colspan="6" class="muted">Nothing has been recorded yet.</td></tr>
+{{end}}</tbody></table></div>
+{{if or .View.Older .View.Paged}}<div class="toolbar">{{if .View.Paged}}<a class="button secondary" href="/admin-audit">Newest</a> {{end}}{{if .View.Older}}<a class="button secondary" href="/admin-audit?before={{.View.Older}}">Older</a>{{end}}</div>
+{{end}}</section>
 {{end}}

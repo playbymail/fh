@@ -507,7 +507,7 @@ func TestGamemasters(t *testing.T) {
 	addAccount(t, st, serverdb.Account{Username: "root", Administrator: true})
 	addAccount(t, st, serverdb.Account{Username: "holder"})
 	gone := addAccount(t, st, serverdb.Account{Username: "gone", Gamemaster: true})
-	if err := st.SetAccountDisabled(context.Background(), gone, true); err != nil {
+	if err := st.SetAccountDisabled(context.Background(), serverdb.NoAccount, gone, true); err != nil {
 		t.Fatal(err)
 	}
 	morgan, alex := signIn(t, h, "morgan"), signIn(t, h, "alex")

@@ -53,7 +53,7 @@ The tables are in `farhorizons.db`: `account` and `session` in `internal/data/se
 |---|---|---|
 | Accounts, Sessions | `account`, `session` (Go code exists: `accounts.go`) | #79; the account's own pages #80; admin pages #82 |
 | Account invitations, Password resets | none | #81 |
-| Audit log | none | #83 |
+| Audit log | `audit_event` (migration 4) | #83 |
 | Server settings, Email | none | #100 |
 | Rules content | none | #101 |
 | Game registry | `game`, `game_manager`; current turn from `turn` | #84 |
@@ -208,7 +208,7 @@ They take `model` values, so a page builds the few `model` values a helper needs
 | **Game export** | downloads of a game's orders archive and processing log; restore. No export or import of game state | none (#99) |
 | **Jobs** | record of engine runs (galaxy generation, turn runs): status, duration, log | turn runs: `turn_run`, `turn_run_step`; other jobs none |
 | **Backups** | server and per-game backup snapshots, verification, manifest | none |
-| **Audit log** | admin, GM and security actions | none |
+| **Audit log** | admin, GM and security actions | `audit_event`: time, actor, action, the account or game it was done to, a short detail; written by `recordAudit` in the transaction of the change |
 | **Server settings** | Mailgun configuration (secrets hidden); where the store is, shown but not edited | none |
 | **Email** | outbound mail (Mailgun) for invitations and resets | none |
 | **Rules content** | the game manual as pages | none |

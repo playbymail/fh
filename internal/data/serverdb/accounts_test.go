@@ -26,15 +26,15 @@ func TestAccountPasswords(t *testing.T) {
 	}
 	defer st.Close()
 
-	if _, err := st.CreateAccount(ctx, Account{Username: "long"}, strings.Repeat("x", 73)); !errors.Is(err, ErrPasswordTooLong) {
+	if _, err := st.CreateAccount(ctx, NoAccount, Account{Username: "long"}, strings.Repeat("x", 73)); !errors.Is(err, ErrPasswordTooLong) {
 		t.Errorf("73-byte password: %v, want ErrPasswordTooLong", err)
 	}
 	pw := strings.Repeat("é", 36) // 72 bytes
-	id, err := st.CreateAccount(ctx, Account{Username: "Orion"}, pw)
+	id, err := st.CreateAccount(ctx, NoAccount, Account{Username: "Orion"}, pw)
 	if err != nil {
 		t.Fatalf("72-byte password: %v", err)
 	}
-	if _, err := st.CreateAccount(ctx, Account{Username: "ORION"}, "pw"); !errors.Is(err, cerrs.ErrExists) {
+	if _, err := st.CreateAccount(ctx, NoAccount, Account{Username: "ORION"}, "pw"); !errors.Is(err, cerrs.ErrExists) {
 		t.Errorf("same username in other case: %v, want ErrExists", err)
 	}
 
@@ -77,7 +77,7 @@ func TestMemoryDB(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer st.Close()
-	id, err := st.CreateAccount(ctx, Account{Username: "orion"}, "pw")
+	id, err := st.CreateAccount(ctx, NoAccount, Account{Username: "orion"}, "pw")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -125,7 +125,7 @@ func TestSessionTokenNotStored(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer st.Close()
-	id, err := st.CreateAccount(ctx, Account{Username: "orion"}, "pw")
+	id, err := st.CreateAccount(ctx, NoAccount, Account{Username: "orion"}, "pw")
 	if err != nil {
 		t.Fatal(err)
 	}

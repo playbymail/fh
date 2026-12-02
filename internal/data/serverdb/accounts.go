@@ -73,10 +73,27 @@ var dummyHash = sync.OnceValue(func() []byte {
 	return h
 })
 
+// roleNames returns the account's server roles as the audit log notes them.
+func roleNames(a Account) string {
+	var roles []string
+	if a.Administrator {
+		roles = append(roles, "administrator")
+	}
+	if a.Gamemaster {
+		roles = append(roles, "gamemaster")
+	}
+	if len(roles) == 0 {
+		return "account holder"
+	}
+	return strings.Join(roles, ", ")
+}
+
 // CreateAccount adds an account with the given password and returns its ID.
 // The username must be unique compared without case; a taken username gives
-// cerrs.ErrExists. DisplayName defaults to the username.
-func (s *DB) CreateAccount(ctx context.Context, a Account, password string) (int64, error) {
+// cerrs.ErrExists. DisplayName defaults to the username. by is the account
+// that creates it, or NoAccount for the command line; the audit log records
+// it.
+func (s *DB) CreateAccount(ctx context.Context, by int64, a Account, password string) (id int64, err error) {
 	a.Username = strings.TrimSpace(a.Username)
 	if a.Username == "" || strings.ContainsFunc(a.Username, func(r rune) bool { return r == ' ' || r == '\t' || r == '\n' || r == '\r' }) {
 		return 0, ErrBadUsername
@@ -94,6 +111,11 @@ func (s *DB) CreateAccount(ctx context.Context, a Account, password string) (int
 		return 0, err
 	}
 	defer s.pool.Put(conn)
+	endFn, err := sqlitex.ImmediateTransaction(conn)
+	if err != nil {
+		return 0, err
+	}
+	defer endFn(&err)
 
 	err = sqlitex.Execute(conn, `
 		INSERT INTO account (username, display_name, email, password_hash, administrator, gamemaster, disabled, created_at)
@@ -107,19 +129,39 @@ func (s *DB) CreateAccount(ctx context.Context, a Account, password string) (int
 	if err != nil {
 		return 0, err
 	}
-	return conn.LastInsertRowID(), nil
+	id = conn.LastInsertRowID()
+	if err = recordAudit(conn, AuditEvent{Action: AuditAccountCreated, ActorID: by, AccountID: id, Detail: roleNames(a)}); err != nil {
+		return 0, err
+	}
+	return id, nil
 }
 
 // SetAccountDisabled disables or re-enables an account. A disabled account
-// cannot sign in, and its sessions are refused.
-func (s *DB) SetAccountDisabled(ctx context.Context, id int64, disabled bool) error {
+// cannot sign in, and its sessions are refused. by is the account that does
+// it; the audit log records a change, and an account already in the state
+// asked for is left as it is.
+func (s *DB) SetAccountDisabled(ctx context.Context, by, id int64, disabled bool) (err error) {
 	conn, err := s.pool.Take(ctx)
 	if err != nil {
 		return err
 	}
 	defer s.pool.Put(conn)
-	return sqlitex.Execute(conn, `UPDATE account SET disabled = ? WHERE id = ?`,
+	endFn, err := sqlitex.ImmediateTransaction(conn)
+	if err != nil {
+		return err
+	}
+	defer endFn(&err)
+
+	err = sqlitex.Execute(conn, `UPDATE account SET disabled = ?1 WHERE id = ?2 AND disabled <> ?1`,
 		&sqlitex.ExecOptions{Args: []any{disabled, id}})
+	if err != nil || conn.Changes() == 0 {
+		return err
+	}
+	action := AuditAccountReactivated
+	if disabled {
+		action = AuditAccountDisabled
+	}
+	return recordAudit(conn, AuditEvent{Action: action, ActorID: by, AccountID: id})
 }
 
 // accountColumns are the columns scanAccount reads, in order, from table a.
@@ -171,7 +213,9 @@ func (s *DB) FindAccount(ctx context.Context, login string) (*Account, error) {
 
 // Authenticate returns the account with the username, compared without case,
 // if the password is its password and it is not disabled. Every failure is
-// ErrBadCredentials.
+// ErrBadCredentials, and the audit log records it with its reason and, when
+// the username is an account's, the account. The username a visitor typed is
+// not recorded when no account has it: it is as likely to be a password.
 func (s *DB) Authenticate(ctx context.Context, username, password string) (*Account, error) {
 	conn, err := s.pool.Take(ctx)
 	if err != nil {
@@ -196,13 +240,25 @@ func (s *DB) Authenticate(ctx context.Context, username, password string) (*Acco
 	if acct == nil {
 		hash = dummyHash()
 	}
-	if len(password) > MaxPasswordBytes {
-		return nil, ErrBadCredentials
+	failure := AuditEvent{Action: AuditSignInFailed}
+	switch {
+	case len(password) > MaxPasswordBytes || bcrypt.CompareHashAndPassword(hash, []byte(password)) != nil:
+		failure.Detail = "wrong password"
+	case acct != nil && acct.Disabled:
+		failure.Detail = "account disabled"
 	}
-	if bcrypt.CompareHashAndPassword(hash, []byte(password)) != nil || acct == nil || acct.Disabled {
-		return nil, ErrBadCredentials
+	if acct == nil {
+		failure.Detail = "unknown username"
+	} else {
+		failure.AccountID = acct.ID
 	}
-	return acct, nil
+	if failure.Detail == "" {
+		return acct, nil
+	}
+	if err := recordAudit(conn, failure); err != nil {
+		return nil, err
+	}
+	return nil, ErrBadCredentials
 }
 
 // hashToken returns what the session table stores for a session token.
