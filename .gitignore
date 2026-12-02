@@ -1,6 +1,4 @@
 *~
-.env.local
-.env.*.local
 *.db
 *.db-*
 *.exe
@@ -12,10 +10,14 @@
 *.test
 *.zip
 
+.amp/portals/*
 .archive/
+.env.local
+.env.*.local
 .idea/
 .vscode/
+DS_Store
 dist/
+/games
 tmp/
 
-.amp/portals/*
