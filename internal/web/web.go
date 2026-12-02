@@ -207,16 +207,17 @@ const sessionTTL = 30 * 24 * time.Hour
 
 // pageData is what the layout and page templates are executed with.
 type pageData struct {
-	Page      string
-	Workspace *workspace
-	Account   *serverdb.Account // nil for a visitor
-	Nav       []navItem         // the sidebar links the viewer may follow
-	Header    []navItem         // the workspaces the viewer may open
-	Back      *navItem          // on a game's page, the list of games it was picked from
-	Game      *serverdb.Game    // the game the page belongs to, or nil
-	GM        string            // where the game's Gamemaster pages start
-	Player    string            // where the game's Player pages start
-	View      any               // what the page itself shows
+	Page       string
+	Workspace  *workspace
+	Account    *serverdb.Account    // nil for a visitor
+	Nav        []navItem            // the sidebar links the viewer may follow
+	Header     []navItem            // the workspaces the viewer may open
+	Back       *navItem             // on a game's page, the list of games it was picked from
+	Game       *serverdb.Game       // the game the page belongs to, or nil
+	Membership *serverdb.GamePlayer // on a Player page, the viewer's species record
+	GM         string               // where the game's Gamemaster pages start
+	Player     string               // where the game's Player pages start
+	View       any                  // what the page itself shows
 }
 
 // loginForm is the state of the sign-in form.
@@ -285,6 +286,17 @@ type gameKey struct{}
 func gameOf(r *http.Request) *serverdb.Game {
 	g, _ := r.Context().Value(gameKey{}).(*serverdb.Game)
 	return g
+}
+
+// playerKey is the context key for the viewer's player record in a game.
+type playerKey struct{}
+
+// playerOf returns the viewer's player record for a Player page request,
+// resolved by authorize from the signed-in account (never from a request
+// parameter) (#85).
+func playerOf(r *http.Request) *serverdb.GamePlayer {
+	p, _ := r.Context().Value(playerKey{}).(*serverdb.GamePlayer)
+	return p
 }
 
 // New parses every page template and returns the handler that serves them
@@ -357,8 +369,10 @@ func New(st *serverdb.DB) (http.Handler, error) {
 	mux.HandleFunc("POST /gm-create", s.createGame)
 	mux.HandleFunc("POST /admin-games/{game}/manage", s.joinGame)
 	mux.HandleFunc("POST /admin-gms/transfer", s.transferGame)
+	mux.HandleFunc("POST /game-invitations/{game}/{species}/accept", s.acceptInvitation)
+	mux.HandleFunc("POST /game-invitations/{game}/{species}/decline", s.declineInvitation)
 
-	// A game's pages (#84).
+	// A game's pages (#84, #85, #86).
 	mux.HandleFunc("GET /games/{game}/gm", s.gamePage("gm"))
 	mux.HandleFunc("GET /games/{game}/gm/{page}", s.gamePage("gm"))
 	mux.HandleFunc("GET /games/{game}/player", s.gamePage("player"))
@@ -366,6 +380,10 @@ func New(st *serverdb.DB) (http.Handler, error) {
 	mux.HandleFunc("POST /games/{game}/gm/config", s.saveConfig)
 	mux.HandleFunc("POST /games/{game}/gm/generate", s.previewGalaxy)
 	mux.HandleFunc("POST /games/{game}/gm/generate/commit", s.commitGalaxy)
+	mux.HandleFunc("POST /games/{game}/gm/invite", s.invitePlayer)
+	mux.HandleFunc("POST /games/{game}/gm/players/state", s.changePlayerState)
+	mux.HandleFunc("POST /games/{game}/gm/players/revoke", s.revokeInvitation)
+	mux.HandleFunc("POST /games/{game}/gm/players/transfer", s.transferSpecies)
 	mux.HandleFunc("POST /games/{game}/gm/settings", s.saveSettings)
 	mux.HandleFunc("POST /games/{game}/gm/settings/state", s.changeState)
 	mux.HandleFunc("POST /games/{game}/gm/settings/gamemasters", s.addGamemaster)
@@ -414,32 +432,43 @@ func (s *server) required(path string) access {
 //   - the Gamemaster pages and actions are for the game's managers alone. The
 //     administrator role gives no access to a game: an administrator first
 //     makes themselves its gamemaster (joinGame), which is recorded;
-//   - the Player pages need only an account until #85 gives a game players.
-func (s *server) gameFor(r *http.Request, acct *serverdb.Account) (*serverdb.Game, int) {
+//   - the Player pages need the account to be a player of the game (#85).
+//     The server maps the account to its species; no request parameter chooses
+//     the species.
+func (s *server) gameFor(r *http.Request, acct *serverdb.Account) (*serverdb.Game, *serverdb.GamePlayer, int) {
 	id, rest, _ := strings.Cut(strings.TrimPrefix(r.URL.Path, "/games/"), "/")
 	gameID, err := strconv.ParseInt(id, 10, 64)
 	if err != nil {
-		return nil, http.StatusNotFound
+		return nil, nil, http.StatusNotFound
 	}
 	g, err := s.st.Game(r.Context(), gameID)
 	if errors.Is(err, cerrs.ErrNotExist) {
-		return nil, http.StatusNotFound
+		return nil, nil, http.StatusNotFound
 	}
 	if err != nil {
-		return nil, http.StatusInternalServerError
+		return nil, nil, http.StatusInternalServerError
 	}
 	role, _, _ := strings.Cut(rest, "/")
 	manages := g.ManagedBy(acct.ID)
 	removing := r.Method == http.MethodPost && rest == "gm/remove" && manages
 	switch {
 	case g.State == serverdb.GameDeleted && !removing:
-		return nil, http.StatusNotFound
+		return nil, nil, http.StatusNotFound
 	case role == "gm" && !manages:
-		return nil, http.StatusForbidden
-	case role != "gm" && role != "player":
-		return nil, http.StatusNotFound
+		return nil, nil, http.StatusForbidden
+	case role == "player":
+		player, err := s.st.PlayerInGame(r.Context(), g.ID, acct.ID)
+		if errors.Is(err, cerrs.ErrNotExist) {
+			return nil, nil, http.StatusForbidden
+		}
+		if err != nil {
+			return nil, nil, http.StatusInternalServerError
+		}
+		return g, player, 0
+	case role != "gm":
+		return nil, nil, http.StatusNotFound
 	}
-	return g, 0
+	return g, nil, 0
 }
 
 // authorize finds the account signed in for the request and applies the
@@ -476,10 +505,13 @@ func (s *server) authorize(next http.Handler) http.Handler {
 		}
 		ctx := context.WithValue(r.Context(), viewerKey{}, acct)
 		if strings.HasPrefix(r.URL.Path, "/games/") {
-			g, status := s.gameFor(r, acct)
+			g, player, status := s.gameFor(r, acct)
 			switch status {
 			case 0:
 				ctx = context.WithValue(ctx, gameKey{}, g)
+				if player != nil {
+					ctx = context.WithValue(ctx, playerKey{}, player)
+				}
 			case http.StatusForbidden:
 				http.Error(w, "Your account does not have access to this page.", status)
 				return
@@ -618,7 +650,7 @@ func (s *server) show(w http.ResponseWriter, r *http.Request, p *page) {
 // asks for the page.
 func (s *server) render(w http.ResponseWriter, r *http.Request, p *page, view any) {
 	acct := viewer(r)
-	data := pageData{Page: p.name, Workspace: p.ws, Account: acct, Game: gameOf(r), View: view}
+	data := pageData{Page: p.name, Workspace: p.ws, Account: acct, Game: gameOf(r), Membership: playerOf(r), View: view}
 	var gameID int64
 	if g := data.Game; g != nil {
 		gameID = g.ID

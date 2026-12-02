@@ -22,28 +22,33 @@ import (
 // views are the pages that show data from the database, with what loads it.
 // Every other page still holds its mockup's data.
 var views = map[string]func(*server, *http.Request) (any, error){
-	"dashboard":   (*server).managedGames,
-	"gm-games":    (*server).managedGames,
-	"gm-create":   func(*server, *http.Request) (any, error) { return createForm{}, nil },
-	"admin":       (*server).adminOverview,
-	"admin-games": (*server).hostedGames,
-	"admin-jobs":  (*server).adminJobs,
-	"sitemap":     (*server).sitemap,
-	"gm":          (*server).gameDashboard,
-	"gm-config":   (*server).gmConfig,
-	"gm-generate": (*server).gmGenerate,
-	"gm-settings": func(s *server, r *http.Request) (any, error) { return s.settings(r), nil },
-	"admin-audit": (*server).auditLog,
-	"admin-gms":   (*server).gamemasters,
+	"dashboard":        (*server).dashboard,
+	"game-invitations": (*server).gameInvitations,
+	"gm-games":         (*server).managedGames,
+	"gm-create":        func(*server, *http.Request) (any, error) { return createForm{}, nil },
+	"admin":            (*server).adminOverview,
+	"admin-games":      (*server).hostedGames,
+	"admin-jobs":       (*server).adminJobs,
+	"sitemap":          (*server).sitemap,
+	"gm":               (*server).gameDashboard,
+	"gm-config":        (*server).gmConfig,
+	"gm-generate":      (*server).gmGenerate,
+	"gm-players":       (*server).gmPlayers,
+	"gm-invite":        (*server).gmInvite,
+	"gm-settings":      func(s *server, r *http.Request) (any, error) { return s.settings(r), nil },
+	"admin-audit":      (*server).auditLog,
+	"admin-gms":        (*server).gamemasters,
 }
 
 // funcs are the functions the page templates call.
 var funcs = template.FuncMap{
 	"gmPath":         gmPath,
+	"playerPath":     playerPath,
 	"turnText":       turnText,
 	"currentTurn":    currentTurn,
 	"gamemasters":    gamemasters,
 	"pill":           pillClass,
+	"playerPill":     playerPill,
 	"auditLabel":     auditLabel,
 	"jobKindLabel":   jobKindLabel,
 	"jobStatusLabel": jobStatusLabel,
@@ -169,9 +174,14 @@ type sitemapGame struct {
 }
 
 // sitemap loads the page index's links to the pages of each game the viewer
-// manages, since a game's pages have no address without a game.
+// manages or plays in, since a game's pages have no address without a game.
 func (s *server) sitemap(r *http.Request) (any, error) {
-	games, err := s.st.ManagedGames(r.Context(), viewer(r).ID)
+	id := viewer(r).ID
+	managed, err := s.st.ManagedGames(r.Context(), id)
+	if err != nil {
+		return nil, err
+	}
+	played, err := s.st.PlayedGames(r.Context(), id)
 	if err != nil {
 		return nil, err
 	}
@@ -183,8 +193,11 @@ func (s *server) sitemap(r *http.Request) (any, error) {
 		return out
 	}
 	var out []sitemapGame
-	for _, g := range newGamesView(games).Games {
-		out = append(out, sitemapGame{Name: g.Name, GM: links(gameGM, g.ID), Player: links(gamePlayer, g.ID)})
+	for _, g := range newGamesView(managed).Games {
+		out = append(out, sitemapGame{Name: g.Name, GM: links(gameGM, g.ID)})
+	}
+	for _, pg := range played {
+		out = append(out, sitemapGame{Name: pg.Game.Name, Player: links(gamePlayer, pg.Game.ID)})
 	}
 	return out, nil
 }

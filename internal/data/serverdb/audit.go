@@ -62,6 +62,12 @@ const (
 	AuditGamemasterRemoved   AuditAction = "game.gamemaster-removed"
 	AuditGameTransferred     AuditAction = "game.transferred"
 	AuditAdministratorJoined AuditAction = "game.administrator-joined"
+
+	// The actions of players and game invitations (#85).
+	AuditPlayerInvited           AuditAction = "game.player-invited"
+	AuditPlayerInvitationRevoked AuditAction = "game.invitation-revoked"
+	AuditPlayerState             AuditAction = "game.player-state-changed"
+	AuditSpeciesTransferred      AuditAction = "game.species-transferred"
 )
 
 // auditActions are the actions, in the order above.
@@ -69,6 +75,7 @@ var auditActions = []AuditAction{
 	AuditSignInFailed, AuditAccountCreated, AuditAccountDisabled, AuditAccountReactivated,
 	AuditGameCreated, AuditGameRenamed, AuditGameDetails, AuditGameSeed, AuditGameGalaxyConfig, AuditGameOrdersDue, AuditGameState, AuditGameDeleted, AuditGameRemoved,
 	AuditGamemasterAdded, AuditGamemasterRemoved, AuditGameTransferred, AuditAdministratorJoined,
+	AuditPlayerInvited, AuditPlayerInvitationRevoked, AuditPlayerState, AuditSpeciesTransferred,
 }
 
 // AuditActions returns every action the audit log records.

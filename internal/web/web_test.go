@@ -110,9 +110,22 @@ func TestPages(t *testing.T) {
 	t.Parallel()
 	h, st := newTestServer(t)
 	root := addAccount(t, st, serverdb.Account{Username: "root", Administrator: true, Gamemaster: true})
+	player := addAccount(t, st, serverdb.Account{Username: "player"})
 	c := signIn(t, h, "root")
-	game, err := st.CreateGame(context.Background(), serverdb.Game{Name: "Delta"}, root, time.Now())
+	pc := signIn(t, h, "player")
+	ctx := context.Background()
+	game, err := st.CreateGame(ctx, serverdb.Game{Name: "Delta"}, root, time.Now())
 	if err != nil {
+		t.Fatal(err)
+	}
+	if err := st.SetGameState(ctx, root, game, serverdb.GameRecruiting); err != nil {
+		t.Fatal(err)
+	}
+	spID, err := st.InvitePlayer(ctx, root, game, player, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := st.AcceptInvitation(ctx, player, game, spID); err != nil {
 		t.Fatal(err)
 	}
 
@@ -141,8 +154,12 @@ func TestPages(t *testing.T) {
 	for _, f := range tmpls {
 		name := strings.TrimSuffix(path.Base(f), ".gohtml")
 		route := route(name)
+		cookie := c
+		if strings.HasPrefix(route, playerPath(game)) {
+			cookie = pc
+		}
 
-		resp, doc := get(t, h, route, c, false)
+		resp, doc := get(t, h, route, cookie, false)
 		if resp.StatusCode != http.StatusOK {
 			t.Errorf("GET %s: status %d", route, resp.StatusCode)
 			continue
@@ -153,7 +170,7 @@ func TestPages(t *testing.T) {
 		if strings.Contains(doc, "{{") {
 			t.Errorf("GET %s: the page shows template code", route)
 		}
-		_, part := get(t, h, route, c, true)
+		_, part := get(t, h, route, cookie, true)
 		if strings.Contains(part, "<html") || !strings.HasPrefix(part, "<title>") || !strings.Contains(part, "<main>") {
 			t.Errorf("GET %s from htmx: want title and body only, got %.80q", route, part)
 		}
@@ -170,7 +187,11 @@ func TestPages(t *testing.T) {
 		}
 	}
 	for link, from := range links {
-		if resp, _ := get(t, h, link, c, false); resp.StatusCode != http.StatusOK {
+		cookie := c
+		if strings.HasPrefix(link, playerPath(game)) {
+			cookie = pc
+		}
+		if resp, _ := get(t, h, link, cookie, false); resp.StatusCode != http.StatusOK {
 			t.Errorf("link %s on %s: status %d", link, from, resp.StatusCode)
 		}
 	}
@@ -179,7 +200,11 @@ func TestPages(t *testing.T) {
 	for _, u := range []string{"/index", "/player.html", "/no-such-page", "/gm", "/gm-settings", "/player", "/player-orders",
 		gmPath(game) + "/games", gmPath(game) + "/create", gmPath(game) + "/no-such-page", playerPath(game) + "/no-such-page",
 		"/games", fmt.Sprintf("/games/%d", game), fmt.Sprintf("/games/%d/admin", game)} {
-		if resp, _ := get(t, h, u, c, false); resp.StatusCode != http.StatusNotFound {
+		cookie := c
+		if strings.HasPrefix(u, playerPath(game)) {
+			cookie = pc
+		}
+		if resp, _ := get(t, h, u, cookie, false); resp.StatusCode != http.StatusNotFound {
 			t.Errorf("GET %s: status %d, want 404", u, resp.StatusCode)
 		}
 	}

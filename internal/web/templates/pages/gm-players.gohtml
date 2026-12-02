@@ -1,18 +1,65 @@
-{{define "title"}}Players and species{{end}}
+{{define "title"}}{{.Game.Name}} · Players and species{{end}}
 {{define "main"}}
-<div class="crumb">Gamemaster / prototype</div>
+<div class="crumb">Gamemaster / {{.Game.Name}}</div>
 <h1>Players and species</h1>
-<p class="lead">Recruit during turn zero; manage existing participation at any time.</p>
-<div id="toast" class="notice" hidden role="status"></div>
-<div class="toolbar"><a class="button " href="{{.GM}}/invite">Invite player (turn 0)</a> <a class="button " href="{{.GM}}/launch">Launch setup game</a></div>
+<p class="lead">Recruit during turn 0; manage participation at any time.</p>
+{{with .View.Error}}<div class="notice" role="alert">{{.}}</div>{{end}}
+{{with .View.Notice}}<div class="notice" role="status">{{.}}</div>{{end}}
+<div class="toolbar">
+{{if .View.Recruiting}}<a class="button" href="{{.GM}}/invite">Invite player</a> {{end}}
+{{if not .Game.HasReleasedTurn}}<a class="button secondary" href="{{.GM}}/launch">Launch setup game</a>{{end}}
+</div>
 <section class="panel">
-<h2>Roster</h2><input placeholder="Filter this table…" data-filter="#rows" aria-label="Filter table">
+<h2>Roster</h2>
+{{if .View.Players}}
+<input placeholder="Filter this table…" data-filter="#rows" aria-label="Filter table">
 <div class="scroll">
 <table id="rows">
 <thead>
-<tr><th>Species</th><th>Account</th><th>Status</th><th>Action</th></tr></thead>
+<tr><th>Species</th><th>Account</th><th>Status</th><th>Actions</th></tr></thead>
 <tbody>
-<tr><td><a href="{{.GM}}/species">Orion Collective</a></td><td>orion</td><td><span class="pill ">Active</span></td><td><button class="" data-demo="Prototype only — Deactivate was not executed.">Deactivate</button></td></tr>
-<tr><td>Hegemony</td><td>alex</td><td><span class="pill ">Active</span></td><td><button class="" data-demo="Prototype only — Deactivate was not executed.">Deactivate</button></td></tr>
-<tr><td>Nexus</td><td>nova</td><td><span class="pill warn">Inactive</span></td><td><button class="" data-demo="Prototype only — Reactivate was not executed.">Reactivate</button></td></tr></tbody></table></div></section>
+{{range .View.Players}}
+<tr>
+<td>{{if .SpeciesName}}{{.SpeciesName}}{{else if .HasSpecies}}Species {{.SpeciesNo}}{{else}}<span class="muted">Not configured</span>{{end}}</td>
+<td>{{.DisplayName}} ({{.Username}})</td>
+<td><span class="pill {{playerPill .State}}">{{.State.Label}}</span></td>
+<td>
+{{if eq .State "invited"}}
+<form method="post" action="{{$.GM}}/players/revoke">
+<input type="hidden" name="species" value="{{.SpeciesID}}">
+<button type="submit" class="secondary">Revoke</button>
+</form>
+{{else if eq .State "active"}}
+<form method="post" action="{{$.GM}}/players/state">
+<input type="hidden" name="species" value="{{.SpeciesID}}">
+<input type="hidden" name="to" value="inactive">
+<button type="submit" class="secondary">Deactivate</button>
+</form>
+<form method="post" action="{{$.GM}}/players/transfer">
+<input type="hidden" name="species" value="{{.SpeciesID}}">
+<input name="to" placeholder="New username" aria-label="Transfer to username" autocapitalize="none" required>
+<button type="submit" class="secondary">Transfer</button>
+</form>
+{{else if eq .State "inactive"}}
+<form method="post" action="{{$.GM}}/players/state">
+<input type="hidden" name="species" value="{{.SpeciesID}}">
+<input type="hidden" name="to" value="active">
+<button type="submit">Reactivate</button>
+</form>
+<form method="post" action="{{$.GM}}/players/transfer">
+<input type="hidden" name="species" value="{{.SpeciesID}}">
+<input name="to" placeholder="New username" aria-label="Transfer to username" autocapitalize="none" required>
+<button type="submit" class="secondary">Transfer</button>
+</form>
+{{else}}
+<span class="muted">—</span>
+{{end}}
+</td>
+</tr>
+{{end}}
+</tbody></table></div>
+{{else}}
+<p class="muted">No players have been invited yet.{{if not .View.Recruiting}} Open recruiting from <a href="{{.GM}}/settings">Game settings</a> to invite players.{{end}}</p>
+{{end}}
+</section>
 {{end}}

@@ -1,10 +1,32 @@
 {{define "title"}}Game invitations{{end}}
 {{define "main"}}
-<div class="crumb">Account / prototype</div>
+<div class="crumb">Account</div>
 <h1>Game invitations</h1>
-<p class="lead">Accept invitations only while the game is in turn zero.</p>
-<div id="toast" class="notice" hidden role="status"></div>
+<p class="lead">Accept invitations while a game is recruiting in turn 0.</p>
+{{with .View.Error}}<div class="notice" role="alert">{{.}}</div>{{end}}
+{{if .View.Invitations}}
+{{range .View.Invitations}}
 <section class="panel">
-<h2>Delta</h2>Turn 0 · Recruiting · GM: Morgan
-<div class="toolbar"><button class="" data-demo="Prototype only — Accept was not executed.">Accept and configure species</button> <button class="secondary" data-demo="Prototype only — Decline was not executed.">Decline</button></div></section>
+<h2>{{.Game.Name}}</h2>
+<p>{{.Game.State.Label}} · {{turnText .Game}} · GM: {{gamemasters .Game}}</p>
+{{with .Game.Description}}<p>{{.}}</p>{{end}}
+<div class="toolbar">
+{{if eq .Game.State "recruiting"}}
+<form method="post" action="/game-invitations/{{.Game.ID}}/{{.SpeciesID}}/accept">
+<button type="submit">Accept and configure species</button>
+</form>
+{{else}}
+<span class="muted">Not currently recruiting</span>
+{{end}}
+<form method="post" action="/game-invitations/{{.Game.ID}}/{{.SpeciesID}}/decline">
+<button type="submit" class="secondary">Decline</button>
+</form>
+</div>
+</section>
+{{end}}
+{{else}}
+<section class="panel">
+<p class="muted">You have no pending game invitations.</p>
+</section>
+{{end}}
 {{end}}

@@ -1,6 +1,6 @@
 {{define "title"}}My games{{end}}
 {{define "main"}}
-<div class="crumb">Account / prototype</div>
+<div class="crumb">Account</div>
 <h1>My games</h1>
 <p class="lead">Your games and outstanding actions.</p>
 <div id="toast" class="notice" hidden role="status"></div>
@@ -8,10 +8,13 @@
 {{range .View.Games}}<section class="panel">
 <h2>{{.Name}} · Gamemaster</h2>
 <p>{{.State.Label}} · {{turnText .}}</p><a class="button " href="{{gmPath .ID}}">Open</a></section>
+{{end}}{{range .View.Played}}<section class="panel">
+<h2>{{.Game.Name}} · Player</h2>
+<p>{{.Game.State.Label}} · {{.Player.State.Label}} · {{turnText .Game}}</p><a class="button " href="{{playerPath .Game.ID}}">Open</a></section>
 {{end}}<section class="panel">
 <h2>Invitations</h2>
-<p>One pending game invitation</p><a class="button " href="/game-invitations">Open</a></section>
-<section class="panel">
+<p>{{if eq .View.Invitations 0}}No pending game invitations{{else if eq .View.Invitations 1}}1 pending game invitation{{else}}{{.View.Invitations}} pending game invitations{{end}}</p><a class="button " href="/game-invitations">Open</a></section>
+{{if .Account.Administrator}}<section class="panel">
 <h2>Administration</h2>
-<p>Server operator access</p><a class="button " href="/admin">Open</a></section></div><a class="button secondary" href="/sitemap">Full page index</a>
+<p>Server operator access</p><a class="button " href="/admin">Open</a></section>{{end}}</div><a class="button secondary" href="/sitemap">Full page index</a>
 {{end}}

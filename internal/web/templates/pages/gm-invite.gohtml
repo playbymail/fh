@@ -1,13 +1,24 @@
-{{define "title"}}Invite player · Delta{{end}}
+{{define "title"}}Invite player · {{.Game.Name}}{{end}}
 {{define "main"}}
-<div class="crumb">Gamemaster / prototype</div>
-<h1>Invite player · Delta</h1>
-<p class="lead">Turn 0 only · Invite an existing account.</p>
-<div id="toast" class="notice" hidden role="status"></div>
+<div class="crumb">Gamemaster / {{.Game.Name}}</div>
+<h1>Invite player · {{.Game.Name}}</h1>
+<p class="lead">Turn 0 only · Invite an existing account while the game is recruiting.</p>
+{{with .View.Error}}<div class="notice" role="alert">{{.}}</div>{{end}}
+{{with .View.Invited}}<div class="notice" role="status">Invitation sent to {{.}}.</div>{{end}}
 <section class="panel">
 <h2>Game invitation</h2>
-<form data-demo>
-<label>Account username</label><input value="orion">
-<label>Game</label><input value="Delta"></form><button class="" data-demo="Prototype only — Create game invitation was not executed.">Create game invitation</button>
-<p><a href="/game-invitations">Preview account invitation inbox</a></p></section>
+{{if .View.Recruiting}}
+<form method="post" action="{{.GM}}/invite">
+<label for="username">Account username</label>
+<input id="username" name="username" value="{{.View.Username}}" autocapitalize="none" required>
+<div class="toolbar">
+<button type="submit">Create game invitation</button>
+<a class="button secondary" href="{{.GM}}/players">Back to roster</a>
+</div>
+</form>
+{{else}}
+<p class="muted">This game is not currently recruiting in turn 0. Open recruiting in <a href="{{.GM}}/settings">Game settings</a> before inviting players.</p>
+<div class="toolbar"><a class="button secondary" href="{{.GM}}/players">Back to roster</a></div>
+{{end}}
+</section>
 {{end}}

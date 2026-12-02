@@ -311,9 +311,9 @@ func TestGameAccess(t *testing.T) {
 		t.Errorf("a visitor's htmx GET of a game: HX-Redirect %q", resp.Header.Get("HX-Redirect"))
 	}
 
-	// Until a game has players (#85), its Player pages need only an account.
+	// Player pages require the account to be a player of the game (#85).
 	for _, v := range viewers {
-		want := http.StatusOK
+		want := http.StatusForbidden
 		if v.c == nil {
 			want = http.StatusSeeOther
 		}
