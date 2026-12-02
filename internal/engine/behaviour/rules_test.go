@@ -38,7 +38,7 @@ func TestRules(t *testing.T) {
 		byStep[r.at] = append(byStep[r.at], r)
 	}
 	for _, g := range allGames(t) {
-		t.Run(g.name, func(t *testing.T) {
+		t.Run(g.Name, func(t *testing.T) {
 			play(t, g, func(s step) {
 				at := fmt.Sprintf("%s/t%d %s", s.game, s.turn, s.phase)
 				for _, r := range byStep[at] {

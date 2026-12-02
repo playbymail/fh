@@ -109,14 +109,14 @@ func startOf(t *testing.T, g game, turn int, phase string) (*model.World, engine
 	t.Helper()
 	var pre *model.World
 	var orders engine.Orders
-	g.turns = g.turns[:turn]
+	g.Turns = g.Turns[:turn]
 	play(t, g, func(s step) {
 		if s.turn == turn && pre == nil && slices.Index(engine.PhaseNames(), s.phase)+1 == slices.Index(engine.PhaseNames(), phase) {
 			pre, orders = s.after, s.orders
 		}
 	})
 	if pre == nil {
-		t.Fatalf("%s has no %s phase on turn %d", g.name, phase, turn)
+		t.Fatalf("%s has no %s phase on turn %d", g.Name, phase, turn)
 	}
 	return pre, orders
 }

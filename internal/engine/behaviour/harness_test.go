@@ -18,48 +18,20 @@ package behaviour_test
 
 import (
 	"fmt"
-	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 
-	"github.com/playbymail/fh/internal/config"
 	"github.com/playbymail/fh/internal/data/store"
 	"github.com/playbymail/fh/internal/engine"
+	"github.com/playbymail/fh/internal/engine/behaviour"
 	"github.com/playbymail/fh/internal/model"
 )
 
-// Paths of the committed inputs, relative to this package.
-const (
-	speciesConfig = "../../../testdata/behaviour/species.cfg"
-	noOrdersNote  = "../../../tools/noorders.txt"
-	scenariosDir  = "../../../testdata/scenarios"
-)
+// root is the root of the repository, relative to this package.
+const root = "../../.."
 
-// Every game starts from the same setup: `create galaxy --num-species=9`, the home system templates, and the
-// species of species.cfg at least six parsecs apart.
-const (
-	galaxySpecies = 9
-	speciesRadius = 6
-)
-
-// defaultGame is the name of the game whose species play fh's default
-// orders (`fh create orders`).
-const (
-	defaultGame  = "default-orders"
-	defaultTurns = 4
-)
-
-// game is one game the suite plays: a starting state and each turn's orders.
-type game struct {
-	name string
-	// setup lists the `fh update` argument lists applied to the start state
-	// before turn 1 (a scenario's setup.txt).
-	setup [][]string
-	// turns holds each turn's orders. A nil entry is a turn of default
-	// orders, which fh creates at the start of the turn.
-	turns []engine.Orders
-}
+// game is one game the suite plays.
+type game = behaviour.Game
 
 // step is one phase of one turn of a game, with the state before and after
 // it.
@@ -80,70 +52,21 @@ func (s step) String() string {
 // testdata/scenarios, in name order.
 func allGames(t *testing.T) []game {
 	t.Helper()
-	games := []game{loadGame(t, defaultGame)}
-	entries, err := os.ReadDir(scenariosDir)
+	games, err := behaviour.AllGames(root)
 	if err != nil {
 		t.Fatal(err)
-	}
-	for _, e := range entries {
-		if e.IsDir() {
-			games = append(games, loadGame(t, e.Name()))
-		}
 	}
 	return games
 }
 
-// loadGame reads the named game's orders and setup: a scenario's from
-// testdata/scenarios/<name>, where its turns are its t<K> directories, or
-// the scenario directory itself for a one-turn scenario. The default-orders
-// game has no files.
+// loadGame reads the named game's orders and setup.
 func loadGame(t *testing.T, name string) game {
 	t.Helper()
-	if name == defaultGame {
-		return game{name: name, turns: make([]engine.Orders, defaultTurns)}
-	}
-	dir := filepath.Join(scenariosDir, name)
-	g := game{name: name}
-	for k := 1; ; k++ {
-		td := filepath.Join(dir, fmt.Sprintf("t%d", k))
-		if _, err := os.Stat(td); err != nil {
-			break
-		}
-		g.turns = append(g.turns, readOrders(t, td))
-	}
-	if len(g.turns) == 0 {
-		g.turns = append(g.turns, readOrders(t, dir))
-	}
-	if b, err := os.ReadFile(filepath.Join(dir, "setup.txt")); err == nil {
-		for line := range strings.Lines(string(b)) {
-			line = strings.TrimSpace(line)
-			if line == "" || strings.HasPrefix(line, "#") {
-				continue
-			}
-			g.setup = append(g.setup, strings.Fields(line))
-		}
+	g, err := behaviour.LoadGame(root, name)
+	if err != nil {
+		t.Fatal(err)
 	}
 	return g
-}
-
-// readOrders reads the sp0X.ord files in dir, keyed by species number.
-func readOrders(t *testing.T, dir string) engine.Orders {
-	t.Helper()
-	orders := engine.Orders{}
-	for n := 1; n <= 4; n++ {
-		b, err := os.ReadFile(filepath.Join(dir, fmt.Sprintf("sp%02d.ord", n)))
-		if os.IsNotExist(err) {
-			continue
-		}
-		if err != nil {
-			t.Fatal(err)
-		}
-		orders[n] = b
-	}
-	if len(orders) == 0 {
-		t.Fatalf("%s: no order files", dir)
-	}
-	return orders
 }
 
 // newEngine returns an engine on a fresh, empty SQLite game.
@@ -160,32 +83,11 @@ func newEngine(t *testing.T, seed uint64) *engine.Engine {
 	return engine.New(st, "behaviour").WithSeed(seed)
 }
 
-// setUp creates g's starting state in eng's game as a gamemaster does with
-// fh: the galaxy, the home system templates and the species, then the
-// game's setup.txt through `fh update species`.
+// setUp creates g's starting state in eng's game.
 func setUp(t *testing.T, eng *engine.Engine, g game) {
 	t.Helper()
-	ctx := t.Context()
-	if _, err := eng.CreateGalaxy(ctx, engine.GalaxyOptions{Species: galaxySpecies}); err != nil {
+	if err := behaviour.SetUp(t.Context(), eng, g, root); err != nil {
 		t.Fatal(err)
-	}
-	if err := eng.CreateHomeSystemTemplates(ctx); err != nil {
-		t.Fatal(err)
-	}
-	cfgs, err := config.ReadSpecies(speciesConfig)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := eng.CreateSpecies(ctx, cfgs, speciesRadius); err != nil {
-		t.Fatal(err)
-	}
-	for _, args := range g.setup {
-		if len(args) < 2 || args[0] != "update" || args[1] != "species" {
-			t.Fatalf("%s: setup %q: only `update species N ...` is supported", g.name, strings.Join(args, " "))
-		}
-		if _, err := eng.UpdateSpecies(ctx, args[2:]); err != nil {
-			t.Fatalf("%s: setup %q: %v", g.name, strings.Join(args, " "), err)
-		}
 	}
 }
 
@@ -202,20 +104,23 @@ func startWorld(t *testing.T, g game) *model.World {
 }
 
 // play runs every turn of g through fh with the default seed, phase by
-// phase through the store, as `fh run` does. After every phase it checks the
-// invariants, then calls visit, if not nil, with the step. It returns the
-// final state.
+// phase through the store, as `fh run` does, closing the turn before (setup)
+// and between turns (#78). After every phase it checks the invariants, then
+// calls visit, if not nil, with the step. It returns the final state.
 func play(t *testing.T, g game, visit func(step)) *model.World {
 	t.Helper()
 	ctx := t.Context()
 	eng := newEngine(t, engine.DefaultSeed)
 	setUp(t, eng, g)
-	note, err := os.ReadFile(noOrdersNote)
+	note, err := behaviour.NoOrdersNote(root)
 	if err != nil {
 		t.Fatal(err)
 	}
 	var before *model.World
-	for k, orders := range g.turns {
+	for k, orders := range g.Turns {
+		if err := eng.CloseTurn(ctx); err != nil {
+			t.Fatal(err)
+		}
 		if orders == nil {
 			if orders, err = eng.CreateOrders(ctx, note, func(int) bool { return true }); err != nil {
 				t.Fatal(err)
@@ -226,13 +131,13 @@ func play(t *testing.T, g game, visit func(step)) *model.World {
 		}
 		for _, phase := range engine.PhaseNames() {
 			if err := eng.RunPhase(ctx, phase, orders); err != nil {
-				t.Fatalf("%s/t%d: %v", g.name, k+1, err)
+				t.Fatalf("%s/t%d: %v", g.Name, k+1, err)
 			}
 			after, err := eng.LoadWorld(ctx)
 			if err != nil {
 				t.Fatal(err)
 			}
-			s := step{game: g.name, turn: k + 1, phase: phase, before: before, after: after, orders: orders}
+			s := step{game: g.Name, turn: k + 1, phase: phase, before: before, after: after, orders: orders}
 			for _, msg := range checkInvariants(s) {
 				t.Errorf("%s: invariant: %s", s, msg)
 			}

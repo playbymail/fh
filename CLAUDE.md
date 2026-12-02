@@ -34,7 +34,7 @@ internal/
   engine/          # the Engine struct and every turn phase, setup, reports
   engine/orders/   # the order parser: one section of orders -> typed entries
   engine/rng/      # deterministic PRNG + golden vectors
-  engine/behaviour # the behaviour suite (#60), the gate for the game's rules
+  engine/behaviour # the behaviour suite (#60), the gate for the game's rules, and the games it plays
   data/store/      # the CLI's Store interface: SQLite (game.db), JSON and binary backends
   data/serverdb/   # fh serve's database (farhorizons.db): its own schema, accounts, sessions, games, turns, each game's world
   data/fhjson/     # the JSON state layout (galaxy.json, species.NNN.json, ...)
@@ -63,11 +63,14 @@ Parsing is stateless: matching ship, planet and species names against the game i
   Those names point into `../Far-Horizons/` and the `fhc-final` tag.
 - A phase run loads the `World` from the store, mutates it, and persists it.
   Every phase draws its random numbers from the game's seed.
+- A turn's event logs and interspecies transactions belong to that turn (#78).
+  `Engine.CloseTurn` empties them for the command line's stores, after a turn's reports and after setup; the server's database keeps them with their turn, so its worlds need no such call.
 
 ## Tests
 
 - **Behaviour suite (#60)** — `internal/engine/behaviour` defines "plays very closely to the original" on game state, not report bytes.
   It plays four turns of `fh`'s default orders and every scenario in `testdata/scenarios`, set up with `fh`'s `create galaxy`/`home-system-templates`/`species` from `testdata/behaviour/species.cfg`, applying a scenario's `setup.txt` through `fh update species`.
+  It closes the turn (`Engine.CloseTurn`) after setup and between turns.
   It checks game invariants after every phase, exact dice-free rules from the table in `expect_test.go` (every order command and phase needs one), and outcome rates of random rules over many seeds against the C engine's rates measured before cutover.
   **A deliberate rule change means editing that table.**
   A new scenario joins the suite by itself; give it rules for anything new it covers.
@@ -145,6 +148,10 @@ The comment on `gamesMigration` has the query and the four kinds of world table:
 A game has one open turn, whose rows are working data: setup during turn 0, later a turn run's candidate.
 Discarding a candidate deletes the open turn's world rows; releasing it sets `turn.released_at`.
 Nothing writes to the rows of a released turn, and players read as of the last released turn.
+
+The engine reaches a game's world through `DB.WorldStore(gameID, turnNo)` (`world.go`, #95), a `store.Store` bound to one game at one turn.
+It loads the `World` as of the turn and saves it as the open turn's changes from the turn before; it refuses a released turn and does not make `species` rows.
+Its tests play every behaviour game through it and through the command line's store and compare the worlds after every phase.
 
 The rules every server migration follows:
 

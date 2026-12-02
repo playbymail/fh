@@ -200,9 +200,22 @@ Those rules are in `CLAUDE.md` and the `gamesMigration` comment, and every serve
 
 ### Status
 
-As of commit `30f73d1` the schema and its SQL-level tests exist, but no Go code reads or writes the world tables yet.
-The store methods (load a world as of a turn, save a turn's changes, discard, release) come with #84 onward (#95 turn runs, #96 release, #97 knowledge history, #103 historical browsing).
-Those methods must follow this document.
+The store reads and writes a world: `internal/data/serverdb/world.go` is the temporal-store adapter of #95.
+`DB.WorldStore(gameID, turnNo)` returns the engine's store (`store.Store`) for one game at one turn.
+`LoadWorld` reads the state as of that turn, with one as-of query built from each table's key (`worldTable.asOfQuery`).
+`IngestWorld` deletes the open turn's rows and writes them again as what differs from the state as of the turn before, and refuses a released turn (`ErrTurnReleased`).
+It does not make `species` rows: every species of the world must already have one with its `species_no`.
+`world_test.go` plays every game of the behaviour suite through this store and the command line's and compares the two worlds after every phase.
+
+Two things to know about what a turn writes:
+
+- Setup leaves every planet's economic efficiency at zero and turn 1 sets it, so turn 1 has a `world_planet` row for every planet.
+  From turn 2 a planet has a row only when it changed.
+- The logs and the transactions belong to their turn, so a world loaded for a new turn has neither.
+  That is the close-the-turn step of #78; `engine.CloseTurn` does the same for the command line's stores and must not be called on a `WorldStore`.
+
+Still to come, with their issues: creating games and their turns (#84), species rows (#85, #87), stored orders (#93), turn runs and their records (#95), and release with the stored reports (#96).
+Discarding a candidate is `deleteTurnRows`; nothing calls it outside the tests yet.
 
 ## Decision record: `turn_no` with `MAX(...)`, not `from_turn`/`end_turn`
 
