@@ -17,6 +17,9 @@ is the vision they come from.
 - **No command line for running a game.** Games are created, run and played through the server. Where a page section
   names a CLI command, it shows which engine function does the work. Retiring those commands and the JSON and binary
   stores is #102, after the server is accepted.
+- **No import or export of command-line games** (decided 2026-12-02). A game that was run from the command line is
+  never brought onto the server, and a server game is never exported to one. The server does not read or write the
+  command line's JSON layout (`internal/data/fhjson`, `Engine.IngestDir`); #99 has what `/gm-data` keeps.
 - **Close the turn.** The engine gets a step that stores the turn's reports, keeps the turn's state, and empties
   `Species.Log` and `World.Transactions` (#78). Launch uses it for turn 0 and release for every later turn.
 - **Roles are additive** and partly scoped to a game: administrator and gamemaster server-wide, game manager and player
@@ -143,7 +146,7 @@ These are grouped below as **View helpers**.
 | **Turn events** | this turn's events as structured data (colony named, ship built, survey, alien seen) instead of `Species.Log` text |
 | **View helpers** | exported read-only helpers/view models over `model.World` (LSN, stellar type, ship display name, production, planet description, stats rows) |
 | **Galaxy preview** | generate a galaxy without persisting it |
-| **Game export** | export/import of state, orders and logs; checkpoints |
+| **Game export** | downloads of a game's orders archive and processing log; checkpoints and restore. No export or import of game state |
 | **Jobs** | record of engine runs (galaxy generation, turn runs): status, duration, log |
 | **Backups** | server and per-game backup snapshots, verification, manifest |
 | **Audit log** | admin, GM and security actions |
@@ -376,8 +379,9 @@ Species comparison: colonies, ships, EUs.
 
 ### `/gm-data` — gm-data.html
 Export released state, orders archive, processing log, galaxy JSON; checkpoints; import; restore.
-- Galaxy JSON ← the JSON store layout (`internal/data/fhjson`, `jsonstore.go`); `fh import json` exists (`cmd/fh/report.go`,
-  `Engine.IngestDir`); `fh export snapshot` is a stub.
+- The mockup's released-state and galaxy JSON exports and its import are left out (#99): they were the JSON store
+  layout (`internal/data/fhjson`, `jsonstore.go`; `fh import json`, `Engine.IngestDir`), which is the command line's.
+  The page keeps the orders archive, the processing log, checkpoints and restore.
 - ← **Game export**, **Turn snapshots**, **Order submissions**, **Turn runs** (log).
 
 ### `/gm-settings` — gm-settings.html

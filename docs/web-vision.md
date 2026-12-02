@@ -2,9 +2,10 @@
 
 What the Far Horizons web server is for and how it should work, as the owner set
 it out on 2026-12-01. This is an edited copy of that proposal: the illustrative
-screen sketches are left out (`docs/mockups` has the screens), and section 12 is
-rewritten to match two decisions made after the proposal was written. Epic #62
-breaks the work into issues by the six milestones in section 13.
+screen sketches are left out (`docs/mockups` has the screens), section 12 is
+rewritten to match two decisions made after the proposal was written, and the
+Game data row in section 5 follows a third. Epic #62 breaks the work into issues
+by the six milestones in section 13.
 `docs/web-data-map.md` maps each page to the engine data it needs.
 
 **Decisions that override the original proposal**
@@ -17,6 +18,11 @@ breaks the work into issues by the six milestones in section 13.
   the JSON and binary stores is #102, after the server is accepted.
 - **Server-rendered pages.** `html/template` and htmx, with no React app, no
   front-end build step and no JSON API (see #62).
+- **No import or export of command-line games** (decided 2026-12-02). A game
+  that was run from the command line is never brought onto the server, and a
+  server game is never exported to one. The proposal's game data page had
+  "Export, import, checkpoints and recovery"; #99 keeps the downloads of
+  orders and processing logs, checkpoints and recovery.
 
 ## The goal
 
@@ -164,7 +170,7 @@ Here the web server replaces the command line; it does not sit beside it.
 | Turn review | Inspect unpublished results |
 | Turn history | Previous processing runs and released turns |
 | Statistics | Species comparisons and historical trends |
-| Game data | Export, import, checkpoints and recovery |
+| Game data | Orders and processing-log downloads, checkpoints and recovery |
 | Game settings | End, archive or delete a game |
 
 ### Creating a game
