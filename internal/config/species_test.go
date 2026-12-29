@@ -48,6 +48,21 @@ func TestReadSpeciesText(t *testing.T) {
 	}
 }
 
+// TestReadSpeciesTextMissingLS checks that a section with no ls key, or with
+// a bare one, reads as life support 0, which creating the species refuses
+// (#112).
+func TestReadSpeciesTextMissingLS(t *testing.T) {
+	for _, cfg := range []string{"species\nname Alderaan\nml 5\n", "species\nname Alderaan\nml 5\nls\n"} {
+		got, err := ReadSpecies(writeFile(t, "species.cfg", cfg))
+		if err != nil {
+			t.Fatalf("%q: %v", cfg, err)
+		}
+		if len(got) != 1 || got[0].LS != 0 {
+			t.Errorf("%q: got %+v, want one species with LS 0", cfg, got)
+		}
+	}
+}
+
 func TestReadSpeciesTextErrors(t *testing.T) {
 	for _, tc := range []struct{ cfg, want string }{
 		{"name Early\n", "2: key name: found key outside of section"},

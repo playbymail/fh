@@ -594,6 +594,11 @@ func createSpecies(d dice, w *model.World, c *config.SpeciesConfig, radius int) 
 	if c.BI+c.GV+c.LS+c.ML > 15 {
 		return nil, errors.New("species tech levels must sum to less than 16")
 	}
+	// The engine divides by the life support level, and a species with none
+	// could keep no colony alive (#112).
+	if max(c.LS, c.Experimental.TechLS) < 1 {
+		return nil, errors.New("species life support tech level must be at least 1")
+	}
 
 	x := c.Experimental
 	sp := &model.Species{ID: number, Name: c.Name, GovtName: c.GovtName, GovtType: c.GovtType}

@@ -64,6 +64,10 @@ func UpdateSpecies(w *model.World, args []string) ([]string, error) {
 		if err != nil || v < 0 {
 			return nil, fmt.Errorf("invalid value '%s' for %s", value, field)
 		}
+		if field == "ls" && v < 1 {
+			// The engine divides by the life support level (#112).
+			return nil, errors.New("life support tech level must be at least 1")
+		}
 		var dst *int
 		if i, ok := techs[field]; ok {
 			dst = &sp.TechLevel[i]
