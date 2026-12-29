@@ -84,9 +84,9 @@ func TestReadSpeciesJSON(t *testing.T) {
 	want := []*SpeciesConfig{
 		{Name: "Alderaan", GovtName: "His Majesty", GovtType: "Monarchy", ML: 10, BI: 3,
 			Experimental: Experimental{MakeBridges: true, EconUnits: 500, TechMA: 20, TechMI: 30, TechLS: 40, TechBI: 50, TechML: 60}},
-		// The C engine's quirks: tech-ls sets ML, and x-mi-base sets the
-		// manufacturing base as well.
-		{Name: "Bantustan", ML: 9, Experimental: Experimental{MIBase: 800, MABase: 800}},
+		// Unlike the C engine (#110), tech-ls sets LS and not ML, and
+		// x-mi-base leaves the manufacturing base alone.
+		{Name: "Bantustan", ML: 4, LS: 9, Experimental: Experimental{MIBase: 800, MABase: 700}},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("got\n%+v\n%+v\nwant\n%+v\n%+v", *got[0], *got[1], *want[0], *want[1])

@@ -186,10 +186,9 @@ type member struct {
 // are looked up by name without regard to case, the first match winning.
 // Values of the wrong type or out of range are ignored.
 //
-// Two quirks of the C engine (cfgfile.c in v7.5.17) are kept, so that both
-// engines create the same species from the same file: "tech-ls" sets the
-// military tech level, and "x-mi-base" sets the manufacturing base as well
-// as the mining base, replacing "x-ma-base".
+// Two bugs of the C engine (cfgfile.c in v7.5.17) are not kept (#110): there
+// "tech-ls" sets the military tech level, and "x-mi-base" sets the
+// manufacturing base as well as the mining base, replacing "x-ma-base".
 func readSpeciesJSON(name string) ([]*SpeciesConfig, error) {
 	data, err := os.ReadFile(name)
 	if err != nil {
@@ -238,7 +237,7 @@ func readSpeciesJSON(name string) ([]*SpeciesConfig, error) {
 		str("govt-type", &c.GovtType)
 		num("tech-ml", 99, &c.ML)
 		num("tech-gv", 99, &c.GV)
-		num("tech-ls", 99, &c.ML)
+		num("tech-ls", 99, &c.LS)
 		num("tech-bi", 99, &c.BI)
 		if v := get("x-bridges"); bytes.Equal(v, []byte("true")) || bytes.Equal(v, []byte("false")) {
 			c.Experimental.MakeBridges = bytes.Equal(v, []byte("true"))
@@ -247,7 +246,6 @@ func readSpeciesJSON(name string) ([]*SpeciesConfig, error) {
 		num("x-econ-units", 99999999, &x.EconUnits)
 		num("x-ma-base", 99999999, &x.MABase)
 		num("x-mi-base", 99999999, &x.MIBase)
-		num("x-mi-base", 99999999, &x.MABase)
 		num("x-ship-yards", 99, &x.ShipYards)
 		num("x-tech-bi", 999, &x.TechBI)
 		num("x-tech-gv", 999, &x.TechGV)
