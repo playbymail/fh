@@ -1252,8 +1252,11 @@ func (c *combatPhase) forcedJump(att, def *unit, total *int, b *battle) bool {
 		z = near(b.z)
 	}
 	dsh.DestX, dsh.DestY, dsh.DestZ = x, y, z
+	// The ship waits for the jump phase in deep space at the battle, as a
+	// ship that withdraws does. Its status keeps it out of the rest of the
+	// battle. The C engine put it at orbit -1, which is no orbit (#115).
 	dsh.Status = model.ForcedJump
-	dsh.PN = -1
+	dsh.PN = 0
 	*total -= def.shotsLeft
 	def.shotsLeft, def.numShots = 0, 0
 	return true

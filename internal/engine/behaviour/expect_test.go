@@ -20,6 +20,9 @@ var rules = []rule{
 		"build/t1 locations", "SP 1 / locations", "22 25 25"},
 	{"combat", "a battle with WITHDRAW 0 0 0 sends every ship of the species away at once",
 		"orders-jump/t3 combat", "SP 4 / SH Dart / at", "16 12 8 0, jumped in combat"},
+	// The C engine put the ship at orbit -1 (#115).
+	{"combat", "a ship forced to jump waits for the jump phase in deep space at the battle (at this seed)",
+		"combat-units/t3 combat", "SP 2 / SH Raider / at", "22 25 25 0, forced jump"},
 	{"pre-departure", "pre-departure orders run before the jumps: a transport is loaded at home",
 		"transfer/t2 pre-departure", "SP 1 / SH Mule / IU", "+20"},
 	{"jump", "a ship that jumps to a star arrives in deep space there",

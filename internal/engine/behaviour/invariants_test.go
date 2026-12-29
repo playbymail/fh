@@ -126,8 +126,8 @@ func freeCapacity(sh *model.Ship) int {
 // A ship is in exactly one place: at coordinates from 0 to 99, and either in
 // deep space (orbit 0) or at a planet of a star system (on its surface, in
 // orbit, or under construction at one of the species' colonies). A ship that
-// jumped or was forced to jump in combat is still at a star or in deep
-// space.
+// jumped or was forced to jump in combat waits for the jump phase in deep
+// space (orbit 0) at the battle.
 //
 // The coordinates are not bounded by the galaxy's radius: a forced misjump
 // in combat sends a ship anywhere from 0 to 99 on each axis, as the C engine
@@ -150,8 +150,9 @@ func checkShipLocation(sh *model.Ship, systems map[[3]int]*model.System, sp *mod
 			return fmt.Sprintf("is under construction at %d %d %d #%d, where its species has no colony", sh.X, sh.Y, sh.Z, sh.PN)
 		}
 	case model.JumpedInCombat, model.ForcedJump:
-		if sh.PN != 0 && (sys == nil || sh.PN > len(sys.Planets)) {
-			return fmt.Sprintf("has status %d at %d %d %d #%d, where there is no planet", sh.Status, sh.X, sh.Y, sh.Z, sh.PN)
+		// Combat leaves the ship in deep space at the battle (#115).
+		if sh.PN != 0 {
+			return fmt.Sprintf("has status %d at orbit %d, want orbit 0 until it jumps", sh.Status, sh.PN)
 		}
 	default:
 		return fmt.Sprintf("has unknown status %d", sh.Status)
