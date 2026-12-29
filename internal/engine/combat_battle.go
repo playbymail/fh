@@ -1234,10 +1234,15 @@ func (c *combatPhase) forcedJump(att, def *unit, total *int, b *battle) bool {
 	c.log.str(", and succeeds!\n")
 	c.log.toSummary = false
 
+	// The ship stays inside the galaxy, whose coordinates run from 0 to
+	// twice its radius less one, as the jump phase's own mis-jump keeps it.
+	// The C engine sent a forced misjump anywhere from 0 to 99 on each axis
+	// and did not stop a forced jump at the far edge (#116).
+	size := 2 * c.w.Galaxy.Radius
 	var x, y, z int
 	if item == model.FM {
-		// Anywhere at all.
-		x, y, z = c.rnd(100)-1, c.rnd(100)-1, c.rnd(100)-1
+		// Anywhere in the galaxy.
+		x, y, z = c.rnd(size)-1, c.rnd(size)-1, c.rnd(size)-1
 	} else {
 		// A sector near the battle.
 		near := func(v int) int {
@@ -1245,7 +1250,7 @@ func (c *combatPhase) forcedJump(att, def *unit, total *int, b *battle) bool {
 			for i == 3 {
 				i = c.rnd(5)
 			}
-			return max(v+i-3, 0)
+			return min(max(v+i-3, 0), size-1)
 		}
 		x = near(b.x)
 		y = near(b.y)

@@ -23,6 +23,12 @@ var rules = []rule{
 	// The C engine put the ship at orbit -1 (#115).
 	{"combat", "a ship forced to jump waits for the jump phase in deep space at the battle (at this seed)",
 		"combat-units/t3 combat", "SP 2 / SH Raider / at", "22 25 25 0, forced jump"},
+	// The galaxy has radius 17, so its coordinates run from 0 to 33. The C
+	// engine drew each from 0 to 99 and sent this ship to 14 51 41 (#116).
+	{"combat", "a forced misjump sends a ship to a sector inside the galaxy (at this seed)",
+		"combat-units/t5 combat", "SP 2 / SH Raider / dest", "4 17 14"},
+	{"jump", "a ship forced to misjump arrives where combat sent it, inside the galaxy (at this seed)",
+		"combat-units/t5 jump", "SP 2 / SH Raider / at", "4 17 14 0, in deep space"},
 	{"pre-departure", "pre-departure orders run before the jumps: a transport is loaded at home",
 		"transfer/t2 pre-departure", "SP 1 / SH Mule / IU", "+20"},
 	{"jump", "a ship that jumps to a star arrives in deep space there",

@@ -36,12 +36,12 @@ Scripting (#36) is not carried over.
 - A refused `PRODUCTION` order leaves no planet open: the orders after it are refused with "Missing PRODUCTION order!", and `END` ends production only on a planet that is open (#113, Far-Horizons#17).
 - `BUILD`, `CONTINUE` and `ICONTINUE` check and price a ship that already exists by its own tonnage, not by the last ship class read (#114, Far-Horizons#18).
 - A ship forced to jump in combat waits for the jump phase at orbit 0, in deep space at the battle, not at orbit -1 (#115, Far-Horizons#19).
+- A forced misjump draws each coordinate inside the galaxy (0 to twice the radius less one), and a forced jump stops at the galaxy's far edge as well as at 0 (#116, Far-Horizons#20).
 
 `fh` still copies these bugs of the C engine.
 Each is an open issue here, copied from the one in `playbymail/Far-Horizons`, and is to be fixed.
 Fixing one that changes game state is a rule change (WORKFLOW.md).
 
-- #116 (Far-Horizons#20): a forced misjump draws each coordinate from 0 to 99 whatever the galaxy's radius, and a forced jump is not clamped at the far edge (`internal/engine/combat_battle.go`).
 - #117 (Far-Horizons#16): combat withdrawals have no log heading for a species whose orders have no jump section (`internal/engine/jump.go`).
 - #118 to #121 (Far-Horizons#22 to #25): `scan-near`, `scan` and `list galaxy` print what the C engine prints, errors included (`internal/engine/gmviews.go`, `cmd/fh/gmviews.go`).
 

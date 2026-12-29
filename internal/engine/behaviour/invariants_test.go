@@ -86,7 +86,7 @@ func checkInvariants(s step) []string {
 			if free := freeCapacity(sh); free < 0 {
 				fail("%s carries %d more than it can", what, -free)
 			}
-			if msg := checkShipLocation(sh, systems, sp); msg != "" {
+			if msg := checkShipLocation(sh, w.Galaxy.Radius, systems, sp); msg != "" {
 				fail("%s %s", what, msg)
 			}
 		}
@@ -123,18 +123,22 @@ func freeCapacity(sh *model.Ship) int {
 }
 
 // checkShipLocation describes what is wrong with where sh is, or returns "".
-// A ship is in exactly one place: at coordinates from 0 to 99, and either in
+// A ship is in exactly one place: at coordinates inside the galaxy, which
+// run from 0 to twice its radius less one, and either in
 // deep space (orbit 0) or at a planet of a star system (on its surface, in
 // orbit, or under construction at one of the species' colonies). A ship that
 // jumped or was forced to jump in combat waits for the jump phase in deep
-// space (orbit 0) at the battle.
-//
-// The coordinates are not bounded by the galaxy's radius: a forced misjump
-// in combat sends a ship anywhere from 0 to 99 on each axis, as the C engine
-// does (combat.c, forced_jump_units_used).
-func checkShipLocation(sh *model.Ship, systems map[[3]int]*model.System, sp *model.Species) string {
-	if sh.X < 0 || sh.Y < 0 || sh.Z < 0 || sh.X > 99 || sh.Y > 99 || sh.Z > 99 {
-		return fmt.Sprintf("is at %d %d %d, outside the coordinate space", sh.X, sh.Y, sh.Z)
+// space (orbit 0) at the battle, and a ship forced to jump is sent to a
+// sector inside the galaxy too (#116).
+func checkShipLocation(sh *model.Ship, radius int, systems map[[3]int]*model.System, sp *model.Species) string {
+	outside := func(x, y, z int) bool {
+		return min(x, y, z) < 0 || max(x, y, z) > 2*radius-1
+	}
+	if outside(sh.X, sh.Y, sh.Z) {
+		return fmt.Sprintf("is at %d %d %d, outside the galaxy", sh.X, sh.Y, sh.Z)
+	}
+	if sh.Status == model.ForcedJump && outside(sh.DestX, sh.DestY, sh.DestZ) {
+		return fmt.Sprintf("is forced to jump to %d %d %d, outside the galaxy", sh.DestX, sh.DestY, sh.DestZ)
 	}
 	sys := systems[[3]int{sh.X, sh.Y, sh.Z}]
 	switch sh.Status {
