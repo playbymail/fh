@@ -133,9 +133,11 @@ Things no scenario can cover:
 Quirks of the C engine that the scenarios pin, the same in `fhc`:
 
 - A message line that reads `start production` makes the production phase start there, because its search for the section does not skip message text (`orders-postarrival`, turn 2).
-- A refused `PRODUCTION` order leaves the engine in production on whichever planet its name search stopped at (`orders-production`, turns 1 and 3).
 - DEEP's refusal for an unknown ship says "Invalid ship name in ORBIT command."
 - `ATTACK` and `HIJACK` take a distorted species number only after `SP` (`ATTACK SP 45`); a bare `ATTACK 45` is refused as "Invalid species name!". The number of a species that does not exist is accepted if some species number up to `MAX_SPECIES` would distort to it, and attacks no one (`combat-orders`, turn 4).
 - An `ATTACK` or `HIJACK` that names a species which is not in the battle sector is logged as given and then ignored (`combat-orders`, turn 4).
 - A landed ship that was told to `HIDE` is left out of "Units present" but can still be fired on and hijacked (`combat-orders`, turn 4).
 - The report phase carries one flag from each species' report into the next: whether ship names ignore field distortion. A species' own field-distorted ship in deep space is therefore listed by its real name or as `???` depending on the last ship the species before it listed (`combat-units`, turn 5).
+
+A refused `PRODUCTION` order used to be one of these quirks: it left the engine in production on whichever planet its name search stopped at.
+`fh` now leaves no planet open, and refuses the orders that follow (#113; `orders-production`, turns 1 and 3).

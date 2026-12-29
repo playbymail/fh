@@ -23,16 +23,18 @@ import (
 // productionPhase is the state of the production phase: the order phase's,
 // and what the C engine keeps in globals while it produces. Like the C
 // globals, the producing planet and its accounts carry over from one
-// species to the next until a PRODUCTION order replaces them.
+// species to the next until a planet produces.
 type productionPhase struct {
 	orderPhase
 	grammar orders.Grammar
-	// doing is set once production has started for the species
-	// (doing_production); open is set while a planet's production has not
-	// been ended (last_planet_produced).
-	doing, open bool
-	// np is the producing planet (nampla). A refused PRODUCTION order
-	// leaves it at whichever planet the search for the name stopped at.
+	// started is set once a PRODUCTION order has been read for the species,
+	// or a planet has produced at the end of its orders. open is set while a
+	// planet's production has not been ended: only then may orders spend. A
+	// refused PRODUCTION order leaves no planet open (#113), where the C
+	// engine left production going on whichever planet its search for the
+	// name stopped at.
+	started, open bool
+	// np is the producing planet (nampla), or the last one that produced.
 	np *model.Nampla
 	// done marks the species' planets that have produced
 	// (production_done).
@@ -90,7 +92,7 @@ func runProduction(_ context.Context, st *PhaseState) error {
 		}
 		p.intercepts = nil
 		p.tech = sp.TechLevel
-		p.doing = false
+		p.started, p.open = false, false
 		for _, e := range o.Entries {
 			p.run(e)
 		}
@@ -104,7 +106,7 @@ func runProduction(_ context.Context, st *PhaseState) error {
 }
 
 // end ends the species' orders: the planets that were given no PRODUCTION
-// order produce, and production on the last planet ends.
+// order produce, and production on the planet that is still open ends.
 func (p *productionPhase) end() {
 	for i, np := range p.sp.Namplas {
 		if p.done[i] {
@@ -118,7 +120,7 @@ func (p *productionPhase) end() {
 		p.np = np
 		p.produce()
 	}
-	p.transferBalance()
+	p.closePlanet()
 }
 
 // run runs one order of the section.
@@ -133,7 +135,7 @@ func (p *productionPhase) run(e orders.Entry) {
 		return
 	case orders.Ally, orders.Enemy, orders.Neutral:
 	default:
-		if !p.doing {
+		if !p.open {
 			p.ignore(e, "Missing PRODUCTION order!")
 			return
 		}
@@ -189,14 +191,19 @@ func (p *productionPhase) run(e orders.Entry) {
 // startProduction ends production on the planet before, if it is still
 // open, and marks production as started.
 func (p *productionPhase) startProduction() {
-	if p.doing {
-		if p.open {
-			p.transferBalance()
-			p.open = false
-		}
+	if p.started {
+		p.closePlanet()
 		p.str("\n")
 	}
-	p.doing = true
+	p.started = true
+}
+
+// closePlanet ends production on the producing planet, if it is still open.
+func (p *productionPhase) closePlanet() {
+	if p.open {
+		p.transferBalance()
+		p.open = false
+	}
 }
 
 // production runs a PRODUCTION order.
@@ -210,7 +217,6 @@ func (p *productionPhase) production(e orders.Entry) {
 	name := upperASCII(e.Order.(orders.ProductionOrder).Planet)
 	found := -1
 	for i, np := range p.sp.Namplas {
-		p.np = np
 		if np.PN != 99 && upperASCII(np.Name) == name {
 			found = i
 			break
@@ -225,10 +231,11 @@ func (p *productionPhase) production(e orders.Entry) {
 		return
 	}
 	p.done[found] = true
-	if p.np.Status&model.DisbandedColony != 0 {
+	if p.sp.Namplas[found].Status&model.DisbandedColony != 0 {
 		p.ignore(e, "Production orders cannot be given for a disbanded colony!")
 		return
 	}
+	p.np = p.sp.Namplas[found]
 	p.produce()
 }
 

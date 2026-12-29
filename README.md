@@ -62,11 +62,11 @@ It plays games of default orders and the hand-written scenarios in `testdata/sce
 - A JSON species configuration reads `tech-ls` into Life Support and `x-mi-base` into the mining base (Far-Horizons#21, #27).
 - A species with a Life Support tech level of 0 is refused (Far-Horizons#29).
 - `fh scan` stops on an invalid species number (Far-Horizons#26).
+- A refused `PRODUCTION` order leaves no planet in production: the orders after it are refused until a valid `PRODUCTION` order, and `END` no longer ends production a second time (#113, Far-Horizons#17).
 
 `fh` still has these bugs of the C engine.
 Each has an issue here, and the upstream report in [playbymail/Far-Horizons](https://github.com/playbymail/Far-Horizons/issues) that it copies:
 
-- A refused `PRODUCTION` order leaves production open, so later orders spend on the wrong planet, and `END` closes production twice (#113, Far-Horizons#17).
 - `CONTINUE` and `ICONTINUE` check an existing ship against the last ship class read, not the ship's own size (#114, Far-Horizons#18).
 - A ship forced to jump in combat is at orbit -1 until the jump phase moves it (#115, Far-Horizons#19).
 - A forced misjump can send a ship outside the galaxy (#116, Far-Horizons#20).
