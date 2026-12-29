@@ -56,6 +56,9 @@ func TestGameWithFhAlone(t *testing.T) {
 		if !bytes.Contains(setup, []byte("\t\t\tSTART OF SETUP\n")) || bytes.Contains(setup, []byte("START OF TURN")) {
 			t.Errorf("%s: want the status headed START OF SETUP and not START OF TURN", name)
 		}
+		if bytes.Contains(setup, []byte("EVENT LOG")) {
+			t.Errorf("%s: the setup scan is headed as an event log", name)
+		}
 	}
 
 	phases := [][]string{
@@ -101,6 +104,10 @@ func TestGameWithFhAlone(t *testing.T) {
 			}
 			if !bytes.Contains(got, fmt.Appendf(nil, "\t\t\tSTART OF TURN %d\n", turn)) || bytes.Contains(got, []byte("START OF SETUP")) {
 				t.Errorf("%s: want the status headed START OF TURN %d", name, turn)
+			}
+			// The event log is headed with the same turn as the status (#109).
+			if !bytes.Contains(got, fmt.Appendf(nil, "\t\t\tEVENT LOG FOR TURN %d\n", turn)) || bytes.Count(got, []byte("EVENT LOG FOR TURN")) != 1 {
+				t.Errorf("%s: want one event log, headed EVENT LOG FOR TURN %d", name, turn)
 			}
 			// The report holds this turn's events once and no earlier turn's.
 			if bytes.Contains(got, []byte(homeScan)) {

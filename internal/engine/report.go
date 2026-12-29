@@ -21,7 +21,7 @@ import (
 
 // ReportOptions controls report generation.
 type ReportOptions struct {
-	// SkipLog omits the prepended prior-turn event log (mirrors --skip-log).
+	// SkipLog omits the prepended event log of the turn (mirrors --skip-log).
 	SkipLog bool
 	// TestMode suppresses the order section (mirrors the C engine's test mode).
 	TestMode bool
@@ -98,10 +98,14 @@ func (r *reporter) run(opts ReportOptions) {
 	turnNumber := r.w.Galaxy.TurnNumber
 	r.homePlanet = sp.HomePlanet()
 
-	// Prepend the accumulated event log, exactly as report.c copies spNN.log.
+	// Prepend the turn's event log, as report.c copies spNN.log. The report
+	// for turn T is made after turn T's finish phase and its events come from
+	// turn T's orders, so the heading says T (#109); report.c said T-1 and
+	// left turn 1's log without a heading. Turn 0's log is the setup scan,
+	// which has no heading.
 	if !opts.SkipLog && len(sp.Log) > 0 {
-		if turnNumber > 1 {
-			r.printf("\n\n\t\t\tEVENT LOG FOR TURN %d\n", turnNumber-1)
+		if turnNumber > 0 {
+			r.printf("\n\n\t\t\tEVENT LOG FOR TURN %d\n", turnNumber)
 		}
 		r.out.Write(sp.Log)
 		r.printf("\n\n")

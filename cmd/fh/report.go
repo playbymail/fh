@@ -60,7 +60,7 @@ func newCreateReportsCmd(createFlags *ff.FlagSet) *ff.Command {
 	path := fs.StringLong("path", "", "Path to the game directory")
 	out := fs.StringLong("out", ".", "Output directory for reports")
 	species := fs.IntLong("species", 0, "Species number (0 = all)")
-	skipLog := fs.BoolLong("skip-log", "Omit the prepended prior-turn event log")
+	skipLog := fs.BoolLong("skip-log", "Omit the prepended event log of the turn")
 
 	return &ff.Command{
 		Name:      "reports",
