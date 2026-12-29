@@ -171,7 +171,8 @@ fh show galaxy [--ascii]
 fh inspect
 ```
 
-They print what the C engine prints, including its bugs: `scan-near` leaves out odd-numbered ships that have a destination (Far-Horizons#22), `scan-near --systems` shows each system's planets one orbit late (Far-Horizons#23), and `scan` and `scan-near` warn about coordinates outside the galaxy but carry on (Far-Horizons#24).
+They print what the C engine prints, including some of its bugs: `scan-near --systems` shows each system's planets one orbit late (Far-Horizons#23), and `scan` and `scan-near` warn about coordinates outside the galaxy but carry on (Far-Horizons#24).
+`scan-near` lists every ship in range, where the C engine left out the odd-numbered ships that had a destination (Far-Horizons#22).
 
 ## Create Galaxy
 

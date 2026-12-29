@@ -3,8 +3,8 @@ package engine
 // The gamemaster's read-only views of a game: `list`, `scan`, `scan-near`
 // and `show`. Each returns the text fhc prints for the same state, less
 // fhc's "loading data" lines. Where the C engine has a bug that changes what
-// a view shows, the view keeps it, as WORKFLOW.md asks, and names the
-// upstream issue.
+// a view shows, the view keeps it and names the upstream issue, unless the
+// comment there says fh has fixed it.
 
 import (
 	"fmt"
@@ -272,13 +272,11 @@ func ScanNear(w *model.World, x, y, z, radius int) string {
 			}
 		}
 		ships := sp.Ships[:sp.NumShips]
-		// The C engine marks listed ships by their dest_x, which it first
-		// clears for the even-numbered ships only, so an odd-numbered ship
-		// with a destination is never listed (Far-Horizons#22).
+		// listed marks the ships listed with a colony, so that each ship is
+		// listed once. The C engine marked them by their dest_x, which it
+		// first cleared for the even-numbered ships only, and so never
+		// listed an odd-numbered ship that had a destination (#118).
 		listed := make([]bool, len(ships))
-		for i, sh := range ships {
-			listed[i] = i%2 == 1 && sh.DestX != 0
-		}
 		for _, np := range sp.Namplas[:sp.NumNamplas] {
 			if np.Status&model.Populated == 0 || !near(np.X, np.Y, np.Z) {
 				continue

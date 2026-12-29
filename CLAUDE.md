@@ -38,12 +38,13 @@ Scripting (#36) is not carried over.
 - A ship forced to jump in combat waits for the jump phase at orbit 0, in deep space at the battle, not at orbit -1 (#115, Far-Horizons#19).
 - A forced misjump draws each coordinate inside the galaxy (0 to twice the radius less one), and a forced jump stops at the galaxy's far edge as well as at 0 (#116, Far-Horizons#20).
 - The jump phase logs the combat jumps of a species whose orders have no jump section under "Withdrawals and forced jumps during combat:" (#117, Far-Horizons#16).
+- `fh scan-near` lists every ship in range; the C engine left out the odd-numbered ships that had a destination (#118, Far-Horizons#22).
 
 `fh` still copies these bugs of the C engine.
 Each is an open issue here, copied from the one in `playbymail/Far-Horizons`, and is to be fixed.
 Fixing one that changes game state is a rule change (WORKFLOW.md).
 
-- #118 to #121 (Far-Horizons#22 to #25): `scan-near`, `scan` and `list galaxy` print what the C engine prints, errors included (`internal/engine/gmviews.go`, `cmd/fh/gmviews.go`).
+- #119 to #121 (Far-Horizons#23 to #25): `scan-near --systems`, `scan` and `list galaxy` print what the C engine prints, errors included (`internal/engine/gmviews.go`, `cmd/fh/gmviews.go`).
 
 Far-Horizons#14 (unbounded copies into a transaction's 40-byte names) does not apply: Go strings cannot overflow.
 

@@ -67,11 +67,12 @@ It plays games of default orders and the hand-written scenarios in `testdata/sce
 - A ship forced to jump in combat waits for the jump phase in deep space at the battle (orbit 0), not at orbit -1 (#115, Far-Horizons#19).
 - Forced jump and forced misjump units send a ship to a sector inside the galaxy (#116, Far-Horizons#20).
 - A species whose orders have no jump section has its withdrawals and forced jumps logged under "Withdrawals and forced jumps during combat:", as a species with no orders has (#117, Far-Horizons#16).
+- `fh scan-near` lists every ship in range, where the C engine left out the odd-numbered ships that had a destination (#118, Far-Horizons#22).
 
 `fh` still has these bugs of the C engine.
 Each has an issue here, and the upstream report in [playbymail/Far-Horizons](https://github.com/playbymail/Far-Horizons/issues) that it copies:
 
-- The gamemaster's views print what the C engine prints: `scan-near`, `scan` and `list galaxy` have its errors (#118 to #121, Far-Horizons#22 to #25).
+- The gamemaster's views print what the C engine prints: `scan-near --systems`, `scan` and `list galaxy` have its errors (#119 to #121, Far-Horizons#23 to #25).
 
 ## Acknowledgements
 
