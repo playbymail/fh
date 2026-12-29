@@ -39,9 +39,6 @@ func (p *productionPhase) build(e orders.Entry) {
 		}
 		var reason string
 		args, reason = orders.ReadBuildArgs(sc, o.Continuing())
-		if args.Ship.Class.Kind == orders.AbbrShip {
-			p.tonnage = args.Ship.Class.Tonnage
-		}
 		if args.Items {
 			p.value = args.Count
 		}
@@ -244,16 +241,20 @@ func (p *productionPhase) buildItems(e orders.Entry, sc *orders.Scanner, a order
 // buildShip starts, continues or finishes building a ship, or builds or
 // enlarges a starbase, at the producing planet. A ship built for another
 // species (to) is handed over as soon as it is built.
+//
+// A ship that already exists is checked and priced by its own tonnage
+// (#114). The C engine used the tonnage of the last ship class it had read,
+// which is the ship's only when the order writes the ship's own class.
 func (p *productionPhase) buildShip(e orders.Entry, sc *orders.Scanner, spec orders.ShipSpec, to *model.Species, continuing bool) {
 	np, sp := p.np, p.sp
 	var sh *model.Ship
 	cost, given := spec.Cost, spec.HasCost
 	if continuing {
 		start := sc.Pos()
-		if sh = p.readShip(sc); sh == nil {
+		if sh = p.getShip(sc); sh == nil {
 			sc.SetPos(start)
 			sc.FixSeparator()
-			sh = p.readShip(sc)
+			sh = p.getShip(sc)
 		}
 		if sh != nil {
 			cost, given = sc.Value()
@@ -261,17 +262,12 @@ func (p *productionPhase) buildShip(e orders.Entry, sc *orders.Scanner, spec ord
 			sc.SetPos(start)
 			var reason string
 			spec, reason = orders.ReadShipSpec(sc)
-			if spec.Class.Kind == orders.AbbrShip {
-				p.tonnage = spec.Class.Tonnage
-			}
 			if reason != "" {
 				p.ignore(e, reason)
 				return
 			}
 			cost, given = spec.Cost, spec.HasCost
 		}
-	} else {
-		p.tonnage = spec.Class.Tonnage
 	}
 
 	var unused *model.Ship
@@ -332,11 +328,11 @@ func (p *productionPhase) buildShip(e orders.Entry, sc *orders.Scanner, spec ord
 		sh.Class = class
 		sh.Age = -1
 		if sh.ShipType != model.Starbase {
-			sh.Tonnage = p.tonnage
+			sh.Tonnage = spec.Class.Tonnage
 		}
 		sh.RemainingCost = model.ShipCost[class]
 		if class == model.TR {
-			sh.RemainingCost = model.ShipCost[model.TR] * p.tonnage
+			sh.RemainingCost = model.ShipCost[model.TR] * spec.Class.Tonnage
 		}
 		if sh.ShipType == model.SubLight {
 			sh.RemainingCost = 3 * sh.RemainingCost / 4
@@ -390,20 +386,21 @@ func (p *productionPhase) buildShip(e orders.Entry, sc *orders.Scanner, spec ord
 	}
 
 	maxTonnage := sp.TechLevel[model.MA] / 2
-	increase := 0
+	// tonnage is the ship's own, or what the starbase will have.
+	tonnage, increase := sh.Tonnage, 0
 	if starbase {
 		increase = cost / model.ShipCost[model.BA]
-		p.tonnage = sh.Tonnage + increase
-		if p.tonnage > maxTonnage && argument == 0 {
+		tonnage = sh.Tonnage + increase
+		if tonnage > maxTonnage && argument == 0 {
 			increase = maxTonnage - sh.Tonnage
 			if increase < 1 {
 				return
 			}
-			p.tonnage = sh.Tonnage + increase
+			tonnage = sh.Tonnage + increase
 			cost = increase * model.ShipCost[model.BA]
 		}
 	}
-	if p.tonnage > maxTonnage {
+	if tonnage > maxTonnage {
 		discard("Maximum allowable tonnage exceeded.")
 		return
 	}
@@ -424,7 +421,7 @@ func (p *productionPhase) buildShip(e orders.Entry, sc *orders.Scanner, spec ord
 	if to != nil {
 		total = model.ShipCost[sh.Class]
 		if sh.Class == model.TR || starbase {
-			total *= p.tonnage
+			total *= tonnage
 		}
 		if sh.ShipType == model.SubLight {
 			total = 3 * total / 4
@@ -451,10 +448,10 @@ func (p *productionPhase) buildShip(e orders.Entry, sc *orders.Scanner, spec ord
 		if sh.Tonnage == 0 {
 			s += name + " was constructed"
 		} else {
-			sh.Age = (sh.Age*sh.Tonnage - increase) / p.tonnage // Weighted average.
-			s += "Size of " + name + " was increased to " + commas(10000*p.tonnage) + " tons"
+			sh.Age = (sh.Age*sh.Tonnage - increase) / tonnage // Weighted average.
+			s += "Size of " + name + " was increased to " + commas(10000*tonnage) + " tons"
 		}
-		sh.Tonnage = p.tonnage
+		sh.Tonnage = tonnage
 	} else {
 		sh.RemainingCost -= cost
 		switch {
@@ -525,17 +522,4 @@ func (p *productionPhase) buildShip(e orders.Entry, sc *orders.Scanner, spec ord
 		Type: model.InterspeciesConstruction, Donor: sp.ID, Recipient: to.ID, Value: 2,
 		Number3: total + premium, Name1: sp.Name, Name2: shipNameTruncated(given2),
 	})
-}
-
-// readShip reads one of the species' ships, as getShip does, and keeps
-// the tonnage its class gives.
-func (p *productionPhase) readShip(sc *orders.Scanner) *model.Ship {
-	start := sc.Pos()
-	ref := sc.NameRef()
-	if ref.Abbr.Kind == orders.AbbrShip {
-		p.tonnage = ref.Abbr.Tonnage
-	}
-	sh, end := p.findShipRef(ref, start)
-	sc.SetPos(end)
-	return sh
 }

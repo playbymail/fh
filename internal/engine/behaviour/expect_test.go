@@ -72,6 +72,12 @@ var rules = []rule{
 		"orders-production/t3 production", "SP 1 / SH Partial / cost", "-100"},
 	{"CONTINUE", "CONTINUE that pays the rest finishes the ship",
 		"orders-production/t4 production", "SP 1 / SH Partial / at", "22 25 25 3, on surface"},
+	// The C engine checked and priced an existing ship by the last ship class
+	// it had read, not by the ship (#114).
+	{"CONTINUE", "CONTINUE checks the ship's own size: a TR2 named without its class, after a refused BUILD of an FF, is finished",
+		"build-continue/t2 production", "SP 3 / SH Mule / at", "25 15 5 3, on surface"},
+	{"CONTINUE", "CONTINUE of a ship named without its class pays the rest of its cost: 538 less 150",
+		"build-continue/t2 production", "SP 3 / eu", "+388"},
 	{"SHIPYARD", "SHIPYARD adds one shipyard",
 		"orders-production/t1 production", "SP 1 / PL Optimus / shipyards", "+1"},
 	{"RESEARCH", "RESEARCH turns economic units into experience points",
@@ -120,6 +126,13 @@ var rules = []rule{
 		"orders-hightech/t4 production", "SP 2 / SH Half / at", "22 25 25 3, in orbit"},
 	{"ICONTINUE", "a ship finished for another species leaves its builder",
 		"orders-hightech/t4 production", "SP 1 / SH Half / exists", "no"},
+	// #114: the premium is a tenth of the ship's own cost.
+	{"ICONTINUE", "ICONTINUE prices the premium by the ship's own size: a TR1 written as TR4 costs its last 50 and a premium of 10",
+		"build-continue/t3 production", "SP 1 / log", "Construction finished on TR1 Gift at a cost of 60 for SP Bantustan."},
+	{"ICONTINUE", "ICONTINUE of a TR1 written as TR4 leaves 540 less 60",
+		"build-continue/t3 production", "SP 1 / eu", "+480"},
+	{"ICONTINUE", "a ship finished for another species keeps its own class",
+		"build-continue/t3 production", "SP 2 / SH Gift / class", "TR1"},
 
 	// Diplomacy, which three phases accept.
 	{"ALLY", "ALLY declares a species an ally",

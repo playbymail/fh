@@ -1,0 +1,9 @@
+# build-continue: CONTINUE and ICONTINUE of a ship whose order does not
+# write the ship's own class (#114).
+# Each line is the argument list of one `fh update` command.
+
+# Alderaan (SP 1): ma 30 - ICONTINUE (MA 25)
+update species 1 ma 30
+
+# Bantustan (SP 2): gv 80 - a safe jump to Alderaan's home, to make contact
+update species 2 gv 80

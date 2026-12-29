@@ -52,8 +52,6 @@ type productionPhase struct {
 	tech [6]int
 	// intercepts are the interceptions prepared, one per star system.
 	intercepts []*interception
-	// tonnage is the tonnage the last ship class read gave (tonnage).
-	tonnage int
 	// newShips counts the ships each species gained this phase
 	// (num_new_ships).
 	newShips map[int]int
@@ -154,9 +152,6 @@ func (p *productionPhase) run(e orders.Entry) {
 		}
 	}
 	if e.Err != nil {
-		if o, ok := e.Order.(orders.BuildOrder); ok && o.Args.Ship.Class.Kind == orders.AbbrShip {
-			p.tonnage = o.Args.Ship.Class.Tonnage
-		}
 		p.direct(e.Err.(*orders.IgnoredError).Log())
 		return
 	}

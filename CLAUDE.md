@@ -34,12 +34,12 @@ Scripting (#36) is not carried over.
 - A Life Support tech level of 0 is refused (#112, Far-Horizons#29).
 - `fh scan` stops on an invalid species number (Far-Horizons#26).
 - A refused `PRODUCTION` order leaves no planet open: the orders after it are refused with "Missing PRODUCTION order!", and `END` ends production only on a planet that is open (#113, Far-Horizons#17).
+- `BUILD`, `CONTINUE` and `ICONTINUE` check and price a ship that already exists by its own tonnage, not by the last ship class read (#114, Far-Horizons#18).
 
 `fh` still copies these bugs of the C engine.
 Each is an open issue here, copied from the one in `playbymail/Far-Horizons`, and is to be fixed.
 Fixing one that changes game state is a rule change (WORKFLOW.md).
 
-- #114 (Far-Horizons#18): `CONTINUE` and `ICONTINUE` check an existing ship against the last ship class read (`p.tonnage`), not the ship's own tonnage (`internal/engine/production_build.go`).
 - #115 (Far-Horizons#19): a ship forced to jump in combat has `PN = -1` until the jump phase (`internal/engine/combat_battle.go`).
 - #116 (Far-Horizons#20): a forced misjump draws each coordinate from 0 to 99 whatever the galaxy's radius, and a forced jump is not clamped at the far edge (`internal/engine/combat_battle.go`).
 - #117 (Far-Horizons#16): combat withdrawals have no log heading for a species whose orders have no jump section (`internal/engine/jump.go`).

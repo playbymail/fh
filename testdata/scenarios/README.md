@@ -8,6 +8,7 @@ Until cutover (#61) each scenario was also run through the C engine and `fhc` an
 | Scenario | Turns | What it is for |
 |---|---|---|
 | `build` | 1 | BUILD of items and ships |
+| `build-continue` | 3 | CONTINUE and ICONTINUE of a ship whose order leaves out the ship's class or writes another: the ship's own size is what counts (#114) |
 | `jump` | 2 | a plain JUMP |
 | `transfer` | 2 | a TRANSFER each way |
 | `combat` | 3 | one deep-space battle (#67 lists what combat still needs) |
@@ -33,7 +34,7 @@ The comment on each one's test in `internal/game/scenario_test.go` at the `fhc-f
   Every species needs a file every turn.
 - `<name>/setup.txt` (optional): `fh update` commands applied to the post-setup state before turn 1, one argument list per line, for example `update species 1 ma 60`.
   Blank lines and lines that start with `#` are skipped.
-  `orders-hightech` and the `combat-*` scenarios have one.
+  `build-continue`, `orders-hightech` and the `combat-*` scenarios have one.
 
 The `orders-nonewline` files end without a newline on purpose (all but `t2/sp04.ord`, which holds the long line).
 Keep it that way when you edit them; `TestOrdersNoNewlineScenarioMatchesC` fails if a newline is added.
