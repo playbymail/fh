@@ -239,6 +239,11 @@ var rules = []rule{
 		"orders-hightech/t2 jump", "SP 3 / SH Dicey / FS", "-1"},
 	{"JUMP", "a ship that withdrew from combat jumps to its haven",
 		"orders-jump/t3 jump", "SP 3 / SH Lancer / at", "15 12 8 0, in deep space"},
+	// The C engine logged these jumps under no heading (#117).
+	{"JUMP", "the combat jumps of a species whose orders have no jump section are logged under a heading",
+		"orders-jump/t4 jump", "SP 4 / log", "\nWithdrawals and forced jumps during combat:\n    ES Dart will try to jump to 14 11 9"},
+	{"JUMP", "a refused combat jump of a species whose orders have no jump section is logged under the heading too",
+		"orders-jump/t4 jump", "SP 3 / log", "\nWithdrawals and forced jumps during combat:\n!!! Order ignored:\n!!! END\n!!! PB Lancer was already at specified x,y,z."},
 	{"MOVE", "MOVE goes one parsec into deep space",
 		"orders-jump/t2 jump", "SP 1 / SH Skiff / at", "22 25 26 0, in deep space"},
 	{"MOVE", "a ship that moved is marked as having moved",

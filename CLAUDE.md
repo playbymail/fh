@@ -37,12 +37,12 @@ Scripting (#36) is not carried over.
 - `BUILD`, `CONTINUE` and `ICONTINUE` check and price a ship that already exists by its own tonnage, not by the last ship class read (#114, Far-Horizons#18).
 - A ship forced to jump in combat waits for the jump phase at orbit 0, in deep space at the battle, not at orbit -1 (#115, Far-Horizons#19).
 - A forced misjump draws each coordinate inside the galaxy (0 to twice the radius less one), and a forced jump stops at the galaxy's far edge as well as at 0 (#116, Far-Horizons#20).
+- The jump phase logs the combat jumps of a species whose orders have no jump section under "Withdrawals and forced jumps during combat:" (#117, Far-Horizons#16).
 
 `fh` still copies these bugs of the C engine.
 Each is an open issue here, copied from the one in `playbymail/Far-Horizons`, and is to be fixed.
 Fixing one that changes game state is a rule change (WORKFLOW.md).
 
-- #117 (Far-Horizons#16): combat withdrawals have no log heading for a species whose orders have no jump section (`internal/engine/jump.go`).
 - #118 to #121 (Far-Horizons#22 to #25): `scan-near`, `scan` and `list galaxy` print what the C engine prints, errors included (`internal/engine/gmviews.go`, `cmd/fh/gmviews.go`).
 
 Far-Horizons#14 (unbounded copies into a transaction's 40-byte names) does not apply: Go strings cannot overflow.

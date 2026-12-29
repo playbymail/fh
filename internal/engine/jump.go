@@ -39,15 +39,19 @@ type jumpPhase struct {
 // START JUMPS section, and then its ships that left combat jump. A species
 // with no orders file has its combat jumps made after every species' orders,
 // under a heading of their own. A species whose orders file has no jump
-// section gets both, as in the C engine: its combat jumps are made and logged
-// after its (absent) orders, and any ship still waiting to jump (one refused
-// because it was already at its destination) is tried again at the end.
+// section gets both, as in the C engine: its combat jumps are made after its
+// (absent) orders, and any ship still waiting to jump (one refused because
+// it was already at its destination) is tried again at the end. Its combat
+// jumps are logged under the same heading as those of a species with no
+// orders file (#117); the C engine logged them under no heading at all.
 func runJump(_ context.Context, st *PhaseState) error {
 	j := &jumpPhase{orderPhase: orderPhase{w: st.World, rand: st.Rand}}
 	g := orders.GrammarFor(orders.SectionJump)
 	all := speciesInOrder(j.w)
 
+	const combatHeading = "\nWithdrawals and forced jumps during combat:\n"
 	jumped := map[int]bool{}
+	headed := map[int]bool{} // the species whose logs have combatHeading
 	for _, sp := range all {
 		src, ok := st.Orders[sp.ID]
 		if !ok {
@@ -66,9 +70,14 @@ func runJump(_ context.Context, st *PhaseState) error {
 			jumped[sp.ID] = true
 		}
 		for _, sh := range sp.Ships {
-			if sh.Status == model.ForcedJump || sh.Status == model.JumpedInCombat {
-				j.combatJump(sh)
+			if sh.Status != model.ForcedJump && sh.Status != model.JumpedInCombat {
+				continue
 			}
+			if !o.Found && !headed[sp.ID] {
+				headed[sp.ID] = true
+				j.str(combatHeading)
+			}
+			j.combatJump(sh)
 		}
 	}
 
@@ -76,15 +85,14 @@ func runJump(_ context.Context, st *PhaseState) error {
 		if jumped[sp.ID] {
 			continue
 		}
-		logged := false
 		j.begin(sp)
 		for _, sh := range sp.Ships {
 			if sh.Status != model.ForcedJump && sh.Status != model.JumpedInCombat {
 				continue
 			}
-			if !logged {
-				logged = true
-				j.str("\nWithdrawals and forced jumps during combat:\n")
+			if !headed[sp.ID] {
+				headed[sp.ID] = true
+				j.str(combatHeading)
 			}
 			j.combatJump(sh)
 		}
