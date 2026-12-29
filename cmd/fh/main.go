@@ -10,8 +10,6 @@ import (
 	"github.com/maloquacious/dotenv"
 	"github.com/peterbourgon/ff/v4"
 	"github.com/peterbourgon/ff/v4/ffhelp"
-	"github.com/playbymail/fh/internal/cerrs"
-	"github.com/playbymail/fh/internal/data/store"
 )
 
 func main() {
@@ -69,7 +67,6 @@ func buildSubcommands(rootFlags *ff.FlagSet) []*ff.Command {
 	return []*ff.Command{
 		newCloseCmd(rootFlags),
 		newCreateCmd(rootFlags),
-		newExportCmd(rootFlags),
 		newImportCmd(rootFlags),
 		newInspectCmd(rootFlags),
 		newListCmd(rootFlags),
@@ -103,42 +100,5 @@ func newCreateCmd(rootFlags *ff.FlagSet) *ff.Command {
 			newCreateReportsCmd(createFlags),
 			newCreateSpeciesCmd(createFlags),
 		},
-	}
-}
-
-// newExportCmd builds the "export" command and its subcommands.
-func newExportCmd(rootFlags *ff.FlagSet) *ff.Command {
-	exportFlags := ff.NewFlagSet("export").SetParent(rootFlags)
-
-	snapshotFlags := ff.NewFlagSet("snapshot").SetParent(exportFlags)
-	path := snapshotFlags.StringLong("path", "", "Path to the game directory")
-	_ = snapshotFlags.IntLong("turn", 0, "Turn number")
-	_ = snapshotFlags.StringLong("output", "", "Output directory for JSON files")
-	snapshotCmd := &ff.Command{
-		Name:      "snapshot",
-		Usage:     "fh export snapshot --path GAMEDIR --turn N --output DIR",
-		ShortHelp: "Export a game snapshot to JSON",
-		Flags:     snapshotFlags,
-		Exec: func(ctx context.Context, args []string) error {
-			if err := requireFlags(snapshotFlags, "path", "turn", "output"); err != nil {
-				return err
-			}
-
-			st, err := store.Open(ctx, *path)
-			if err != nil {
-				return fmt.Errorf("open store: %w", err)
-			}
-			defer st.Close()
-
-			return cerrs.ErrNotImplemented
-		},
-	}
-
-	return &ff.Command{
-		Name:        "export",
-		Usage:       "fh export <subcommand>",
-		ShortHelp:   "Export game data to JSON for testing",
-		Flags:       exportFlags,
-		Subcommands: []*ff.Command{snapshotCmd},
 	}
 }
