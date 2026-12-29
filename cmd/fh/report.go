@@ -83,13 +83,19 @@ func newCreateReportsCmd(createFlags *ff.FlagSet) *ff.Command {
 }
 
 // writeReports renders the turn report of every species in eng's game, or
-// only of species when it is not 0, to sp%02d.rpt.t%d files in out.
+// only of species when it is not 0, to sp%02d.rpt.t%d files in out. It
+// renders every report before it writes the first file.
 func writeReports(ctx context.Context, eng *engine.Engine, out string, species int, opts engine.ReportOptions) error {
 	w, err := eng.LoadWorld(ctx)
 	if err != nil {
 		return fmt.Errorf("load world: %w", err)
 	}
 	turn := w.Galaxy.TurnNumber
+	type report struct {
+		name string
+		body []byte
+	}
+	var reports []report
 	for _, sp := range w.Species {
 		if species != 0 && sp.ID != species {
 			continue
@@ -98,11 +104,13 @@ func writeReports(ctx context.Context, eng *engine.Engine, out string, species i
 		if err != nil {
 			return fmt.Errorf("render sp%02d: %w", sp.ID, err)
 		}
-		name := filepath.Join(out, fmt.Sprintf("sp%02d.rpt.t%d", sp.ID, turn))
-		if err := os.WriteFile(name, body, 0o644); err != nil {
-			return fmt.Errorf("write %s: %w", name, err)
+		reports = append(reports, report{filepath.Join(out, fmt.Sprintf("sp%02d.rpt.t%d", sp.ID, turn)), body})
+	}
+	for _, r := range reports {
+		if err := os.WriteFile(r.name, r.body, 0o644); err != nil {
+			return fmt.Errorf("write %s: %w", r.name, err)
 		}
-		fmt.Printf("fh: wrote %s\n", name)
+		fmt.Printf("fh: wrote %s\n", r.name)
 	}
 	return nil
 }

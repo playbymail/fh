@@ -56,6 +56,7 @@ Parsing is stateless: matching ship, planet and species names against the game i
   Every phase draws its random numbers from the game's seed.
 - A turn's event logs and interspecies transactions belong to that turn (#78).
   `Engine.CloseTurn` empties them, after a turn's reports and after setup.
+  On the command line that is `fh close turn`, which writes the reports first.
 
 ## Tests
 
@@ -66,7 +67,7 @@ Parsing is stateless: matching ship, planet and species names against the game i
   **A deliberate rule change means editing that table.**
   A new scenario joins the suite by itself; give it rules for anything new it covers.
   Run it with `make test-behaviour`.
-- `cmd/fh/run_test.go` plays the default-orders game through the CLI and checks `fh run` against `fh replay`.
+- `cmd/fh/run_test.go` plays the default-orders game through the CLI, closing every turn with `fh close turn`, and checks `fh run` against `fh replay`.
 - Scenarios: `testdata/scenarios/README.md` says how to add one.
 
 ## The store (`internal/data/store`)

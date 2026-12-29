@@ -10,8 +10,9 @@ import (
 // species' event log and the list of interspecies transactions, which belong
 // to the turn that has just been reported. Call it once after a turn's
 // reports are rendered, and once after setup, before the first turn's orders
-// are made. The C engine left this to the gamemaster's cleanup script
-// (bash/fhclean), which deleted the logs and interspecies.dat.
+// are made. `fh close turn` is the command for it. The C engine left this to
+// the gamemaster's cleanup script (bash/fhclean), which deleted the logs and
+// interspecies.dat.
 func (e *Engine) CloseTurn(ctx context.Context) error {
 	w, err := e.LoadWorld(ctx)
 	if err != nil {

@@ -67,6 +67,7 @@ func requireFlags(fs *ff.FlagSet, names ...string) error {
 // buildSubcommands assembles the full command tree under the root flag set.
 func buildSubcommands(rootFlags *ff.FlagSet) []*ff.Command {
 	return []*ff.Command{
+		newCloseCmd(rootFlags),
 		newCreateCmd(rootFlags),
 		newExportCmd(rootFlags),
 		newImportCmd(rootFlags),

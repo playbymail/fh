@@ -48,6 +48,9 @@ fh create species --path GAMEDIR --config=species.cfg --min-distance=6
 # Display statistics and the turn number
 fh stats --path GAMEDIR
 fh turn --path GAMEDIR
+
+# Close turn 0: write the setup reports and empty the event logs
+fh close turn --path GAMEDIR
 ```
 
 Each setup command takes `--seed` (default: the C engine's historical seed);
@@ -99,8 +102,12 @@ fh run combat --strike
 # Finish turn processing
 fh run finish
 
-# Generate turn reports
+# Preview the turn reports (optional; changes nothing in the game)
 fh create reports
+
+# Close the turn: write the turn reports, then empty the event logs
+# and the interspecies transactions for the next turn
+fh close turn
 
 # Display updated statistics
 fh stats
@@ -111,6 +118,12 @@ Notes:
 2. The `run` commands read each species' orders from `sp01.ord`, `sp02.ord`, … in the game's folder; use `--orders DIR` to read them from another folder. A species without an order file runs with no orders.
 3. `fh create locations` is another name for `fh run locations`, as the C engine calls it.
 4. Each phase draws its random numbers from `--seed` (default `1924085713`).
+5. `fh close turn` must end setup and every turn, before the next turn's `fh create orders`.
+   A turn's event logs and interspecies transactions belong to that turn.
+   If the turn is not closed, the next report repeats the old events, and the next finish phase acts on the old transactions again (siege and looting payments, assimilated colonies, messages).
+   It writes the reports to `--out` (default: the current folder) before it empties anything, and the logs are kept nowhere else, so keep the reports it writes.
+   `fh create reports` after it shows no event log.
+   The C engine left this step to the gamemaster's `fhclean` script.
 
 ## Replaying a Turn
 

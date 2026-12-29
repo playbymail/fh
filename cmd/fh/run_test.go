@@ -11,6 +11,10 @@ import (
 	"github.com/peterbourgon/ff/v4"
 )
 
+// homeScan heads the scan of its home system that setup writes to a species'
+// log.
+const homeScan = "Scan of home star system"
+
 // runFH runs one fh command line in-process.
 func runFH(t *testing.T, args ...string) {
 	t.Helper()
@@ -22,7 +26,9 @@ func runFH(t *testing.T, args ...string) {
 }
 
 // TestGameWithFhAlone plays the default-orders game the way a gamemaster
-// would: setup, then four turns of default orders, one `fh run` per phase.
+// would: setup, then four turns of default orders, one `fh run` per phase,
+// closing the turn with `fh close turn` after setup and after every turn
+// (#78), so that each report holds only its own turn's events.
 // The game uses the JSON store, whose directory is a state directory `fh
 // replay` reads, so each turn is also replayed from the game as it stood
 // before the turn's phases, and the reports of the two must be identical.
@@ -32,6 +38,21 @@ func TestGameWithFhAlone(t *testing.T) {
 	runFH(t, "create", "galaxy", "--path", game, "--num-species", "9")
 	runFH(t, "create", "home-system-templates", "--path", game)
 	runFH(t, "create", "species", "--path", game, "--config", "../../testdata/behaviour/species.cfg", "--min-distance", "6")
+
+	// Closing turn 0 writes the setup reports, which hold the home system
+	// scans, and empties the logs they came from.
+	reports := t.TempDir()
+	runFH(t, "close", "turn", "--path", game, "--out", reports)
+	for sp := 1; sp <= 4; sp++ {
+		name := fmt.Sprintf("sp%02d.rpt.t0", sp)
+		setup, err := os.ReadFile(filepath.Join(reports, name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !bytes.Contains(setup, []byte(homeScan)) {
+			t.Errorf("%s: no home system scan", name)
+		}
+	}
 
 	phases := [][]string{
 		{"combat"}, {"pre-departure"}, {"jump"}, {"production"},
@@ -73,6 +94,41 @@ func TestGameWithFhAlone(t *testing.T) {
 			}
 			if len(got) == 0 || !bytes.Equal(got, want) {
 				t.Errorf("%s: fh run's report (%d bytes) differs from fh replay's (%d bytes)", name, len(got), len(want))
+			}
+			// The report holds this turn's events once and no earlier turn's.
+			if bytes.Contains(got, []byte(homeScan)) {
+				t.Errorf("%s: holds the home system scan of setup", name)
+			}
+			for _, section := range []string{"Note from the gamemaster:", "Production orders:"} {
+				if n := bytes.Count(got, []byte(section)); n != 1 {
+					t.Errorf("%s: %q appears %d times; want 1", name, section, n)
+				}
+			}
+		}
+		// Closing the turn writes the same reports and leaves nothing of the
+		// turn in the logs: a report made afterwards has no event log.
+		runFH(t, "close", "turn", "--path", game, "--out", reports)
+		closed := t.TempDir()
+		runFH(t, "create", "reports", "--path", game, "--out", closed)
+		for sp := 1; sp <= 4; sp++ {
+			name := fmt.Sprintf("sp%02d.rpt.t%d", sp, turn)
+			got, err := os.ReadFile(filepath.Join(reports, name))
+			if err != nil {
+				t.Fatal(err)
+			}
+			want, err := os.ReadFile(filepath.Join(out, name))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !bytes.Equal(got, want) {
+				t.Errorf("%s: fh close turn's report differs from fh create reports'", name)
+			}
+			after, err := os.ReadFile(filepath.Join(closed, name))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if bytes.Contains(after, []byte("orders:")) || len(after) >= len(got) {
+				t.Errorf("%s: the report made after fh close turn still has events", name)
 			}
 		}
 	}
@@ -146,4 +202,36 @@ func TestFlagNamesHaveOneMeaning(t *testing.T) {
 		}
 	}
 	walk(root, "")
+}
+
+// TestCloseTurnLeavesGameWhenReportsFail checks that `fh close turn` empties
+// nothing when it cannot write the reports (#78): the logs are still there
+// for a second try.
+func TestCloseTurnLeavesGameWhenReportsFail(t *testing.T) {
+	game := filepath.Join(t.TempDir(), "game")
+	runFH(t, "create", "game", "--path", game, "--id", "default", "--store-type", "json")
+	runFH(t, "create", "galaxy", "--path", game, "--num-species", "9")
+	runFH(t, "create", "home-system-templates", "--path", game)
+	runFH(t, "create", "species", "--path", game, "--config", "../../testdata/behaviour/species.cfg", "--min-distance", "6")
+
+	// A file where the output directory should be.
+	blocked := filepath.Join(t.TempDir(), "reports")
+	if err := os.WriteFile(blocked, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	rootFlags := ff.NewFlagSet("fh")
+	root := &ff.Command{Name: "fh", Flags: rootFlags, Subcommands: buildSubcommands(rootFlags)}
+	if err := root.ParseAndRun(t.Context(), []string{"close", "turn", "--path", game, "--out", blocked}); err == nil {
+		t.Fatal("fh close turn wrote reports into a file")
+	}
+
+	out := t.TempDir()
+	runFH(t, "close", "turn", "--path", game, "--out", out)
+	report, err := os.ReadFile(filepath.Join(out, "sp01.rpt.t0"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Contains(report, []byte(homeScan)) {
+		t.Error("the failed fh close turn emptied the log")
+	}
 }

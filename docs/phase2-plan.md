@@ -403,7 +403,8 @@ A server-rendered front end, `fh serve` (`net/http`, `html/template` and htmx
 over its own SQLite database), was started under #62 and then removed. `fh` is
 a game engine driven from the command line, and the game-running commands and
 the SQLite, JSON and binary stores stay (#102 is withdrawn). The close-the-turn
-step the server prompted (#78, `Engine.CloseTurn`) stays in the engine.
+step the server prompted (#78, `Engine.CloseTurn`) stays in the engine, and the
+gamemaster runs it with `fh close turn`.
 
 ### Project Ultron and scripting (#36)
 During the port, Ultron drives scenarios and finds coverage gaps, with `fhc`
