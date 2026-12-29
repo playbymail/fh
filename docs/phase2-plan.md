@@ -331,7 +331,7 @@ The plan's work items as GitHub issues (all part of epic #1). Labels: `phase-2`,
   knowledge-transfer and telescope-detection transactions against `fhc`.
   TECH is refused unread, as in the C engine; and, as there, nothing sets
   `post_arrival_phase`, so TRANSFER does not require a populated
-  destination.
+  destination. (Changed after cutover, #111: `fh` now sets it.)
 - Finish: #28, then #29 — full-pipeline re-verify; **completes Stage 1**.
   **Done (#28)**: the phase is in `internal/engine/finish.go`, registered in
   `DefaultPhases`, so the report gate compares it with `fhc`'s own reports.

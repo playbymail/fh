@@ -18,7 +18,7 @@ import (
 
 // runPostArrival runs the post-arrival phase.
 func runPostArrival(_ context.Context, st *PhaseState) error {
-	p := &orderPhase{w: st.World, rand: st.Rand}
+	p := &orderPhase{w: st.World, rand: st.Rand, postArrival: true}
 	g := orders.GrammarFor(orders.SectionPostArrival)
 	for _, sp := range speciesInOrder(p.w) {
 		o := st.SectionOrders(sp.ID, g)

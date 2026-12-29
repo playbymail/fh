@@ -1,4 +1,7 @@
 START PRE-DEPARTURE
+    TRANSFER 30 AU PL Optimus, PL Rustbucket
+    TRANSFER 3 IU TR1 Mule, PL Optimus
+    TRANSFER 5 IU PL Optimus, PL Rustbucket
     TRANSFER 0 PD TR1 Mule, PL Optimus
     TRANSFER 0 AU TR1 Mule, PL Optimus
     ORBIT TR1 Mule, 2

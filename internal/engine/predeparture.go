@@ -46,9 +46,9 @@ type orderPhase struct {
 	rand rng.Scoped
 	sp   *model.Species
 	log  logWrapper
-	// postArrival would make TRANSFER need a populated destination planet.
-	// Like the C engine's post_arrival_phase, nothing sets it, not even the
-	// post-arrival phase.
+	// postArrival makes TRANSFER need a populated destination planet, as
+	// the manual says. The post-arrival phase sets it; the C engine never
+	// set its post_arrival_phase (#111).
 	postArrival bool
 	// value is the last number read, as get_value leaves it.
 	value int

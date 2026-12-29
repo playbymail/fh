@@ -15,7 +15,7 @@ Until cutover (#61) each scenario was also run through the C engine and `fhc` an
 | `orders-jump` | 4 | JUMP MOVE PJUMP VISITED WORMHOLE, and ships that withdraw from combat |
 | `orders-production` | 5 | AMBUSH BUILD CONTINUE DEVELOP ESTIMATE HIDE IBUILD ICONTINUE INTERCEPT PRODUCTION RECYCLE RESEARCH SHIPYARD UPGRADE, and interception |
 | `orders-postarrival` | 4 | ALLY ENEMY NEUTRAL MESSAGE SEND TEACH TELESCOPE TERRAFORM AUTO |
-| `orders-transfer` | 3 | TRANSFER between planets, ships and starbases |
+| `orders-transfer` | 3 | TRANSFER between planets, ships and starbases, and the refusal of a post-arrival TRANSFER to a planet that is not populated (#111) |
 | `orders-hightech` | 5 | the success paths that need high tech levels: BASE REPAIR TELESCOPE TERRAFORM PJUMP IBUILD ICONTINUE, fail-safe jumps |
 | `orders-nonewline` | 2 | order files whose last line has no trailing newline, and a line longer than the 1023 bytes `readln` takes at a time (#71); a refused order quoted from such a line is followed by a newline (#74) |
 | `combat-orders` | 4 | the combat order loop: every refusal, and BATTLE ENGAGE (options 0–4) ATTACK HIJACK HIDE TARGET SUMMARY WITHDRAW HAVEN (#67) |
@@ -125,7 +125,8 @@ Things no scenario can cover:
 
 - **TECH** has no coverage and cannot have any.
   The call to `do_TECH_command` is commented out in `postarrival.c`, so a TECH order is refused as "Invalid post-arrival command".
-- **"Destination planet must be populated for post-arrival TRANSFERs"** cannot happen: neither engine ever sets `post_arrival_phase`.
+- **"Destination planet must be populated for post-arrival TRANSFERs"** could not happen when these figures were measured: neither engine set `post_arrival_phase`.
+  `fh` now sets it (#111), and `orders-transfer` covers the refusal on turn 1.
 - **`auto_enemy`'s contact checks** cannot fail: a species is always in contact with its allies.
   Only ALLY sets an ally bit, and it refuses a species you haven't met; no code clears a contact bit; and `fh update` cannot set either.
 
