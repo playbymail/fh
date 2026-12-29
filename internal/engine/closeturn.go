@@ -12,10 +12,6 @@ import (
 // reports are rendered, and once after setup, before the first turn's orders
 // are made. The C engine left this to the gamemaster's cleanup script
 // (bash/fhclean), which deleted the logs and interspecies.dat.
-//
-// The server's database keeps both with their turn, so a world loaded for a
-// new turn has neither (internal/data/serverdb); do not call CloseTurn there,
-// where it would empty the open turn's log.
 func (e *Engine) CloseTurn(ctx context.Context) error {
 	w, err := e.LoadWorld(ctx)
 	if err != nil {

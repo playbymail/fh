@@ -35,7 +35,7 @@ Phase 2 therefore has two stages:
    would be noise.
 2. **Stage 2 — cutover and after (§7).** Behaviour tests replace the parity
    gates, `fhc` is tagged and deleted, and `fh` diverges as customers change the
-   rules. The web front end is built alongside.
+   rules. A web front end was started alongside and later removed (§7).
 
 ## 1. Current state ("the hole")
 
@@ -363,7 +363,7 @@ Every phase gate (#15 #18 #21 #24 #27 #29) depends on #59.
 - #61 — cutover: tag and delete `fhc`.
 
 **Front end**
-- #62 — epic: player web front end and `fh serve`.
+- #62 — epic: player web front end and `fh serve` — started, then removed (§7).
 
 **Related**
 - #36 — Starlark scripting host (Project Ultron); see §7.
@@ -398,28 +398,12 @@ parts of `generate.sh`, `make golden-ref` / `make test-golden`, `fh diff`). The
 behaviour suite becomes the CI gate. `CLAUDE.md`, `README.md`,
 `docs/GM_MANUAL.md` and the Ultron docs are updated to describe one engine.
 
-### Player web front end (#62)
-Rendered on the server: an `fh serve` subcommand with stdlib `net/http`,
-cookie-session auth over `fh`'s SQLite store, and `internal/web`'s
-`html/template` pages, embedded into the `fh` binary with htmx (vendored) for
-navigation and partial updates. A little plain JavaScript covers browser-only
-behaviour; Alpine.js may be vendored where a page needs local state. There is
-no front-end build step and no JSON API. The first plan, a React, Vite,
-TypeScript, Tailwind CSS v4 and Catalyst app under `web/` laid out like
-`../oline`, was dropped after the mockups (`docs/mockups`) turned out to be
-tables, forms, reports and an SVG map, which need none of it; #62 has the
-reasoning.
-Players submit orders (checked by the order parser, #10) and read reports; the
-GM creates games, runs turns and opens the next turn.
-
-Decided 2026-12-01: the server keeps everything in one SQLite store (accounts,
-games, and every turn of every game), and it replaces the command line for
-running a game. `docs/web-vision.md` is the vision, and #62 follows its six
-milestones: accounts and server management; game creation and recruitment; the
-complete turn lifecycle; the interactive galaxy; interactive player reports;
-quality-of-life improvements. The engine needs updates for the server, starting
-with a close-the-turn step (#78). Retiring the game-running commands and the
-JSON and binary stores is #102, after the server is accepted.
+### Player web front end (#62) — removed
+A server-rendered front end, `fh serve` (`net/http`, `html/template` and htmx
+over its own SQLite database), was started under #62 and then removed. `fh` is
+a game engine driven from the command line, and the game-running commands and
+the SQLite, JSON and binary stores stay (#102 is withdrawn). The close-the-turn
+step the server prompted (#78, `Engine.CloseTurn`) stays in the engine.
 
 ### Project Ultron and scripting (#36)
 During the port, Ultron drives scenarios and finds coverage gaps, with `fhc`

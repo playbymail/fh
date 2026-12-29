@@ -2,8 +2,7 @@
 // turns of fh's default orders and every hand-order scenario in
 // testdata/scenarios, all set up from the species configuration in
 // testdata/behaviour. The suite itself is this package's tests. The games are
-// exported so that another store's tests can play the same ones, as the
-// server database's do (#95).
+// exported so that another store's tests can play the same ones.
 package behaviour
 
 import (

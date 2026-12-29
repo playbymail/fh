@@ -52,11 +52,6 @@ Whether `fh` keeps the original behaviour or fixes it is a rule change (see abov
 
 Tests are the first line: every change to Go code comes with tests, and `go test ./...` passes.
 
-Use `/usr/bin/curl`, not Homebrew's, when calling local HTTPS endpoints behind Caddy (e.g., `fh serve`); only the system one trusts Caddy's local certificate authority.
-If the public URL does not answer but the local listener does, Caddy is not running.
-Ask the user to start it; never start it yourself.
-Stop any server you start, so the port is free for the next run.
-
 Report what you ran and what you saw.
 If a check was skipped or failed, say so.
 
