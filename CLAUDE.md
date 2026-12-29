@@ -40,12 +40,10 @@ Scripting (#36) is not carried over.
 - The jump phase logs the combat jumps of a species whose orders have no jump section under "Withdrawals and forced jumps during combat:" (#117, Far-Horizons#16).
 - `fh scan-near` lists every ship in range; the C engine left out the odd-numbered ships that had a destination (#118, Far-Horizons#22).
 - `fh scan-near --systems` lists each system's own planets; the C engine read each planet one record early (#119, Far-Horizons#23).
+- `fh list galaxy` finds a system's ideal home planet or colony among that system's own planets, in any orbit (#121, Far-Horizons#25).
 
-`fh` still copies these bugs of the C engine.
-Each is an open issue here, copied from the one in `playbymail/Far-Horizons`, and is to be fixed.
-Fixing one that changes game state is a rule change (WORKFLOW.md).
-
-- #121 (Far-Horizons#25): `list galaxy` prints what the C engine prints, errors included (`internal/engine/gmviews.go`).
+`fh` copies no known bug of the C engine: the ones it was ported with (#113 to #121, each copied from a report in `playbymail/Far-Horizons`) are fixed.
+When you find another, WORKFLOW.md says what to do; fixing one that changes game state is a rule change.
 
 Far-Horizons#14 (unbounded copies into a transaction's 40-byte names) does not apply: Go strings cannot overflow.
 

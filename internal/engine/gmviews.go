@@ -2,9 +2,8 @@ package engine
 
 // The gamemaster's read-only views of a game: `list`, `scan`, `scan-near`
 // and `show`. Each returns the text fhc prints for the same state, less
-// fhc's "loading data" lines. Where the C engine has a bug that changes what
-// a view shows, the view keeps it and names the upstream issue, unless the
-// comment there says fh has fixed it.
+// fhc's "loading data" lines, except where a comment says fh has fixed an
+// error of the C engine's and names the issue.
 
 import (
 	"fmt"
@@ -62,7 +61,6 @@ func stellarType(s *model.System) string {
 func ListGalaxy(w *model.World, planets, wormholes bool) string {
 	var b strings.Builder
 	pr := func(format string, a ...any) { fmt.Fprintf(&b, format, a...) }
-	flat, first := flatPlanets(w)
 	var typeCount [10]int
 	totalPlanets, wormStars := 0, 0
 	cleared := map[*model.System]bool{} // far ends of wormholes already listed
@@ -102,13 +100,15 @@ func ListGalaxy(w *model.World, planets, wormholes bool) string {
 			continue
 		}
 
-		// A home system's planets get an approximate LSN. The C engine
-		// looks for the home planet in orbits 2 to n and the next system's
-		// first planet (Far-Horizons#25).
+		// A home system's planets get an approximate LSN, measured from its
+		// ideal home planet or ideal colony. The C engine looked for that
+		// planet in orbits 2 to n and then at the next system's first
+		// planet, so it missed one in orbit 1 and could take another
+		// system's (#121).
 		var home *model.Planet
-		for i := 1; i <= len(star.Planets); i++ {
-			if idx := first[star] + i; idx < len(flat) && (flat[idx].Special == 1 || flat[idx].Special == 2) {
-				home = flat[idx]
+		for _, p := range star.Planets {
+			if p.Special == 1 || p.Special == 2 {
+				home = p
 				break
 			}
 		}

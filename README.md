@@ -69,11 +69,10 @@ It plays games of default orders and the hand-written scenarios in `testdata/sce
 - A species whose orders have no jump section has its withdrawals and forced jumps logged under "Withdrawals and forced jumps during combat:", as a species with no orders has (#117, Far-Horizons#16).
 - `fh scan-near` lists every ship in range, where the C engine left out the odd-numbered ships that had a destination (#118, Far-Horizons#22).
 - `fh scan-near --systems` lists each system's own planets, where the C engine showed them one orbit late (#119, Far-Horizons#23).
+- `fh list galaxy` gives a system's planets an LSN column when the system itself has an ideal home planet or colony, in any orbit (#121, Far-Horizons#25).
 
-`fh` still has these bugs of the C engine.
-Each has an issue here, and the upstream report in [playbymail/Far-Horizons](https://github.com/playbymail/Far-Horizons/issues) that it copies:
-
-- `list galaxy` prints what the C engine prints, and has its error in finding a system's home planet (#121, Far-Horizons#25).
+The `Far-Horizons#` numbers are the reports of the C engine's bugs in [playbymail/Far-Horizons](https://github.com/playbymail/Far-Horizons/issues).
+`fh` has no known bug copied from the C engine.
 
 ## Acknowledgements
 
