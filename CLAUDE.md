@@ -23,6 +23,29 @@ Byte parity is no longer a contract: `fh` is free to change, and customers will 
 A player web front end, `fh serve` (#62), was started and then removed: `fh` is a game engine driven from the command line.
 Scripting (#36) is not carried over.
 
+## Where `fh` differs from the C engine
+
+`fh` has left byte parity in these places, each a deliberate change recorded in its issue:
+
+- `fh close turn` empties a turn's event logs and interspecies transactions (#78); the C engine left that to the gamemaster's `fhclean` script.
+- The turn-0 report says "START OF SETUP" (#108), and turn T's event log is headed "EVENT LOG FOR TURN T" (#109).
+- A post-arrival `TRANSFER` to a planet the species does not populate is refused (#111, Far-Horizons#28).
+- A JSON species configuration reads `tech-ls` into LS and `x-mi-base` into the mining base (#110, Far-Horizons#21 and #27).
+- A Life Support tech level of 0 is refused (#112, Far-Horizons#29).
+- `fh scan` stops on an invalid species number (Far-Horizons#26).
+
+`fh` still copies these bugs of the C engine, which are open in `playbymail/Far-Horizons` and have no issue in this repository.
+Fixing any of them is a rule change (WORKFLOW.md).
+
+- Far-Horizons#17: a refused `PRODUCTION` order leaves production open on whichever planet the name search stopped at, and `END` closes production twice (`internal/engine/production.go`, `production` and `startProduction`).
+- Far-Horizons#18: `CONTINUE` and `ICONTINUE` check an existing ship against the last ship class read (`p.tonnage`), not the ship's own tonnage (`internal/engine/production_build.go`).
+- Far-Horizons#19: a ship forced to jump in combat has `PN = -1` until the jump phase (`internal/engine/combat_battle.go`).
+- Far-Horizons#20: a forced misjump draws each coordinate from 0 to 99 whatever the galaxy's radius, and a forced jump is not clamped at the far edge (`internal/engine/combat_battle.go`).
+- Far-Horizons#16: combat withdrawals have no log heading for a species whose orders have no jump section (`internal/engine/jump.go`).
+- Far-Horizons#22, #23, #24 and #25: `scan-near`, `scan` and `list galaxy` print what the C engine prints, errors included (`internal/engine/gmviews.go`, `cmd/fh/gmviews.go`).
+
+Far-Horizons#14 (unbounded copies into a transaction's 40-byte names) does not apply: Go strings cannot overflow.
+
 ## Layout
 
 ```

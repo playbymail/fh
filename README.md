@@ -2,46 +2,89 @@
 
 **Repository:** [github.com/playbymail/fh](https://github.com/playbymail/fh)
 
-This project is a reimplementation of the classic play-by-email (PBEM) game **Far Horizons**, originally written in C.
-The new version is written in Go and designed for deterministic, replayable turn processing.
+`fh` is a reimplementation in Go of the classic play-by-mail game **Far Horizons**, originally written in C.
+It is a game engine that a gamemaster drives from the command line: it sets up a galaxy and its species, processes each turn's orders phase by phase, and writes each player's report.
 
----
+## Status
+
+This repository is archived and read-only.
+The engine is complete: it plays whole games from setup to turn reports.
+The last version is the one in `version.go`.
 
 ## Overview
 
-- Deterministic results via seed-based RNG derived from `{gameID, playerID, turnID}`.
-- Parallel, dependency-aware order execution.
-- Modular architecture separating world model, orders, reports, and storage.
-  - SQLite datastore for game state.
-  - JSON for config input and test/export snapshots.
+- **One engine, one binary.**
+  `fh` (`cmd/fh`, `internal/...`) was ported from version 7.5.17 of the C engine and plays very closely to it.
+- **Deterministic.**
+  Every setup command and turn phase draws its random numbers from a seed (`--seed`).
+  The same state, orders and seed always give the same result, and `fh replay` re-runs a turn from them.
+- **Sequential turn phases.**
+  A turn is locations, combat, pre-departure, jump, production, post-arrival, locations, strike combat and finish, each run with `fh run <phase>`, followed by `fh close turn`.
+- **Pluggable storage.**
+  A game directory holds its state in one of three stores, chosen with `fh create game --store-type`: the classic binary `.dat` files (the default), JSON files, or a SQLite database.
+- **Plain-text input and output.**
+  Species are configured from a `.cfg` text file or JSON, players' orders are read from `sp0X.ord` files, and reports are written as `sp0X.rpt.tN` files.
 
----
+## Building and running
+
+`fh` needs the Go toolchain that `go.mod` names.
+
+```sh
+make build                      # builds dist/local/fh
+go run ./cmd/fh <command> ...   # or run it without building
+go test ./...                   # all tests, including the behaviour suite
+```
+
+A short game:
+
+```sh
+fh create game --path GAMEDIR --id gamma
+fh create galaxy --path GAMEDIR --num-species 9
+fh create home-system-templates --path GAMEDIR
+fh create species --path GAMEDIR --config species.cfg --min-distance 6
+fh close turn --path GAMEDIR    # writes the setup reports
+```
+
+[docs/GM_MANUAL.md](docs/GM_MANUAL.md) has the full procedure for setting up a game, running a turn, replaying a turn and looking at a game.
+`fh --help` lists every command.
+
+## Tests
+
+The behaviour suite (`internal/engine/behaviour`, `make test-behaviour`) is the gate for the game's rules.
+It plays games of default orders and the hand-written scenarios in `testdata/scenarios`, and checks game invariants after every phase, exact dice-free rules, and the rates of random outcomes against the C engine's.
+
+## Differences from the C engine
+
+`fh` matched the C engine's reports byte for byte when the port finished, and has since changed in these ways:
+
+- A turn's event logs and interspecies transactions are emptied by `fh close turn`, which replaces the gamemaster's `fhclean` script.
+- The turn-0 report is headed "START OF SETUP", and turn T's event log is headed "EVENT LOG FOR TURN T".
+- A post-arrival `TRANSFER` to a planet the species does not populate is refused, as the manual says (Far-Horizons#28).
+- A JSON species configuration reads `tech-ls` into Life Support and `x-mi-base` into the mining base (Far-Horizons#21, #27).
+- A species with a Life Support tech level of 0 is refused (Far-Horizons#29).
+- `fh scan` stops on an invalid species number (Far-Horizons#26).
+
+`fh` still has these bugs of the C engine, each reported in [playbymail/Far-Horizons](https://github.com/playbymail/Far-Horizons/issues):
+
+- A refused `PRODUCTION` order leaves production open, so later orders spend on the wrong planet, and `END` closes production twice (#17).
+- `CONTINUE` and `ICONTINUE` check an existing ship against the last ship class read, not the ship's own size (#18).
+- A ship forced to jump in combat is at orbit -1 until the jump phase moves it (#19).
+- A forced misjump can send a ship outside the galaxy (#20).
+- Combat withdrawals have no log heading for a species whose orders have no jump section (#16).
+- The gamemaster's views print what the C engine prints: `scan-near` and `list galaxy` have its errors (#22, #23, #24, #25).
 
 ## Acknowledgements
 
-This project was inspired by and references the original *Far Horizons* source code maintained at [github.com/playbymail/Far-Horizons](https://github.com/playbymail/Far-Horizons), created by Bruce A. Holloway and the PBEM community.
+This project was inspired by and references the original *Far Horizons* source code maintained at [github.com/playbymail/Far-Horizons](https://github.com/playbymail/Far-Horizons), created by Rick Morneau and the PBEM community.
 All credit for the original design, rules, and world concepts belongs to them.
 
-The rewrite effort aims to preserve gameplay fidelity while modernizing the engine.
 The engine was ported phase by phase with byte-identical reports against a faithful Go translation of the C engine (`fhc`), which was retired once the port was complete; it is preserved at the `fhc-final` tag.
-
----
+A player web front end, `fh serve`, was started and then removed.
 
 ## Version Information
 
 This project uses [github.com/maloquacious/semver](https://github.com/maloquacious/semver) for version metadata.
-
-```go
-import "github.com/maloquacious/semver"
-
-var Version = semver.Version{
-    Major: 0,
-    Minor: 1,
-    Patch: 0,
-}
-```
-
----
+The version is the `semver.Version` literal in `version.go`; `fh version` prints it.
 
 ## License
 
