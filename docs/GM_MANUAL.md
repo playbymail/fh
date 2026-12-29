@@ -12,24 +12,26 @@ Before using the commands in this manual, ensure the `fh` executable is in your 
 Alternatively, you can use the full path to `fh` in each command (e.g., `/path/to/fh/dist/local/fh`).
 
 ## Create a new Game
-Creating a game creates a new database file with the default values for a game.
+Creating a game creates the game's folder, its `far-horizons.json` configuration and an empty data store.
 It does not create a galaxy or add players.
 
 To create a new game, run the following command:
 
 ```bash
-fh init game --id gamma
+fh create game --path GAMEDIR --id gamma
 ```
 
 The command accepts the following flags:
 
-| flag  | meaning                           |          | default |
-|-------|-----------------------------------|----------|---------|
-| id    | identifier for the game           | required |         |
-| path  | path to create the data files in  | optional | .       |
-| force | overwrite any existing files      |          |         |
+| flag       | meaning                                        |          | default |
+|------------|------------------------------------------------|----------|---------|
+| path       | path to the game's folder                      | required |         |
+| id         | identifier for the game                        | required |         |
+| name       | name of the game                               | optional | the id  |
+| store-type | how the game is stored: binary, json or sqlite | optional | binary  |
+| force      | overwrite an existing game in the folder       | optional |         |
 
-If the command completes successfully, you will have an initialized database. 
+If the command completes successfully, you will have an empty game.
 
 ## Creating a New Galaxy
 

@@ -7,9 +7,8 @@ It is a game engine that a gamemaster drives from the command line: it sets up a
 
 ## Status
 
-This repository is archived and read-only.
 The engine is complete: it plays whole games from setup to turn reports.
-The last version is the one in `version.go`.
+The open work is the bugs it copied from the C engine, listed under "Differences from the C engine" below.
 
 ## Overview
 
@@ -64,14 +63,15 @@ It plays games of default orders and the hand-written scenarios in `testdata/sce
 - A species with a Life Support tech level of 0 is refused (Far-Horizons#29).
 - `fh scan` stops on an invalid species number (Far-Horizons#26).
 
-`fh` still has these bugs of the C engine, each reported in [playbymail/Far-Horizons](https://github.com/playbymail/Far-Horizons/issues):
+`fh` still has these bugs of the C engine.
+Each has an issue here, and the upstream report in [playbymail/Far-Horizons](https://github.com/playbymail/Far-Horizons/issues) that it copies:
 
-- A refused `PRODUCTION` order leaves production open, so later orders spend on the wrong planet, and `END` closes production twice (#17).
-- `CONTINUE` and `ICONTINUE` check an existing ship against the last ship class read, not the ship's own size (#18).
-- A ship forced to jump in combat is at orbit -1 until the jump phase moves it (#19).
-- A forced misjump can send a ship outside the galaxy (#20).
-- Combat withdrawals have no log heading for a species whose orders have no jump section (#16).
-- The gamemaster's views print what the C engine prints: `scan-near` and `list galaxy` have its errors (#22, #23, #24, #25).
+- A refused `PRODUCTION` order leaves production open, so later orders spend on the wrong planet, and `END` closes production twice (#113, Far-Horizons#17).
+- `CONTINUE` and `ICONTINUE` check an existing ship against the last ship class read, not the ship's own size (#114, Far-Horizons#18).
+- A ship forced to jump in combat is at orbit -1 until the jump phase moves it (#115, Far-Horizons#19).
+- A forced misjump can send a ship outside the galaxy (#116, Far-Horizons#20).
+- Combat withdrawals have no log heading for a species whose orders have no jump section (#117, Far-Horizons#16).
+- The gamemaster's views print what the C engine prints: `scan-near`, `scan` and `list galaxy` have its errors (#118 to #121, Far-Horizons#22 to #25).
 
 ## Acknowledgements
 
