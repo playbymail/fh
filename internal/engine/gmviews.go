@@ -330,7 +330,6 @@ func ScanNear(w *model.World, x, y, z, radius int) string {
 func ScanNearSystems(w *model.World, x, y, z, radius int) string {
 	var b strings.Builder
 	pr := func(format string, a ...any) { fmt.Fprintf(&b, format, a...) }
-	flat, first := flatPlanets(w)
 	type entry struct {
 		star     *model.System
 		distance float64
@@ -365,14 +364,10 @@ func ScanNearSystems(w *model.World, x, y, z, radius int) string {
 		}
 		pr("\t#  Dia  Grav  TempClass  PressClass  MiningDiff\n")
 		pr("\t-----------------------------------------------\n")
-		for pn := range star.Planets {
-			// The C engine reads each planet one record early
-			// (Far-Horizons#23); before the first system's first planet
-			// there is nothing, which fh shows as an empty planet.
-			p := &model.Planet{}
-			if idx := first[star] + pn - 1; idx >= 0 {
-				p = flat[idx]
-			}
+		// Each orbit shows its own planet. The C engine read each planet one
+		// record early, so orbit 1 showed the last planet of the system
+		// before and the system's last planet was never shown (#119).
+		for pn, p := range star.Planets {
 			pr("\t%d  %3d  %d.%02d  %9d  %10d  %7d.%02d\n", pn+1, p.Diameter, p.Gravity/100, p.Gravity%100,
 				p.TemperatureClass, p.PressureClass, p.MiningDifficulty/100, p.MiningDifficulty%100)
 		}
