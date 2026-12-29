@@ -61,7 +61,7 @@ It plays games of default orders and the hand-written scenarios in `testdata/sce
 - A post-arrival `TRANSFER` to a planet the species does not populate is refused, as the manual says (Far-Horizons#28).
 - A JSON species configuration reads `tech-ls` into Life Support and `x-mi-base` into the mining base (Far-Horizons#21, #27).
 - A species with a Life Support tech level of 0 is refused (Far-Horizons#29).
-- `fh scan` stops on an invalid species number (Far-Horizons#26).
+- `fh scan` stops on an invalid species number (Far-Horizons#26), and `fh scan` and `fh scan-near` stop on a coordinate or range outside the galaxy (#120, Far-Horizons#24).
 - A refused `PRODUCTION` order leaves no planet in production: the orders after it are refused until a valid `PRODUCTION` order, and `END` no longer ends production a second time (#113, Far-Horizons#17).
 - `BUILD`, `CONTINUE` and `ICONTINUE` check and price a ship that already exists by its own size, whatever class the order writes or leaves out (#114, Far-Horizons#18).
 - A ship forced to jump in combat waits for the jump phase in deep space at the battle (orbit 0), not at orbit -1 (#115, Far-Horizons#19).
@@ -73,7 +73,7 @@ It plays games of default orders and the hand-written scenarios in `testdata/sce
 `fh` still has these bugs of the C engine.
 Each has an issue here, and the upstream report in [playbymail/Far-Horizons](https://github.com/playbymail/Far-Horizons/issues) that it copies:
 
-- The gamemaster's views print what the C engine prints: `scan`, `scan-near` and `list galaxy` have its errors (#120 and #121, Far-Horizons#24 and #25).
+- `list galaxy` prints what the C engine prints, and has its error in finding a system's home planet (#121, Far-Horizons#25).
 
 ## Acknowledgements
 

@@ -32,7 +32,7 @@ Scripting (#36) is not carried over.
 - A post-arrival `TRANSFER` to a planet the species does not populate is refused (#111, Far-Horizons#28).
 - A JSON species configuration reads `tech-ls` into LS and `x-mi-base` into the mining base (#110, Far-Horizons#21 and #27).
 - A Life Support tech level of 0 is refused (#112, Far-Horizons#29).
-- `fh scan` stops on an invalid species number (Far-Horizons#26).
+- `fh scan` stops on an invalid species number (Far-Horizons#26), and `fh scan` and `fh scan-near` stop on a coordinate or range outside the galaxy (#120, Far-Horizons#24).
 - A refused `PRODUCTION` order leaves no planet open: the orders after it are refused with "Missing PRODUCTION order!", and `END` ends production only on a planet that is open (#113, Far-Horizons#17).
 - `BUILD`, `CONTINUE` and `ICONTINUE` check and price a ship that already exists by its own tonnage, not by the last ship class read (#114, Far-Horizons#18).
 - A ship forced to jump in combat waits for the jump phase at orbit 0, in deep space at the battle, not at orbit -1 (#115, Far-Horizons#19).
@@ -45,7 +45,7 @@ Scripting (#36) is not carried over.
 Each is an open issue here, copied from the one in `playbymail/Far-Horizons`, and is to be fixed.
 Fixing one that changes game state is a rule change (WORKFLOW.md).
 
-- #120 and #121 (Far-Horizons#24 and #25): `scan`, `scan-near` and `list galaxy` print what the C engine prints, errors included (`internal/engine/gmviews.go`, `cmd/fh/gmviews.go`).
+- #121 (Far-Horizons#25): `list galaxy` prints what the C engine prints, errors included (`internal/engine/gmviews.go`).
 
 Far-Horizons#14 (unbounded copies into a transaction's 40-byte names) does not apply: Go strings cannot overflow.
 

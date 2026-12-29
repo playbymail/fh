@@ -37,21 +37,24 @@ func speciesNumber(w *model.World, n int) (*model.Species, error) {
 	return sp, nil
 }
 
-// warnCoordinates prints fhc's warning for the first of x, y, z (and
-// radius, when it is not negative one) that lies outside the galaxy. Like
-// fhc, the command carries on after it (Far-Horizons#24).
-func warnCoordinates(w *model.World, x, y, z, radius int) {
+// checkCoordinates returns an error for the first of x, y, z (and radius,
+// when it is not negative one) that fhc calls invalid: a coordinate below 0
+// or above twice the galaxy's radius, or a radius below 0 or above the
+// galaxy's. fhc prints the error and carries on with the scan
+// (Far-Horizons#24); fh stops instead (#120).
+func checkCoordinates(w *model.World, x, y, z, radius int) error {
 	d := 2 * w.Galaxy.Radius
 	switch {
 	case x < 0 || x > d:
-		fmt.Fprintf(os.Stderr, "error: invalid x coordinate\n")
+		return fmt.Errorf("invalid x coordinate '%d'", x)
 	case y < 0 || y > d:
-		fmt.Fprintf(os.Stderr, "error: invalid y coordinate\n")
+		return fmt.Errorf("invalid y coordinate '%d'", y)
 	case z < 0 || z > d:
-		fmt.Fprintf(os.Stderr, "error: invalid z coordinate\n")
+		return fmt.Errorf("invalid z coordinate '%d'", z)
 	case radius != -1 && (radius < 0 || radius > w.Galaxy.Radius):
-		fmt.Fprintf(os.Stderr, "error: invalid radius\n")
+		return fmt.Errorf("invalid range '%d'", radius)
 	}
+	return nil
 }
 
 // newListCmd builds "list galaxy" and "list scanned".
@@ -140,7 +143,9 @@ func newScanCmd(rootFlags *ff.FlagSet) *ff.Command {
 			if err != nil {
 				return err
 			}
-			warnCoordinates(w, n[1], n[2], n[3], -1)
+			if err := checkCoordinates(w, n[1], n[2], n[3], -1); err != nil {
+				return err
+			}
 			fmt.Print(engine.Scan(w, sp, n[1], n[2], n[3]))
 			return nil
 		},
@@ -166,7 +171,9 @@ func newScanNearCmd(rootFlags *ff.FlagSet) *ff.Command {
 			if err != nil {
 				return err
 			}
-			warnCoordinates(w, *x, *y, *z, *radius)
+			if err := checkCoordinates(w, *x, *y, *z, *radius); err != nil {
+				return err
+			}
 			if *systems {
 				fmt.Print(engine.ScanNearSystems(w, *x, *y, *z, *radius))
 			} else {
