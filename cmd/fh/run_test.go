@@ -52,6 +52,10 @@ func TestGameWithFhAlone(t *testing.T) {
 		if !bytes.Contains(setup, []byte(homeScan)) {
 			t.Errorf("%s: no home system scan", name)
 		}
+		// Turn 0 is setup, not a turn (#108).
+		if !bytes.Contains(setup, []byte("\t\t\tSTART OF SETUP\n")) || bytes.Contains(setup, []byte("START OF TURN")) {
+			t.Errorf("%s: want the status headed START OF SETUP and not START OF TURN", name)
+		}
 	}
 
 	phases := [][]string{
@@ -94,6 +98,9 @@ func TestGameWithFhAlone(t *testing.T) {
 			}
 			if len(got) == 0 || !bytes.Equal(got, want) {
 				t.Errorf("%s: fh run's report (%d bytes) differs from fh replay's (%d bytes)", name, len(got), len(want))
+			}
+			if !bytes.Contains(got, fmt.Appendf(nil, "\t\t\tSTART OF TURN %d\n", turn)) || bytes.Contains(got, []byte("START OF SETUP")) {
+				t.Errorf("%s: want the status headed START OF TURN %d", name, turn)
 			}
 			// The report holds this turn's events once and no earlier turn's.
 			if bytes.Contains(got, []byte(homeScan)) {

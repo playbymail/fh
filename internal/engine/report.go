@@ -107,8 +107,14 @@ func (r *reporter) run(opts ReportOptions) {
 		r.printf("\n\n")
 	}
 
-	// Status report header.
-	r.printf("\n\t\t\t SPECIES STATUS\n\n\t\t\tSTART OF TURN %d\n\n", turnNumber)
+	// Status report header. Turn 0 is setup: no orders are processed in it
+	// (#108).
+	r.printf("\n\t\t\t SPECIES STATUS\n\n")
+	if turnNumber == 0 {
+		r.printf("\t\t\tSTART OF SETUP\n\n")
+	} else {
+		r.printf("\t\t\tSTART OF TURN %d\n\n", turnNumber)
+	}
 	r.printf("Species name: %s\n", sp.Name)
 	r.printf("Government name: %s\n", sp.GovtName)
 	r.printf("Government type: %s\n", sp.GovtType)
